@@ -379,6 +379,7 @@
     <string name="errors_app_encoding">Det gick inte att bearbeta data.</string>
     <string name="errors_app_import_binary">Importerar en binär fil.</string>
     <string name="errors_app_import_generic">Kan inte importera profiler.</string>
+    <string name="errors_app_import_partial">Importerade %1$d av %2$d profiler.</string>
     <string name="errors_app_incompatible_modules">Vissa aktiva moduler är inkompatibla, försök att endast aktivera en.</string>
     <string name="errors_app_incomplete_module">Vänligen slutför konfigurationen av %1$s-modulen.</string>
     <string name="errors_app_ineligible">Köp krävs</string>

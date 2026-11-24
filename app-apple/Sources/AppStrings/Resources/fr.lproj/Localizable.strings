@@ -43,6 +43,7 @@
 "errors.app.encoding" = "Impossible de traiter les données.";
 "errors.app.import.binary" = "Importation d’un fichier binaire.";
 "errors.app.import.generic" = "Impossible d'importer les profils.";
+"errors.app.import.partial" = "%ld sur %ld profils importés.";
 "errors.app.incompatible_modules" = "Certains modules actifs sont incompatibles, essayez d'en activer un seul.";
 "errors.app.incomplete_module" = "Veuillez terminer la configuration du module %@.";
 "errors.app.ineligible" = "Achat requis";
