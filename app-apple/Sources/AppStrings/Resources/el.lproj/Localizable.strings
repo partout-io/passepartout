@@ -41,6 +41,7 @@
 "errors.app.empty_profile_name" = "Το όνομα του προφίλ είναι κενό.";
 "errors.app.import.binary" = "Γίνεται εισαγωγή δυαδικού αρχείου.";
 "errors.app.import.generic" = "Δεν ήταν δυνατή η εισαγωγή προφίλ.";
+"errors.app.import.partial" = "Εισήχθησαν %ld από %ld προφίλ.";
 "errors.app.incompatible_modules" = "Μερικές ενεργές μονάδες είναι ασύμβατες, δοκιμάστε να ενεργοποιήσετε μόνο μία.";
 "errors.app.incomplete_module" = "Ολοκληρώστε τη ρύθμιση του %@ module.";
 "errors.app.ineligible" = "Απαιτείται αγορά";
