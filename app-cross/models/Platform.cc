@@ -75,6 +75,14 @@ std::string Platform::ToString() const {
     }
 }
 
+Platform Platform::FromString(const std::string& token) {
+    if (token == "android") return { Platform::android };
+    if (token == "apple") return { Platform::apple };
+    if (token == "unixLike") return { Platform::unixLike };
+    if (token == "windows") return { Platform::windows };
+    throw std::invalid_argument("Invalid string enum token");
+}
+
 void to_json(nlohmann::json& j, const Platform& o)
 {
     j = nlohmann::json::object();

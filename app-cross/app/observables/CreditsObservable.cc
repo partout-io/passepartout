@@ -18,12 +18,18 @@ CreditsObservable::CreditsObservable(std::string resource, std::unique_ptr<HttpC
         Credits::Sort(credits_);
     } catch (...) {
         load_error_ = true;
+        load_failure_ = AppError::FromCurrentException();
     }
 }
 
 const Models::Credits &CreditsObservable::Snapshot() const {
     MainThread::Assert();
     return credits_;
+}
+
+std::optional<AppError> CreditsObservable::LoadError() const {
+    MainThread::Assert();
+    return load_failure_;
 }
 
 bool CreditsObservable::HasLoadError() const {
@@ -52,7 +58,9 @@ void CreditsObservable::LoadLicense(const std::string &url) {
             result.text = client_->Get(url);
             result.loaded = true;
         } catch (...) {
-            result.operation_failed = true;
+            result.failure = AppError::FromCurrentException();
+            result.operation_failed = !result.failure->IsCancellation();
+            if (!result.operation_failed) result.failure.reset();
         }
         delivery_.Post([this, url, result = std::move(result)]() mutable {
             content_[url] = std::move(result);

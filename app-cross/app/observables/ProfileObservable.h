@@ -4,12 +4,14 @@
 
 #pragma once
 #include "MainThread.h"
+#include "../business/models/AppError.h"
 #include "../business/extensions/EventEmitter.h"
 #include "AppProfileHeader.h"
 #include "../business/managers/ProfileManager.h"
 #include "../business/strategy/ConfigurationFiles.h"
 #include "Worker.h"
 #include "ProfileEditor.h"
+#include <deque>
 
 namespace Passepartout {
 class ProfileObservable final {
@@ -22,6 +24,8 @@ public:
         // Queued/running profile operations, independent of tunnel work.
         bool busy = false;
         std::optional<OperationErrorContext> operation_error;
+        std::optional<AppError> failure;
+        std::optional<std::string> passphrase_name;
     };
 
     ProfileObservable(Worker &executor, ProfileManager &manager);
@@ -35,11 +39,15 @@ public:
     void Import(std::vector<std::filesystem::path> paths);
     void ImportFiles(std::shared_ptr<const ConfigurationFiles> files);
     void ImportFailed();
+    void SubmitPassphrase(std::string passphrase);
+    void CancelPassphrase();
     void Remove(std::vector<std::string> ids);
     State Snapshot() const;
     void ClearOperationError();
     std::optional<Profile> FindProfile(const std::string &id) const;
 private:
+    void FinishPassphrase(bool remove);
+    std::deque<ConfigurationSource> pending_imports_;
     MainThread delivery_;
     bool Post(std::function<void()> operation, OperationErrorContext context = OperationErrorContext::general);
     void FinishOperation();

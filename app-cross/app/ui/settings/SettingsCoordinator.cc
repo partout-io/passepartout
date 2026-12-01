@@ -139,7 +139,7 @@ void SettingsCoordinator::ReportIssue() {
             PresentError(this, StringKey::ViewsDiagnosticsAlertsReportIssueEmail);
         }
     } catch (...) {
-        PresentError(this);
+        PresentError(this, AppError::FromCurrentException());
     }
 }
 

@@ -74,6 +74,13 @@ std::string DistributionTarget::ToString() const {
     }
 }
 
+DistributionTarget DistributionTarget::FromString(const std::string& token) {
+    if (token == "appStore") return { DistributionTarget::appStore };
+    if (token == "developerID") return { DistributionTarget::developerID };
+    if (token == "enterprise") return { DistributionTarget::enterprise };
+    throw std::invalid_argument("Invalid string enum token");
+}
+
 void to_json(nlohmann::json& j, const DistributionTarget& o)
 {
     j = nlohmann::json::object();

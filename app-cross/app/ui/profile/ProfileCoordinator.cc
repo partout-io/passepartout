@@ -208,7 +208,7 @@ void ProfileCoordinator::RefreshState() {
     if (state.operation_failed) {
         // Acknowledge before the alert starts its nested event loop.
         editor_->ClearOperationError();
-        PresentError(this);
+        PresentError(this, state.failure.value_or(AppError{}));
     }
 }
 }

@@ -32,12 +32,12 @@ class PartoutImportInstrumentedTest {
             assertEquals("passphraseRequired", error.parseErrorInfo?.subCode)
         }
         try {
-            library.importProfile(input, "Encrypted", "wrong")
+            library.importProfile(input, "Encrypted", ModuleImportContextOpenVPN("wrong"))
             fail("Expected decryption failure")
         } catch (error: PartoutException) {
             assertEquals("unableToDecrypt", error.parseErrorInfo?.subCode)
         }
-        val profile = library.importProfile(input, "Encrypted", "import-test")
+        val profile = library.importProfile(input, "Encrypted", ModuleImportContextOpenVPN("import-test"))
         assertEquals("Encrypted", profile.name)
         val module = profile.modules.single()
         assertEquals(ModuleType.OpenVPN, module.moduleType)

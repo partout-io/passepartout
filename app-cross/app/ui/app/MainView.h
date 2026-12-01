@@ -26,6 +26,7 @@ private:
     void Remove(std::vector<std::string> ids);
     void UpdateState();
     void PresentOperationError();
+    void PresentImportPassphrase();
     void ProcessActivations();
     void PollPicker(wxTimerEvent &);
     Passepartout::AppContext &context_;

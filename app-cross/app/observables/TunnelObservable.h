@@ -4,6 +4,7 @@
 
 #pragma once
 #include "MainThread.h"
+#include "../business/models/AppError.h"
 #include "../business/extensions/EventEmitter.h"
 #include "../business/extensions/Models+Business.h"
 #include "../business/models/InteractiveLogin.h"
@@ -18,6 +19,7 @@ public:
     EventEmitter<> changes;
     struct Errors final {
         bool operation = false;
+        std::optional<AppError> failure;
         std::set<std::string> unobservable_profiles;
     };
 

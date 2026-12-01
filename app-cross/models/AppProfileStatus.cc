@@ -75,6 +75,14 @@ std::string AppProfileStatus::ToString() const {
     }
 }
 
+AppProfileStatus AppProfileStatus::FromString(const std::string& token) {
+    if (token == "disconnected") return { AppProfileStatus::disconnected };
+    if (token == "connecting") return { AppProfileStatus::connecting };
+    if (token == "connected") return { AppProfileStatus::connected };
+    if (token == "disconnecting") return { AppProfileStatus::disconnecting };
+    throw std::invalid_argument("Invalid string enum token");
+}
+
 void to_json(nlohmann::json& j, const AppProfileStatus& o)
 {
     j = nlohmann::json::object();

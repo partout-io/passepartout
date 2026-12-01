@@ -19,6 +19,7 @@
 #include "ui/extensions/Models+UI.h"
 #include <algorithm>
 #include <cassert>
+#include <system_error>
 #include <fstream>
 #include <chrono>
 #include <iostream>
@@ -62,7 +63,7 @@ public:
     bool fail_save = false;
     bool lose_observation_on_disconnect = false;
     unsigned removal_attempts = 0;
-    std::map<std::string, std::string> observation_errors;
+    std::map<std::string, Partout::PartoutError> observation_errors;
     std::vector<std::string> events;
     std::vector<Partout::Models::TunnelSnapshot> Fetch() override {
         if (fail_fetch) throw std::runtime_error("VPN state unavailable");
@@ -73,7 +74,7 @@ public:
         return result;
     }
 
-    std::map<std::string, std::string> ObservationErrors() const override {
+    std::map<std::string, Partout::PartoutError> ObservationErrors() const override {
         return observation_errors;
     }
 
@@ -97,7 +98,7 @@ public:
         const bool exists = std::any_of(states.begin(), states.end(), [&](const auto &state) { return state.id == id; });
         if (delayed_disconnect && exists) fake.SetStatus(id, Partout::Models::TunnelStatus::deactivating);
         else fake.Disconnect(id);
-        if (lose_observation_on_disconnect) observation_errors[id] = "Invalid handle after disconnect";
+        if (lose_observation_on_disconnect) observation_errors.insert_or_assign(id, Partout::PartoutError({Partout::Models::PartoutErrorCode::ioFailure}));
     }
 
     void Remove(const std::string &id) override {
@@ -258,7 +259,7 @@ void TestObservableOrdering(const std::filesystem::path &root) {
     auto *backend = strategy.get();
     Passepartout::Tests::ObservableFixture context(
         std::make_unique<Passepartout::FileProfileRepository>(root / "observable-ordering"),
-        [](const std::string &, const std::string &) {
+        [](const std::string &, const std::string &, const std::optional<std::string> &) {
             return Example("queued-import");
         },
         std::make_unique<Partout::Tunnel>(std::move(strategy))
@@ -289,13 +290,14 @@ void TestObservableOrdering(const std::filesystem::path &root) {
 }
 
 void TestIndependentObservableState(const std::filesystem::path &root) {
+    auto strategy = std::make_unique<ControlledTunnel>();
+    strategy->fail_connect = true;
     Passepartout::Tests::ObservableFixture context(
         std::make_unique<Passepartout::FileProfileRepository>(root / "independent-state"), {},
-        std::make_unique<Partout::Tunnel>(std::make_unique<ControlledTunnel>())
+        std::make_unique<Partout::Tunnel>(std::move(strategy))
     );
     Wait(context);
     context.profiles.ImportFailed();
-    context.tunnel.Cancel();
     context.tunnel.Connect(Example("missing"));
     Wait(context);
     assert(context.profiles.Snapshot().operation_error.has_value());
@@ -410,7 +412,7 @@ void TestRemovalObservation() {
     auto *backend = strategy.get();
     backend->fake.Save(Example());
     backend->fake.Connect("test-id");
-    backend->observation_errors["test-id"] = "Unavailable";
+    backend->observation_errors.insert_or_assign("test-id", Partout::PartoutError({Partout::Models::PartoutErrorCode::ioFailure}));
     Partout::Tunnel tunnel(std::move(strategy));
     Rejects([&] {
         tunnel.Remove("test-id");
@@ -624,7 +626,7 @@ void TestSelectionFailures(const std::filesystem::path &root) {
     assert(visited.size() == 5);
     assert(selected.paths.size() == 2 && selected.SelectionFailures() == 3);
     Passepartout::Tests::ObservableFixture session(std::make_unique<Passepartout::FileProfileRepository>(root / "selection-store"),
-        [](const std::string &text, const std::string &) {
+        [](const std::string &text, const std::string &, const std::optional<std::string> &) {
             if (text != "valid") throw std::runtime_error("Invalid configuration");
             return Example("selected-valid");
         }, std::make_unique<Partout::Tunnel>(std::make_unique<Passepartout::FakeTunnelStrategy>()));
@@ -663,7 +665,7 @@ void TestLargeSelection(const std::filesystem::path &root) {
     });
     assert(selected.paths.size() == count && selected.SelectionFailures() == 0);
     Passepartout::Tests::ObservableFixture session(std::make_unique<Passepartout::FileProfileRepository>(root / "large-selection-store"),
-        [](const std::string &text, const std::string &) {
+        [](const std::string &text, const std::string &, const std::optional<std::string> &) {
             return Example(text);
         }, std::make_unique<Partout::Tunnel>(std::make_unique<Passepartout::FakeTunnelStrategy>()));
     Wait(session);
@@ -719,7 +721,7 @@ void TestSelectedFiles(const std::filesystem::path &root, bool fail) {
     auto destroyed = std::make_shared<std::promise<void>>();
     auto cleanup = destroyed->get_future();
     Passepartout::Tests::ObservableFixture session(std::make_unique<Passepartout::FileProfileRepository>(root / "store"),
-        [gate, fail](const std::string &text, const std::string &name) {
+        [gate, fail](const std::string &text, const std::string &name, const std::optional<std::string> &) {
             assert(text == "selected configuration");
             assert(name == "selected");
             gate->entered.set_value();
@@ -755,6 +757,74 @@ void TestSelectedFiles(const std::filesystem::path &root, bool fail) {
     assert(observable.Snapshot().operation_error.has_value());
     assert(observable.Snapshot().operation_error == Passepartout::ProfileObservable::OperationErrorContext::import);
 }
+void TestTypedErrors(const std::filesystem::path &root) {
+    using namespace Passepartout;
+    using Code = Partout::Models::PartoutErrorCode;
+    const auto normalize = [](const auto &error) {
+        return AppError::FromException(std::make_exception_ptr(error));
+    };
+    assert(normalize(AppError(Models::AppErrorCode::binaryFile)).code.value == Models::AppErrorCode::binaryFile);
+    const auto denied = Partout::PartoutError::FromException(
+        std::make_exception_ptr(std::system_error(std::make_error_code(std::errc::permission_denied)))
+    );
+    assert(normalize(denied).code.value == Models::AppErrorCode::permissionDenied);
+    assert(normalize(denied).partout->reason == denied.reason);
+    assert(normalize(Partout::PartoutError({Code::timeout})).code.value == Models::AppErrorCode::timeout);
+    assert(normalize(Partout::PartoutError({Code::operationCancelled})).IsCancellation());
+    const auto unknown = normalize(std::runtime_error("PRIVATE_SECRET"));
+    assert(unknown.code.value == Models::AppErrorCode::other && unknown.reason);
+    assert(unknown.DiagnosticCode().find("PRIVATE_SECRET") == std::string::npos);
+
+    Tests::ObservableFixture session(std::make_unique<FileProfileRepository>(root / "typed-errors"),
+        [](const std::string &text, const std::string &name, const std::optional<std::string> &passphrase) {
+            if (text == "encrypted" && passphrase != "correct") {
+                Partout::Models::ParseErrorInfo info;
+                info.recognizedType = Partout::Models::ModuleType{Partout::Models::ModuleType::OpenVPN};
+                info.subCode = passphrase ? "unableToDecrypt" : "passphraseRequired";
+                info.line = "PRIVATE_SECRET";
+                throw Partout::PartoutError({Code::parsing}, info);
+            }
+            if (text == "bad") throw Partout::PartoutError({Code::timeout});
+            if (text == "cancel") throw Partout::PartoutError({Code::operationCancelled});
+            return Example(name);
+        }, std::make_unique<Partout::Tunnel>(std::make_unique<FakeTunnelStrategy>()));
+    Wait(session);
+    session.profiles.ImportFiles(std::make_shared<MemoryConfigurationFiles>(
+        std::vector<ConfigurationSource>{{"good", "valid"}, {"encrypted", "encrypted"}, {"bad", "bad"}}, 1));
+    Wait(session);
+    auto state = session.profiles.Snapshot();
+    assert(state.profiles.size() == 1 && state.passphrase_name == "encrypted");
+    assert(state.failure && state.failure->failures.size() == 2 && state.failure->successful_imports == 1);
+    assert(state.failure->failures.back().code.value == Models::AppErrorCode::timeout);
+    session.profiles.ClearOperationError();
+    session.profiles.SubmitPassphrase("wrong");
+    Wait(session);
+    assert(session.profiles.Snapshot().passphrase_name == "encrypted");
+    assert(!session.profiles.Snapshot().operation_error);
+    session.profiles.SubmitPassphrase("correct");
+    Wait(session);
+    assert(!session.profiles.Snapshot().passphrase_name && session.profiles.Snapshot().profiles.size() == 2);
+    session.profiles.ImportFiles(std::make_shared<MemoryConfigurationFiles>(
+        std::vector<ConfigurationSource>{{"cancel-prompt", "encrypted"}}));
+    Wait(session);
+    session.profiles.CancelPassphrase();
+    assert(!session.profiles.Snapshot().passphrase_name && !session.profiles.Snapshot().operation_error);
+    session.profiles.ImportFiles(std::make_shared<MemoryConfigurationFiles>(
+        std::vector<ConfigurationSource>{{"cancel-operation", "cancel"}}));
+    Wait(session);
+    assert(!session.profiles.Snapshot().operation_error && !session.profiles.Snapshot().busy);
+    session.tunnel.Cancel();
+    session.tunnel.Connect(Example("canceled-connect"));
+    Wait(session);
+    assert(!session.tunnel.Snapshot().errors.operation && !session.tunnel.Snapshot().busy);
+    auto editor = session.profiles.CreateEditor("good");
+    editor->Rename("Changed");
+    assert(editor->BeginSave());
+    editor->FinishSave(false, normalize(Partout::PartoutError({Code::timeout})));
+    assert(editor->Snapshot().failure->code.value == Models::AppErrorCode::timeout);
+    editor->ClearOperationError();
+    assert(!editor->Snapshot().failure && editor->CanSave());
+}
 }
 
 using namespace Passepartout;
@@ -773,7 +843,7 @@ int main() {
         auto strategy = std::make_unique<ControlledTunnel>();
         auto *control = strategy.get();
         control->fake.Save(Example("broken"));
-        control->observation_errors.emplace("broken", "Invalid handle");
+        control->observation_errors.emplace("broken", Partout::PartoutError({Partout::Models::PartoutErrorCode::ioFailure}));
         Partout::Tunnel manager(std::move(strategy));
         manager.Connect(Example("healthy"));
         assert((control->events == std::vector<std::string>{"save:healthy", "connect:healthy"}));
@@ -806,13 +876,14 @@ int main() {
             ImportProfile(invalid, "Invalid");
             assert(false);
         } catch (const std::runtime_error &error) {
-            assert(std::string(error.what()) == "Partout could not import this configuration.");
+            assert(std::string(error.what()) == "Partout operation failed");
         }
     }
     const auto root = std::filesystem::temp_directory_path() /
         ("passepartout-test-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     std::filesystem::create_directories(root);
     try {
+        TestTypedErrors(root);
         TestProfileEvents(root);
         TestRemovalTargets(root);
         TestPendingActivation(root);
@@ -893,7 +964,7 @@ int main() {
 
         const auto config = root / std::filesystem::u8path("名前 with spaces.conf");
         std::ofstream(config) << "test configuration";
-        auto importer = [](const std::string &text, const std::string &name) {
+        auto importer = [](const std::string &text, const std::string &name, const std::optional<std::string> &) {
             assert(text == "test configuration" || text == "another configuration");
             return Example(text == "test configuration" ? "imported" : "batch-id", name);
         };
@@ -1144,8 +1215,8 @@ int main() {
 
         // Per-profile observation errors remain distinct from action failures.
         session_strategy->fake.Save(Example("broken-orphan"));
-        session_strategy->observation_errors.emplace("broken-orphan", "Invalid handle");
-        session_strategy->observation_errors.emplace(p.id, "Invalid handle");
+        session_strategy->observation_errors.emplace("broken-orphan", Partout::PartoutError({Partout::Models::PartoutErrorCode::ioFailure}));
+        session_strategy->observation_errors.emplace(p.id, Partout::PartoutError({Partout::Models::PartoutErrorCode::ioFailure}));
         session.tunnel.Refresh();
         Wait(session);
         assert(session.tunnel.Snapshot().available);

@@ -4,6 +4,7 @@
 
 #pragma once
 #include "MainThread.h"
+#include "../business/models/AppError.h"
 #include "../business/extensions/EventEmitter.h"
 #include "../business/strategy/PreferencesStore.h"
 #include <functional>
@@ -20,6 +21,7 @@ public:
     );
     Models::AppPreferences Snapshot() const;
     bool HasLoadError() const;
+    std::optional<AppError> LoadError() const;
     void SetDNSFallback(bool enabled);
     void SetLogsPrivateData(bool enabled);
     bool CanChangePrivateData() const;

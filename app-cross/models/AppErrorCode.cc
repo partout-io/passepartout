@@ -102,6 +102,41 @@ std::string AppErrorCode::ToString() const {
     }
 }
 
+AppErrorCode AppErrorCode::FromString(const std::string& token) {
+    if (token == "binaryFile") return { AppErrorCode::binaryFile };
+    if (token == "corruptProviderModule") return { AppErrorCode::corruptProviderModule };
+    if (token == "couldNotLaunch") return { AppErrorCode::couldNotLaunch };
+    if (token == "emptyProducts") return { AppErrorCode::emptyProducts };
+    if (token == "emptyProfileName") return { AppErrorCode::emptyProfileName };
+    if (token == "encoding") return { AppErrorCode::encoding };
+    if (token == "importError") return { AppErrorCode::importError };
+    if (token == "incompatibleModules") return { AppErrorCode::incompatibleModules };
+    if (token == "incompleteModule") return { AppErrorCode::incompleteModule };
+    if (token == "ineligibleProfile") return { AppErrorCode::ineligibleProfile };
+    if (token == "interactiveLogin") return { AppErrorCode::interactiveLogin };
+    if (token == "invalidField") return { AppErrorCode::invalidField };
+    if (token == "malformedModule") return { AppErrorCode::malformedModule };
+    if (token == "moduleRequiresConnection") return { AppErrorCode::moduleRequiresConnection };
+    if (token == "multipleTunnels") return { AppErrorCode::multipleTunnels };
+    if (token == "noActiveModules") return { AppErrorCode::noActiveModules };
+    if (token == "notFound") return { AppErrorCode::notFound };
+    if (token == "other") return { AppErrorCode::other };
+    if (token == "partout") return { AppErrorCode::partout };
+    if (token == "permissionDenied") return { AppErrorCode::permissionDenied };
+    if (token == "providersRemoved") return { AppErrorCode::providersRemoved };
+    if (token == "rateLimit") return { AppErrorCode::rateLimit };
+    if (token == "systemExtension") return { AppErrorCode::systemExtension };
+    if (token == "timeout") return { AppErrorCode::timeout };
+    if (token == "unexpectedResponse") return { AppErrorCode::unexpectedResponse };
+    if (token == "urlRequestFailed") return { AppErrorCode::urlRequestFailed };
+    if (token == "urlRequestUnavailable") return { AppErrorCode::urlRequestUnavailable };
+    if (token == "verificationReceiptIsLoading") return { AppErrorCode::verificationReceiptIsLoading };
+    if (token == "verificationRequiredFeatures") return { AppErrorCode::verificationRequiredFeatures };
+    if (token == "webReceiver") return { AppErrorCode::webReceiver };
+    if (token == "webUploader") return { AppErrorCode::webUploader };
+    throw std::invalid_argument("Invalid string enum token");
+}
+
 void to_json(nlohmann::json& j, const AppErrorCode& o)
 {
     j = nlohmann::json::object();

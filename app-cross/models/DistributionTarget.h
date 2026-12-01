@@ -41,6 +41,7 @@ struct  DistributionTarget
 
     // Canonical schema token, independent of the JSON representation.
     std::string ToString() const;
+    static DistributionTarget FromString(const std::string& token);
 
     bool operator==(const DistributionTarget& other) const;
     bool operator!=(const DistributionTarget& other) const;

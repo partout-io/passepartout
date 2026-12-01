@@ -49,6 +49,7 @@ struct  AppPreferenceKey
 
     // Canonical schema token, independent of the JSON representation.
     std::string ToString() const;
+    static AppPreferenceKey FromString(const std::string& token);
 
     bool operator==(const AppPreferenceKey& other) const;
     bool operator!=(const AppPreferenceKey& other) const;

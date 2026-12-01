@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "Presentation.h"
+#include "../extensions/Models+UI.h"
 
 #ifdef _WIN32
 #include "WindowsURLLauncher.h"
@@ -38,6 +39,14 @@ void Passepartout::OpenURL(wxWindow *parent, const std::string &url) {
         if (!wxLaunchDefaultBrowser(wxString::FromUTF8(url))) PresentError(parent);
 #endif
     } catch (...) {
-        PresentError(parent);
+        PresentError(parent, AppError::FromCurrentException());
     }
+}
+
+void Passepartout::PresentError(wxWindow *parent, const AppError &error, const wxString &title) {
+    if (error.IsCancellation()) return;
+    wxMessageDialog dialog(parent, Errors::Description(error),
+        title.empty() ? wxTheApp->GetAppName() : title, wxOK | wxICON_ERROR);
+    dialog.SetOKLabel(Localized(StringKey::GlobalNounsOk));
+    dialog.ShowModal();
 }

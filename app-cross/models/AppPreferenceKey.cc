@@ -82,6 +82,21 @@ std::string AppPreferenceKey::ToString() const {
     }
 }
 
+AppPreferenceKey AppPreferenceKey::FromString(const std::string& token) {
+    if (token == "configFlags") return { AppPreferenceKey::configFlags };
+    if (token == "cryptoBackend") return { AppPreferenceKey::cryptoBackend };
+    if (token == "deviceId") return { AppPreferenceKey::deviceId };
+    if (token == "dnsFallsBack") return { AppPreferenceKey::dnsFallsBack };
+    if (token == "experimental") return { AppPreferenceKey::experimental };
+    if (token == "extensiveLogging") return { AppPreferenceKey::extensiveLogging };
+    if (token == "lastCheckedVersion") return { AppPreferenceKey::lastCheckedVersion };
+    if (token == "lastCheckedVersionDate") return { AppPreferenceKey::lastCheckedVersionDate };
+    if (token == "lastUsedProfileId") return { AppPreferenceKey::lastUsedProfileId };
+    if (token == "logsPrivateData") return { AppPreferenceKey::logsPrivateData };
+    if (token == "skipsPurchases") return { AppPreferenceKey::skipsPurchases };
+    throw std::invalid_argument("Invalid string enum token");
+}
+
 void to_json(nlohmann::json& j, const AppPreferenceKey& o)
 {
     j = nlohmann::json::object();

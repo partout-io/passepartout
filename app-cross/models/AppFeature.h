@@ -45,6 +45,7 @@ struct  AppFeature
 
     // Canonical schema token, independent of the JSON representation.
     std::string ToString() const;
+    static AppFeature FromString(const std::string& token);
 
     bool operator==(const AppFeature& other) const;
     bool operator!=(const AppFeature& other) const;

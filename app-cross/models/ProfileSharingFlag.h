@@ -40,6 +40,7 @@ struct  ProfileSharingFlag
 
     // Canonical schema token, independent of the JSON representation.
     std::string ToString() const;
+    static ProfileSharingFlag FromString(const std::string& token);
 
     bool operator==(const ProfileSharingFlag& other) const;
     bool operator!=(const ProfileSharingFlag& other) const;

@@ -35,7 +35,7 @@ DiagnosticsView::DiagnosticsView(wxWindow *parent, DiagnosticsObservable &diagno
             preferences_.SetLogsPrivateData(privacy_->GetValue());
         } catch (...) {
             RefreshLogging();
-            PresentError(this);
+            PresentError(this, AppError::FromCurrentException());
         }
     });
     observer_.Observe(preferences.changes);

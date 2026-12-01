@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "ProfileManager.h"
+#include "../models/AppError.h"
 #include <algorithm>
 #include <stdexcept>
 
@@ -21,11 +22,11 @@ Profile ProfileManager::Import(const std::filesystem::path &path) {
     return ImportText(Profiles::ReadConfiguration(path), Profiles::ConfigurationName(path));
 }
 
-Profile ProfileManager::ImportText(const std::string &text, const std::string &name) {
+Profile ProfileManager::ImportText(const std::string &text, const std::string &name, const std::optional<std::string> &passphrase) {
     if (!loaded_) throw std::runtime_error("Load the saved profiles before importing.");
     if (text.empty() || text.size() > Profiles::MaxConfigurationBytes || text.find('\0') != std::string::npos)
-        throw std::runtime_error("Invalid configuration content.");
-    auto profile = importer_(text, name);
+        throw AppError(Models::AppErrorCode::binaryFile);
+    auto profile = importer_(text, name, passphrase);
     if (profile.name.empty()) profile.name = name;
     Profiles::ValidateIdentity(profile);
     // An import must not silently replace an existing profile, especially one
@@ -78,7 +79,7 @@ const Profile &ProfileManager::Find(const std::string &id) const {
     for (const auto &profile : profiles_) {
         if (profile.id == id) return profile;
     }
-    throw std::runtime_error("The profile no longer exists.");
+    throw AppError(Models::AppErrorCode::notFound);
 }
 
 const std::vector<Profile> &ProfileManager::Profiles() const {

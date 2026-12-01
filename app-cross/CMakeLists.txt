@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 Davide De Rosa
+#
+# SPDX-License-Identifier: GPL-3.0
+
 cmake_minimum_required(VERSION 3.28)
 
 # CMake policies
@@ -97,27 +101,36 @@ if(BUILD_APP)
     option(BUILD_UI_TESTS "Build native wxWidgets presentation regression tests" OFF)
     if(BUILD_UI_TESTS)
         add_executable(passepartout-ui-test
-            tests/ThemeDetails.cc app/ui/settings/SettingsView.cc app/ui/diagnostics/IssueReportView.cc
+            tests/ThemeDetails.cc tests/ErrorPipeline.cc tests/ObservableFixture.cc tests/ScopedLogSink.cc
+            app/ui/platform/Presentation.cc app/ui/settings/SettingsView.cc app/ui/diagnostics/IssueReportView.cc
             app/ui/profile/ModuleDetailView.cc app/ui/profile/modules/DNSView.cc
             app/ui/profile/modules/IPView.cc app/ui/profile/modules/HTTPProxyView.cc
             app/ui/profile/modules/OpenVPNView.cc app/ui/profile/modules/WireGuardView.cc
             app/ui/theme/Theme.cc app/ui/theme/ThemeList.cc
             app/ui/theme/ThemeDetailView.cc app/ui/theme/ThemeLongContent.cc
             app/ui/theme/ThemeButtonRow.cc app/ui/theme/ThemeModal.cc
-            app/ui/theme/ThemeContentLink.cc app/strings/Strings.cc)
+            app/ui/theme/ThemeContentLink.cc app/ui/extensions/Models+UI.cc app/strings/Strings.cc)
         target_compile_features(passepartout-ui-test PRIVATE cxx_std_17)
-        target_link_libraries(passepartout-ui-test PRIVATE passepartout-identity Partout::Partout)
+        target_link_libraries(passepartout-ui-test PRIVATE passepartout-core)
         if(MSVC)
             target_compile_options(passepartout-ui-test PRIVATE /utf-8)
         endif()
         target_include_directories(passepartout-ui-test PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
         if(WIN32)
+            target_sources(passepartout-ui-test PRIVATE app/ui/platform/WindowsURLLauncher.cc)
             target_link_windows_wxwidgets(passepartout-ui-test)
         else()
             target_link_system_wxwidgets(passepartout-ui-test)
         endif()
         enable_testing()
         add_test(NAME passepartout-ui COMMAND passepartout-ui-test)
+        if(WIN32)
+            add_custom_command(TARGET passepartout-ui-test POST_BUILD
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                    $<TARGET_RUNTIME_DLLS:passepartout-ui-test> $<TARGET_FILE_DIR:passepartout-ui-test>
+                COMMAND_EXPAND_LISTS)
+        endif()
+        set_tests_properties(passepartout-ui PROPERTIES TIMEOUT 60)
     endif()
 
 

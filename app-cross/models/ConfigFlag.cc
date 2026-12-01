@@ -73,6 +73,12 @@ std::string ConfigFlag::ToString() const {
     }
 }
 
+ConfigFlag ConfigFlag::FromString(const std::string& token) {
+    if (token == "appNotWorking") return { ConfigFlag::appNotWorking };
+    if (token == "unknown") return { ConfigFlag::unknown };
+    throw std::invalid_argument("Invalid string enum token");
+}
+
 void to_json(nlohmann::json& j, const ConfigFlag& o)
 {
     j = nlohmann::json::object();

@@ -42,6 +42,7 @@ struct  Platform
 
     // Canonical schema token, independent of the JSON representation.
     std::string ToString() const;
+    static Platform FromString(const std::string& token);
 
     bool operator==(const Platform& other) const;
     bool operator!=(const Platform& other) const;

@@ -17,7 +17,7 @@
 namespace Passepartout {
 struct CrossConstantsType;
 Models::Platform::ePlatform ApplicationPlatform();
-Profile ImportProfile(const std::string &text, const std::string &name);
+Profile ImportProfile(const std::string &text, const std::string &name, const std::optional<std::string> &passphrase = {});
 std::unique_ptr<HttpClient> MakeHttpClient(const Models::AppConstants &constants);
 std::unique_ptr<PreferencesRepository> MakePreferencesRepository(
     const std::filesystem::path &directory,

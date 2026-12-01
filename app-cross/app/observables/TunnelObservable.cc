@@ -58,22 +58,29 @@ void TunnelObservable::Post(std::function<void()> operation, bool foreground) {
     MainThread::Assert();
     if (foreground) {
         snapshot_.errors.operation = false;
+        snapshot_.errors.failure.reset();
         snapshot_.busy = true;
         ++pending_operations_;
         changes.Emit();
     }
     const auto accepted = executor_.Post([this, operation = std::move(operation), foreground] {
         bool failed = false;
+        std::optional<AppError> failure;
         try {
             operation();
             tunnel_->Advance();
         } catch (...) {
-            AppLog::Write(AppLog::Level::error, AppLog::Category::tunnel, "Unable to execute VPN operation");
-            failed = true;
+            const auto error = AppError::FromCurrentException();
+            failed = !error.IsCancellation();
+            if (failed) {
+                failure = error;
+                AppLog::Write(AppLog::Level::error, AppLog::Category::tunnel, error.DiagnosticCode());
+            }
         }
         auto state = ReadState(*tunnel_);
-        delivery_.Post([this, state = std::move(state), failed, foreground]() mutable {
+        delivery_.Post([this, state = std::move(state), failed, foreground, failure]() mutable {
             state.errors.operation = snapshot_.errors.operation || failed;
+            state.errors.failure = failure ? failure : snapshot_.errors.failure;
             state.busy = snapshot_.busy;
             snapshot_ = std::move(state);
             if (foreground) FinishOperation();
@@ -126,6 +133,7 @@ void TunnelObservable::Refresh() {
 void TunnelObservable::ClearOperationError() {
     MainThread::Assert();
     snapshot_.errors.operation = false;
+    snapshot_.errors.failure.reset();
     changes.Emit();
 }
 

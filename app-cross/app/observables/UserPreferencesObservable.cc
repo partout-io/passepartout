@@ -19,6 +19,11 @@ Models::AppPreferences UserPreferencesObservable::Snapshot() const {
     return store_->Fetch();
 }
 
+std::optional<AppError> UserPreferencesObservable::LoadError() const {
+    MainThread::Assert();
+    return store_->LoadError();
+}
+
 bool UserPreferencesObservable::HasLoadError() const {
     MainThread::Assert();
     return store_->HasLoadError();

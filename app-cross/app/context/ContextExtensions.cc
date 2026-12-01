@@ -32,8 +32,14 @@ Models::Platform::ePlatform ApplicationPlatform() {
 #endif
 }
 
-Profile ImportProfile(const std::string &text, const std::string &name) {
-    return Partout::Runtime::ImportProfile(text, name);
+Profile ImportProfile(const std::string &text, const std::string &name, const std::optional<std::string> &passphrase) {
+    std::optional<Partout::Models::ModuleImportContext> context;
+    if (passphrase) {
+        Partout::Models::ModuleImportContextOpenVpn options;
+        options.passphrase = passphrase;
+        context = options;
+    }
+    return Partout::Runtime::ImportProfile(text, name, {}, context);
 }
 
 std::unique_ptr<HttpClient> MakeHttpClient([[maybe_unused]] const Models::AppConstants &constants) {

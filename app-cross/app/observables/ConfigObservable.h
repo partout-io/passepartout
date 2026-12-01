@@ -4,6 +4,7 @@
 
 #pragma once
 #include "MainThread.h"
+#include "../business/models/AppError.h"
 #include "../business/managers/ConfigManager.h"
 #include "Worker.h"
 
@@ -14,6 +15,7 @@ public:
         ConfigFlags flags;
         bool refreshing = false;
         bool operation_failed = false;
+        std::optional<AppError> failure;
     };
     ~ConfigObservable();
     explicit ConfigObservable(std::unique_ptr<ConfigManager> manager);

@@ -11,14 +11,14 @@
 
 namespace Passepartout {
 // Keep import/configuration conversion in Partout, including in tests.
-using ProfileImporter = std::function<Profile(const std::string &, const std::string &)>;
+using ProfileImporter = std::function<Profile(const std::string &, const std::string &, const std::optional<std::string> &)>;
 class ProfileManager final {
 public:
     EventEmitter<const Models::Event &> events;
     ProfileManager(std::unique_ptr<ProfileRepository> repository, ProfileImporter importer);
     void Load();
     Profile Import(const std::filesystem::path &path);
-    Profile ImportText(const std::string &text, const std::string &name);
+    Profile ImportText(const std::string &text, const std::string &name, const std::optional<std::string> &passphrase = {});
     void Update(const Profile &original, const Profile &replacement);
     void Remove(const std::string &id);
     const Profile &Find(const std::string &id) const;
