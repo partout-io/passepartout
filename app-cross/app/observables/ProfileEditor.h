@@ -4,6 +4,7 @@
 
 #pragma once
 #include "MainThread.h"
+#include "AppError.h"
 #include "../business/extensions/EventEmitter.h"
 #include "../business/extensions/Models+Business.h"
 
@@ -15,7 +16,7 @@ public:
         Profile draft;
         bool saving = false;
         bool saved = false;
-        bool operation_failed = false;
+        std::optional<AppError> failure;
     };
     explicit ProfileEditor(Profile profile);
     State Snapshot() const;
@@ -24,7 +25,7 @@ public:
     void UpdateModule(const Partout::Models::TaggedModule &module);
     bool CanSave() const;
     bool BeginSave();
-    void FinishSave(bool succeeded);
+    void FinishSave(std::optional<AppError> failure = {});
     void ClearOperationError();
 private:
     MainThread delivery_;

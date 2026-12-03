@@ -73,6 +73,12 @@ std::string ProfileSharingFlag::ToString() const {
     }
 }
 
+ProfileSharingFlag ProfileSharingFlag::FromString(const std::string& token) {
+    if (token == "shared") return { ProfileSharingFlag::shared };
+    if (token == "tv") return { ProfileSharingFlag::tv };
+    throw std::invalid_argument("Invalid string enum token");
+}
+
 void to_json(nlohmann::json& j, const ProfileSharingFlag& o)
 {
     j = nlohmann::json::object();

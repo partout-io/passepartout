@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "CreditsView.h"
+#include "../extensions/Models+UI.h"
 #include "LicenseView.h"
 #include "../theme/ThemeLongContent.h"
 #include "../../strings/Strings.h"
@@ -11,8 +12,8 @@
 
 namespace Passepartout {
 CreditsView::CreditsView(wxWindow *parent, CreditsObservable &credits, SettingsPresentation present) : ThemeDetailView(parent, Presentation::Plain) {
-    if (credits.HasLoadError()) {
-        Message(Localized(StringKey::ErrorsAppOther));
+    if (const auto error = credits.LoadError()) {
+        Message(Errors::LocalizedMessage(*error));
         Finish();
         return;
     }

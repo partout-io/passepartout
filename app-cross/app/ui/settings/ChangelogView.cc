@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "ChangelogView.h"
+#include "../extensions/Models+UI.h"
 #include "../../business/extensions/AppConstantsExtensions.h"
 #include "../platform/Presentation.h"
 #include "../../strings/Strings.h"
@@ -30,6 +31,8 @@ void ChangelogView::UpdateContent() {
     GetSizer()->Add(content_, 1, wxEXPAND);
     if (state.changelog.loading) {
         content_->Message(Localized(StringKey::GlobalNounsLoading));
+    } else if (state.changelog.failure) {
+        content_->Message(Errors::LocalizedMessage(*state.changelog.failure));
     } else if (state.changelog.entries.empty()) {
         content_->Message(Localized(StringKey::GlobalNounsNoContent));
     } else {

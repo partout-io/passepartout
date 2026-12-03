@@ -13,12 +13,15 @@
 #include <partout/tunnel/Tunnel.h>
 #include "business/strategy/FakeTunnelStrategy.h"
 #include "ObservableFixture.h"
+#include "business/managers/ProfileManager.h"
+#include "business/strategy/HttpClient.h"
 #include "observables/ProfileObservable.h"
 #include "observables/TunnelObservable.h"
 #include "ui/platform/ModalConfigurationPicker.h"
 #include "ui/extensions/Models+UI.h"
 #include <algorithm>
 #include <cassert>
+#include <system_error>
 #include <fstream>
 #include <chrono>
 #include <iostream>
@@ -62,7 +65,7 @@ public:
     bool fail_save = false;
     bool lose_observation_on_disconnect = false;
     unsigned removal_attempts = 0;
-    std::map<std::string, std::string> observation_errors;
+    std::map<std::string, Partout::PartoutError> observation_errors;
     std::vector<std::string> events;
     std::vector<Partout::Models::TunnelSnapshot> Fetch() override {
         if (fail_fetch) throw std::runtime_error("VPN state unavailable");
@@ -73,7 +76,7 @@ public:
         return result;
     }
 
-    std::map<std::string, std::string> ObservationErrors() const override {
+    std::map<std::string, Partout::PartoutError> ObservationErrors() const override {
         return observation_errors;
     }
 
@@ -97,7 +100,7 @@ public:
         const bool exists = std::any_of(states.begin(), states.end(), [&](const auto &state) { return state.id == id; });
         if (delayed_disconnect && exists) fake.SetStatus(id, Partout::Models::TunnelStatus::deactivating);
         else fake.Disconnect(id);
-        if (lose_observation_on_disconnect) observation_errors[id] = "Invalid handle after disconnect";
+        if (lose_observation_on_disconnect) observation_errors.insert_or_assign(id, Partout::PartoutError({Partout::Models::PartoutErrorCode::ioFailure}));
     }
 
     void Remove(const std::string &id) override {
@@ -258,7 +261,7 @@ void TestObservableOrdering(const std::filesystem::path &root) {
     auto *backend = strategy.get();
     Passepartout::Tests::ObservableFixture context(
         std::make_unique<Passepartout::FileProfileRepository>(root / "observable-ordering"),
-        [](const std::string &, const std::string &) {
+        [](const std::string &, const std::string &, const std::optional<std::string> &) {
             return Example("queued-import");
         },
         std::make_unique<Partout::Tunnel>(std::move(strategy))
@@ -282,29 +285,30 @@ void TestObservableOrdering(const std::filesystem::path &root) {
     gate->release.set_value();
     Wait(context);
     assert(!context.profiles.Snapshot().busy && !context.tunnel.Snapshot().busy);
-    assert(!context.profiles.Snapshot().operation_error.has_value());
+    assert(!context.profiles.Snapshot().failure.has_value());
     assert(context.profiles.Snapshot().profiles.size() == 1);
     assert(context.tunnel.Snapshot().tunnels.front().status.value == Passepartout::Status::connected);
     assert((backend->events == std::vector<std::string>{"save:queued-import", "connect:queued-import"}));
 }
 
 void TestIndependentObservableState(const std::filesystem::path &root) {
+    auto strategy = std::make_unique<ControlledTunnel>();
+    strategy->fail_connect = true;
     Passepartout::Tests::ObservableFixture context(
         std::make_unique<Passepartout::FileProfileRepository>(root / "independent-state"), {},
-        std::make_unique<Partout::Tunnel>(std::make_unique<ControlledTunnel>())
+        std::make_unique<Partout::Tunnel>(std::move(strategy))
     );
     Wait(context);
     context.profiles.ImportFailed();
-    context.tunnel.Cancel();
     context.tunnel.Connect(Example("missing"));
     Wait(context);
-    assert(context.profiles.Snapshot().operation_error.has_value());
-    assert(context.tunnel.Snapshot().errors.operation);
+    assert(context.profiles.Snapshot().failure.has_value());
+    assert(context.tunnel.Snapshot().errors.failure.has_value());
     context.profiles.ClearOperationError();
-    assert(!context.profiles.Snapshot().operation_error.has_value());
-    assert(context.tunnel.Snapshot().errors.operation);
+    assert(!context.profiles.Snapshot().failure.has_value());
+    assert(context.tunnel.Snapshot().errors.failure.has_value());
     context.tunnel.ClearOperationError();
-    assert(!context.tunnel.Snapshot().errors.operation);
+    assert(!context.tunnel.Snapshot().errors.failure.has_value());
 }
 
 void TestMainThreadDelivery() {
@@ -360,7 +364,7 @@ void TestStateNotifications(const std::filesystem::path &root) {
         }));
     }
     // The consumer reads the latest state on its own thread, without a timer.
-    assert(context.profiles.Snapshot().operation_error);
+    assert(context.profiles.Snapshot().failure);
     assert(!context.tunnel.Snapshot().tunnels.empty());
     context.profiles.changes.Unsubscribe(profile_subscription);
     context.tunnel.changes.Unsubscribe(tunnel_subscription);
@@ -388,20 +392,20 @@ void TestObservationAfterOperationFailure(const std::filesystem::path &root) {
     backend->fail_connect = true;
     context.tunnel.Connect(Example("test-id"));
     Wait(context);
-    const auto operation_error = context.tunnel.Snapshot().errors.operation;
+    const auto operation_error = context.tunnel.Snapshot().errors.failure.has_value();
     assert(operation_error);
     backend->fail_fetch = true;
     context.tunnel.Refresh();
     Wait(context);
     assert(!context.tunnel.Snapshot().available);
-    assert(context.tunnel.Snapshot().errors.operation == operation_error);
+    assert(context.tunnel.Snapshot().errors.failure.has_value() == operation_error);
     backend->fail_fetch = false;
     backend->fake.Connect("test-id");
     context.tunnel.Refresh();
     Wait(context);
     const auto state = context.tunnel.Snapshot();
     assert(state.available);
-    assert(state.errors.operation == operation_error);
+    assert(state.errors.failure.has_value() == operation_error);
     assert(state.tunnels.front().status.value == Passepartout::Status::connected);
 }
 
@@ -410,7 +414,7 @@ void TestRemovalObservation() {
     auto *backend = strategy.get();
     backend->fake.Save(Example());
     backend->fake.Connect("test-id");
-    backend->observation_errors["test-id"] = "Unavailable";
+    backend->observation_errors.insert_or_assign("test-id", Partout::PartoutError({Partout::Models::PartoutErrorCode::ioFailure}));
     Partout::Tunnel tunnel(std::move(strategy));
     Rejects([&] {
         tunnel.Remove("test-id");
@@ -466,19 +470,19 @@ void TestPendingActivation(const std::filesystem::path &root) {
     session.tunnel.Refresh();
     Wait(session);
     assert(!session.tunnel.Snapshot().pending_profile);
-    assert(session.tunnel.Snapshot().errors.operation);
+    assert(session.tunnel.Snapshot().errors.failure.has_value());
 
     session.tunnel.Connect(Example("second"));
     Wait(session);
     assert(session.tunnel.Snapshot().pending_profile == "second");
     session.tunnel.Disconnect("second");
     Wait(session);
-    assert(!session.tunnel.Snapshot().pending_profile && !session.tunnel.Snapshot().errors.operation);
+    assert(!session.tunnel.Snapshot().pending_profile && !session.tunnel.Snapshot().errors.failure.has_value());
     session.tunnel.Connect(Example("second"));
     Wait(session);
     session.profiles.Remove({"second"});
     Wait(session);
-    assert(!session.tunnel.Snapshot().pending_profile && !session.tunnel.Snapshot().errors.operation);
+    assert(!session.tunnel.Snapshot().pending_profile && !session.tunnel.Snapshot().errors.failure.has_value());
     session.tunnel.Refresh();
     Wait(session);
     assert(session.tunnel.Snapshot().tunnels.size() == 1);
@@ -551,24 +555,30 @@ void TestRemovalTargets(const std::filesystem::path &root) {
     Wait(session);
     const std::vector<std::string> targets{"first", "second"};
     auto state = profiles.Snapshot();
+    assert(state.CanAcceptInput());
+    state.passphrase_source_name = "encrypted";
+    assert(!state.CanAcceptInput());
+    state.passphrase_source_name.reset();
     assert(Passepartout::ProfileObservable::CanRemove(state, targets));
     assert(!Passepartout::ProfileObservable::CanRemove(state, {}));
     assert(!Passepartout::ProfileObservable::CanRemove(state, {"missing"}));
     state.busy = true;
+    assert(!state.CanAcceptInput());
     assert(!Passepartout::ProfileObservable::CanRemove(state, targets));
     state.busy = false;
     state.loaded = false;
+    assert(!state.CanAcceptInput());
     assert(!Passepartout::ProfileObservable::CanRemove(state, targets));
 
     // A stale target invalidates the whole batch before any local mutation.
     session.profiles.Remove({"first", "missing"});
     Wait(session);
-    assert(profiles.Snapshot().operation_error.has_value());
+    assert(profiles.Snapshot().failure.has_value());
     assert(Passepartout::FileProfileRepository(directory).Fetch().size() == 2);
     profiles.ClearOperationError();
     profiles.Remove({"first", "first"});
     Wait(session);
-    assert(!profiles.Snapshot().operation_error.has_value());
+    assert(!profiles.Snapshot().failure.has_value());
     assert(Passepartout::FileProfileRepository(directory).Fetch().size() == 1);
     // Confirmation/menu targets are revalidated without deleting a new selection.
     profiles.Remove(targets);
@@ -624,7 +634,7 @@ void TestSelectionFailures(const std::filesystem::path &root) {
     assert(visited.size() == 5);
     assert(selected.paths.size() == 2 && selected.SelectionFailures() == 3);
     Passepartout::Tests::ObservableFixture session(std::make_unique<Passepartout::FileProfileRepository>(root / "selection-store"),
-        [](const std::string &text, const std::string &) {
+        [](const std::string &text, const std::string &, const std::optional<std::string> &) {
             if (text != "valid") throw std::runtime_error("Invalid configuration");
             return Example("selected-valid");
         }, std::make_unique<Partout::Tunnel>(std::make_unique<Passepartout::FakeTunnelStrategy>()));
@@ -633,7 +643,7 @@ void TestSelectionFailures(const std::filesystem::path &root) {
     Wait(session);
     auto snapshot = session.profiles.Snapshot();
     assert(snapshot.profiles.size() == 1 && snapshot.profiles.front().id == "selected-valid");
-    assert(snapshot.operation_error == Passepartout::ProfileObservable::OperationErrorContext::import);
+    assert(snapshot.error_context == Passepartout::ProfileObservable::ErrorPresentationContext::import);
     assert(Passepartout::FileProfileRepository(root / "selection-store").Fetch().size() == 1);
 
     auto failed = Passepartout::CollectConfigurationFiles(2, [](std::size_t) -> std::filesystem::path {
@@ -641,7 +651,7 @@ void TestSelectionFailures(const std::filesystem::path &root) {
     });
     session.profiles.ImportFiles(std::make_shared<Passepartout::FileConfigurationFiles>(std::move(failed)));
     Wait(session);
-    assert(session.profiles.Snapshot().operation_error == Passepartout::ProfileObservable::OperationErrorContext::import);
+    assert(session.profiles.Snapshot().error_context == Passepartout::ProfileObservable::ErrorPresentationContext::import);
     assert(session.profiles.Snapshot().profiles.size() == 1);
     auto empty = Passepartout::CollectConfigurationFiles(0, [](std::size_t) -> std::filesystem::path {
         assert(false);
@@ -663,14 +673,14 @@ void TestLargeSelection(const std::filesystem::path &root) {
     });
     assert(selected.paths.size() == count && selected.SelectionFailures() == 0);
     Passepartout::Tests::ObservableFixture session(std::make_unique<Passepartout::FileProfileRepository>(root / "large-selection-store"),
-        [](const std::string &text, const std::string &) {
+        [](const std::string &text, const std::string &, const std::optional<std::string> &) {
             return Example(text);
         }, std::make_unique<Partout::Tunnel>(std::make_unique<Passepartout::FakeTunnelStrategy>()));
     Wait(session);
     session.profiles.ImportFiles(std::make_shared<Passepartout::FileConfigurationFiles>(std::move(selected)));
     Wait(session);
     const auto snapshot = session.profiles.Snapshot();
-    assert(!snapshot.operation_error.has_value());
+    assert(!snapshot.failure.has_value());
     assert(snapshot.profiles.size() == count);
     const auto saved = Passepartout::FileProfileRepository(root / "large-selection-store").Fetch();
     assert(saved.size() == count);
@@ -719,7 +729,7 @@ void TestSelectedFiles(const std::filesystem::path &root, bool fail) {
     auto destroyed = std::make_shared<std::promise<void>>();
     auto cleanup = destroyed->get_future();
     Passepartout::Tests::ObservableFixture session(std::make_unique<Passepartout::FileProfileRepository>(root / "store"),
-        [gate, fail](const std::string &text, const std::string &name) {
+        [gate, fail](const std::string &text, const std::string &name, const std::optional<std::string> &) {
             assert(text == "selected configuration");
             assert(name == "selected");
             gate->entered.set_value();
@@ -741,7 +751,7 @@ void TestSelectedFiles(const std::filesystem::path &root, bool fail) {
     assert(cleanup.wait_for(std::chrono::seconds(5)) == std::future_status::ready);
     assert(lifetime.expired());
     assert(!std::filesystem::exists(input));
-    assert(session.profiles.Snapshot().operation_error.has_value() == fail);
+    assert(session.profiles.Snapshot().failure.has_value() == fail);
     assert(session.profiles.Snapshot().profiles.size() == (fail ? 0 : 1));
     observable.ClearOperationError();
     std::atomic<int> notifications{0};
@@ -752,8 +762,107 @@ void TestSelectedFiles(const std::filesystem::path &root, bool fail) {
     assert(notifications == 0);
     observable.ImportFailed();
     Wait(session);
-    assert(observable.Snapshot().operation_error.has_value());
-    assert(observable.Snapshot().operation_error == Passepartout::ProfileObservable::OperationErrorContext::import);
+    assert(observable.Snapshot().failure.has_value());
+    assert(observable.Snapshot().error_context == Passepartout::ProfileObservable::ErrorPresentationContext::import);
+}
+void TestTypedErrors(const std::filesystem::path &root) {
+    using namespace Passepartout;
+    using Code = Partout::Models::PartoutErrorCode;
+    const auto normalize = [](const auto &error) {
+        return AppError::FromException(std::make_exception_ptr(error));
+    };
+    assert(normalize(AppError(Models::AppErrorCode::binaryFile)).Code().value == Models::AppErrorCode::binaryFile);
+    for (const auto &[domain, expected] : std::vector<std::pair<ProfileException::Code, Models::AppErrorCode::eAppErrorCode>>{
+        {ProfileException::Code::BinaryConfiguration, Models::AppErrorCode::binaryFile},
+        {ProfileException::Code::EmptyName, Models::AppErrorCode::emptyProfileName},
+        {ProfileException::Code::InvalidId, Models::AppErrorCode::invalidField}
+    }) {
+        const auto cause = std::make_exception_ptr(ProfileException(domain));
+        const auto error = AppError::FromException(cause);
+        assert(error.Code().value == expected && error.Cause() == cause);
+    }
+    assert(normalize(ProfileManagerException(ProfileManagerException::Code::NotFound, "missing")).Code().value ==
+        Models::AppErrorCode::notFound);
+    const auto native_cause = std::make_exception_ptr(std::runtime_error("PRIVATE_SECRET"));
+    for (const auto &[domain, expected] : std::vector<std::pair<HttpClientException::Code, Models::AppErrorCode::eAppErrorCode>>{
+        {HttpClientException::Code::PermissionDenied, Models::AppErrorCode::permissionDenied},
+        {HttpClientException::Code::RateLimit, Models::AppErrorCode::rateLimit},
+        {HttpClientException::Code::RequestFailed, Models::AppErrorCode::urlRequestFailed}
+    }) {
+        const auto cause = std::make_exception_ptr(HttpClientException(domain, native_cause));
+        const auto error = AppError::FromException(cause);
+        assert(error.Code().value == expected && error.Cause() == cause);
+        assert(error.DiagnosticCode().find("PRIVATE_SECRET") == std::string::npos);
+    }
+    const auto denied = Partout::PartoutError::FromException(
+        std::make_exception_ptr(std::system_error(std::make_error_code(std::errc::permission_denied)))
+    );
+    assert(normalize(denied).Code().value == Models::AppErrorCode::partout);
+    assert(normalize(denied).PartoutError()->reason == denied.reason);
+    assert(normalize(Partout::PartoutError({Code::timeout})).Code().value == Models::AppErrorCode::partout);
+    assert(normalize(Partout::PartoutError({Code::operationCancelled})).IsCancellation());
+    const auto unknown = normalize(std::runtime_error("PRIVATE_SECRET"));
+    assert(unknown.Code().value == Models::AppErrorCode::other && unknown.Cause());
+    assert(unknown.DiagnosticCode().find("PRIVATE_SECRET") == std::string::npos);
+
+    Tests::ObservableFixture session(std::make_unique<FileProfileRepository>(root / "typed-errors"),
+        [](const std::string &text, const std::string &name, const std::optional<std::string> &passphrase) {
+            if (text == "encrypted" && passphrase != "correct") {
+                Partout::Models::ParseErrorInfo info;
+                info.recognizedType = Partout::Models::ModuleType{Partout::Models::ModuleType::OpenVPN};
+                info.subCode = passphrase ? "unableToDecrypt" : "passphraseRequired";
+                info.line = "PRIVATE_SECRET";
+                throw Partout::PartoutError({Code::parsing}, info);
+            }
+            if (text == "bad") throw Partout::PartoutError({Code::timeout});
+            if (text == "cancel") throw Partout::PartoutError({Code::operationCancelled});
+            return Example(name);
+        }, std::make_unique<Partout::Tunnel>(std::make_unique<FakeTunnelStrategy>()));
+    Wait(session);
+    session.profiles.ImportFiles(std::make_shared<MemoryConfigurationFiles>(
+        std::vector<ConfigurationSource>{{"good", "valid"}, {"encrypted", "encrypted"}, {"bad", "bad"}}, 1));
+    Wait(session);
+    auto state = session.profiles.Snapshot();
+    assert(state.profiles.size() == 1 && state.passphrase_source_name == "encrypted");
+    assert(state.failure && state.failure->Code().value == Models::AppErrorCode::importError);
+    bool caught_batch = false;
+    try {
+        std::rethrow_exception(state.failure->Cause());
+    } catch (const ProfileImportException &batch) {
+        caught_batch = true;
+        assert(batch.Failures().size() == 2);
+        assert(batch.Failures().back().Code().value == Models::AppErrorCode::partout);
+        assert(batch.Failures().back().PartoutError()->Code().value == Code::timeout);
+    }
+    assert(caught_batch);
+    session.profiles.ClearOperationError();
+    session.profiles.SubmitPassphrase("wrong");
+    Wait(session);
+    assert(session.profiles.Snapshot().passphrase_source_name == "encrypted");
+    assert(!session.profiles.Snapshot().failure);
+    session.profiles.SubmitPassphrase("correct");
+    Wait(session);
+    assert(!session.profiles.Snapshot().passphrase_source_name && session.profiles.Snapshot().profiles.size() == 2);
+    session.profiles.ImportFiles(std::make_shared<MemoryConfigurationFiles>(
+        std::vector<ConfigurationSource>{{"cancel-prompt", "encrypted"}}));
+    Wait(session);
+    session.profiles.CancelPassphrase();
+    assert(!session.profiles.Snapshot().passphrase_source_name && !session.profiles.Snapshot().failure);
+    session.profiles.ImportFiles(std::make_shared<MemoryConfigurationFiles>(
+        std::vector<ConfigurationSource>{{"cancel-operation", "cancel"}}));
+    Wait(session);
+    assert(!session.profiles.Snapshot().failure && !session.profiles.Snapshot().busy);
+    session.tunnel.Cancel();
+    session.tunnel.Connect(Example("canceled-connect"));
+    Wait(session);
+    assert(!session.tunnel.Snapshot().errors.failure.has_value() && !session.tunnel.Snapshot().busy);
+    auto editor = session.profiles.CreateEditor("good");
+    editor->Rename("Changed");
+    assert(editor->BeginSave());
+    editor->FinishSave(normalize(Partout::PartoutError({Code::timeout})));
+    assert(editor->Snapshot().failure->Code().value == Models::AppErrorCode::partout);
+    editor->ClearOperationError();
+    assert(!editor->Snapshot().failure && editor->CanSave());
 }
 }
 
@@ -773,7 +882,7 @@ int main() {
         auto strategy = std::make_unique<ControlledTunnel>();
         auto *control = strategy.get();
         control->fake.Save(Example("broken"));
-        control->observation_errors.emplace("broken", "Invalid handle");
+        control->observation_errors.emplace("broken", Partout::PartoutError({Partout::Models::PartoutErrorCode::ioFailure}));
         Partout::Tunnel manager(std::move(strategy));
         manager.Connect(Example("healthy"));
         assert((control->events == std::vector<std::string>{"save:healthy", "connect:healthy"}));
@@ -806,13 +915,14 @@ int main() {
             ImportProfile(invalid, "Invalid");
             assert(false);
         } catch (const std::runtime_error &error) {
-            assert(std::string(error.what()) == "Partout could not import this configuration.");
+            assert(std::string(error.what()) == "Partout operation failed");
         }
     }
     const auto root = std::filesystem::temp_directory_path() /
         ("passepartout-test-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     std::filesystem::create_directories(root);
     try {
+        TestTypedErrors(root);
         TestProfileEvents(root);
         TestRemovalTargets(root);
         TestPendingActivation(root);
@@ -893,7 +1003,7 @@ int main() {
 
         const auto config = root / std::filesystem::u8path("名前 with spaces.conf");
         std::ofstream(config) << "test configuration";
-        auto importer = [](const std::string &text, const std::string &name) {
+        auto importer = [](const std::string &text, const std::string &name, const std::optional<std::string> &) {
             assert(text == "test configuration" || text == "another configuration");
             return Example(text == "test configuration" ? "imported" : "batch-id", name);
         };
@@ -994,12 +1104,16 @@ int main() {
 
         // Polling does not show activity; foreground work and observed transitions do.
         TunnelObservable::State activity;
+        assert(activity.CanAcceptInput());
         activity.busy = true;
+        assert(!activity.CanAcceptInput());
         assert(activity.HasActivity());
         activity.busy = false;
         activity.pending_profile = "next";
+        assert(!activity.CanAcceptInput());
         assert(activity.HasActivity());
         activity.pending_profile.reset();
+        assert(activity.CanAcceptInput());
         Models::AppTunnelInfo transition{};
         transition.status.value = Status::connecting;
         activity.tunnels.push_back(transition);
@@ -1020,7 +1134,7 @@ int main() {
         assert(session.profiles.Snapshot().profiles.at(0).primaryModuleType->value == Partout::Models::ModuleType::Provider);
         session.tunnel.Connect(Example(p.id));
         Wait(session);
-        assert(session.tunnel.Snapshot().errors.operation);
+        assert(session.tunnel.Snapshot().errors.failure.has_value());
         assert(session.tunnel.Snapshot().tunnels.at(0).status.value == Status::disconnected);
         session.ClearOperationErrors();
         // Failed files do not prevent the rest of a batch being processed.
@@ -1036,14 +1150,14 @@ int main() {
             registration->fake.Connect("imported");
             imported.profiles.Import({config});
             Wait(imported);
-            assert(!imported.profiles.Snapshot().operation_error.has_value());
+            assert(!imported.profiles.Snapshot().failure.has_value());
             assert(imported.profiles.Snapshot().profiles.size() == 1);
             assert(registration->events.empty() && registration->removal_attempts == 0);
             assert(registration->fake.Fetch().front().status.value == Partout::Models::TunnelStatus::active);
             registration->fake.Remove("imported");
             imported.tunnel.Refresh();
             Wait(imported);
-            assert(!imported.profiles.Snapshot().operation_error.has_value());
+            assert(!imported.profiles.Snapshot().failure.has_value());
             assert(registration->events.empty());
             assert(imported.tunnel.Snapshot().tunnels.empty());
             imported.tunnel.Connect(Example("imported"));
@@ -1052,16 +1166,16 @@ int main() {
             registration->fail_save = true;
             imported.profiles.Import({another});
             Wait(imported);
-            assert(!imported.profiles.Snapshot().operation_error.has_value());
+            assert(!imported.profiles.Snapshot().failure.has_value());
             imported.tunnel.Connect(Example("batch-id"));
             Wait(imported);
-            assert(imported.tunnel.Snapshot().errors.operation);
+            assert(imported.tunnel.Snapshot().errors.failure.has_value());
             assert(FileProfileRepository(root / "registration").Fetch().size() == 2);
             assert(imported.profiles.Snapshot().profiles.size() == 2);
             registration->fail_save = false;
             imported.tunnel.Connect(Example("batch-id"));
             Wait(imported);
-            assert(!imported.profiles.Snapshot().operation_error.has_value());
+            assert(!imported.profiles.Snapshot().failure.has_value());
             assert(imported.tunnel.Snapshot().tunnels.size() == 2);
             assert(std::count(registration->events.begin(), registration->events.end(), "save:imported") == 1);
             assert(std::count(registration->events.begin(), registration->events.end(), "save:batch-id") == 2);
@@ -1074,35 +1188,35 @@ int main() {
         Wait(offline);
         // A transient startup observation failure is not a failed user action.
         assert(offline.profiles.Snapshot().loaded);
-        assert(!offline.profiles.Snapshot().operation_error.has_value());
+        assert(!offline.profiles.Snapshot().failure.has_value());
         assert(!offline.tunnel.Snapshot().available);
         unavailable_strategy->fail_fetch = false;
         offline.tunnel.Refresh();
         Wait(offline);
-        assert(!offline.profiles.Snapshot().operation_error.has_value());
+        assert(!offline.profiles.Snapshot().failure.has_value());
         assert(offline.tunnel.Snapshot().available);
         unavailable_strategy->fail_fetch = true;
         offline.profiles.Import({another});
         Wait(offline);
         offline.tunnel.Refresh();
         Wait(offline);
-        assert(!offline.profiles.Snapshot().operation_error.has_value());
+        assert(!offline.profiles.Snapshot().failure.has_value());
         assert(!offline.tunnel.Snapshot().available);
         assert(offline.profiles.Snapshot().profiles.size() == 1);
         assert(FileProfileRepository(root / "offline").Fetch().size() == 1);
         unavailable_strategy->fail_fetch = false;
         offline.tunnel.Refresh();
         Wait(offline);
-        assert(!offline.profiles.Snapshot().operation_error.has_value());
+        assert(!offline.profiles.Snapshot().failure.has_value());
         assert(offline.profiles.Snapshot().profiles.size() == 1);
         unavailable_strategy->fail_fetch = true;
         offline.profiles.Import({root / "missing.conf"});
         Wait(offline);
-        assert(offline.profiles.Snapshot().operation_error.has_value());
-        assert(offline.profiles.Snapshot().operation_error == Passepartout::ProfileObservable::OperationErrorContext::import);
+        assert(offline.profiles.Snapshot().failure.has_value());
+        assert(offline.profiles.Snapshot().error_context == Passepartout::ProfileObservable::ErrorPresentationContext::import);
         offline.profiles.Remove({"batch-id"});
         Wait(offline);
-        assert(!offline.profiles.Snapshot().operation_error.has_value());
+        assert(!offline.profiles.Snapshot().failure.has_value());
         assert(offline.profiles.Snapshot().profiles.empty());
         assert(FileProfileRepository(root / "offline").Fetch().empty());
         // Refresh observes registrations without reconciling them against local storage.
@@ -1128,12 +1242,12 @@ int main() {
         Tests::ObservableFixture corrupt(std::move(corrupt_repository), importer, std::make_unique<Partout::Tunnel>(std::move(retained)));
         Wait(corrupt);
         assert(!corrupt.profiles.Snapshot().loaded);
-        assert(corrupt.profiles.Snapshot().operation_error.has_value());
+        assert(corrupt.profiles.Snapshot().failure.has_value());
         assert(corrupt.tunnel.Snapshot().tunnels.size() == 1);
         session.profiles.Import({root / "missing.conf", another});
         Wait(session);
-        assert(session.profiles.Snapshot().operation_error.has_value());
-        assert(session.profiles.Snapshot().operation_error == Passepartout::ProfileObservable::OperationErrorContext::import);
+        assert(session.profiles.Snapshot().failure.has_value());
+        assert(session.profiles.Snapshot().error_context == Passepartout::ProfileObservable::ErrorPresentationContext::import);
         assert(session.profiles.Snapshot().profiles.size() == 3);
         session.profiles.Remove({"imported", "batch-id"});
         Wait(session);
@@ -1144,8 +1258,8 @@ int main() {
 
         // Per-profile observation errors remain distinct from action failures.
         session_strategy->fake.Save(Example("broken-orphan"));
-        session_strategy->observation_errors.emplace("broken-orphan", "Invalid handle");
-        session_strategy->observation_errors.emplace(p.id, "Invalid handle");
+        session_strategy->observation_errors.emplace("broken-orphan", Partout::PartoutError({Partout::Models::PartoutErrorCode::ioFailure}));
+        session_strategy->observation_errors.emplace(p.id, Partout::PartoutError({Partout::Models::PartoutErrorCode::ioFailure}));
         session.tunnel.Refresh();
         Wait(session);
         assert(session.tunnel.Snapshot().available);
@@ -1166,7 +1280,7 @@ int main() {
         session_strategy->fail_connect = true;
         session.tunnel.Connect(p);
         Wait(session);
-        assert(session.tunnel.Snapshot().errors.operation);
+        assert(session.tunnel.Snapshot().errors.failure.has_value());
         session.ClearOperationErrors();
         session_strategy->fail_connect = false;
 
@@ -1184,7 +1298,7 @@ int main() {
         gate->release.set_value();
         Wait(queued);
         assert(!queued.tunnel.Snapshot().busy && !queued.profiles.Snapshot().busy);
-        assert(!queued.profiles.Snapshot().operation_error.has_value());
+        assert(!queued.profiles.Snapshot().failure.has_value());
         assert(queued.tunnel.Snapshot().tunnels.at(0).status.value == Status::disconnected);
 
         auto delayed = std::make_unique<ControlledTunnel>();
@@ -1197,9 +1311,9 @@ int main() {
         Wait(removal);
         removal.profiles.Remove({p.id});
         Wait(removal);
-        assert(!removal.profiles.Snapshot().operation_error.has_value());
+        assert(!removal.profiles.Snapshot().failure.has_value());
         assert(removal.tunnel.Snapshot().available);
-        assert(!removal.tunnel.Snapshot().errors.operation);
+        assert(!removal.tunnel.Snapshot().errors.failure.has_value());
         assert(removal.profiles.Snapshot().profiles.empty());
         assert(reopened.Fetch().empty());
         // Keep the Windows registration until disconnect actually finishes.
@@ -1209,7 +1323,7 @@ int main() {
         Wait(removal);
         assert(removal.tunnel.Snapshot().available);
         assert(removal.tunnel.Snapshot().tunnels.empty());
-        assert(!removal.tunnel.Snapshot().errors.operation);
+        assert(!removal.tunnel.Snapshot().errors.failure.has_value());
     } catch (...) {
         std::filesystem::remove_all(root);
         try {

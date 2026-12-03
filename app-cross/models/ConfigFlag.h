@@ -40,6 +40,7 @@ struct  ConfigFlag
 
     // Canonical schema token, independent of the JSON representation.
     std::string ToString() const;
+    static ConfigFlag FromString(const std::string& token);
 
     bool operator==(const ConfigFlag& other) const;
     bool operator!=(const ConfigFlag& other) const;

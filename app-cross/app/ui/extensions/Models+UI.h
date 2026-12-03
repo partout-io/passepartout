@@ -14,6 +14,11 @@
 
 class wxString;
 
+namespace Passepartout::Errors {
+wxString LocalizedMessage(const AppError &error);
+wxString LocalizedConnectionDescription(const std::string &code);
+}
+
 namespace Passepartout::DataUnits {
 using NumberFormatter = std::function<std::string(double, int)>;
 std::string Format(int64_t bytes, NumberFormatter formatter = {});

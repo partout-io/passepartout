@@ -144,9 +144,16 @@ void ProfileListView::RenderRows() {
         if (row == visible_ids_.size()) break;
         if (profile.id != visible_ids_[row]) continue;
         const auto toggle = Tunnels::StateForProfile(tunnels_, profile.id);
-        const auto status = tunnels_.available &&
+        auto status = tunnels_.available &&
             tunnels_.errors.unobservable_profiles.find(profile.id) == tunnels_.errors.unobservable_profiles.end()
             ? StatusText(toggle.status) : wxString();
+        if (tunnels_.available && toggle.status == Status::disconnected &&
+            !tunnels_.errors.unobservable_profiles.count(profile.id)) {
+            for (const auto &tunnel : tunnels_.tunnels) {
+                if (tunnel.id == profile.id && tunnel.lastErrorCode)
+                    status = Errors::LocalizedConnectionDescription(*tunnel.lastErrorCode);
+            }
+        }
         const auto transfer = TransferText(tunnels_, profile.id);
         const bool enabled = toggle.can_interact && !profiles_.busy && !picking_;
         if (rebuild) AppendProfile(Text(profile.name), status, toggle.is_on, enabled, transfer);

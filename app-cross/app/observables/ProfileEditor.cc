@@ -59,22 +59,23 @@ bool ProfileEditor::BeginSave() {
     MainThread::Assert();
     if (!IsValidChange()) return false;
     state_.saving = true;
-    state_.operation_failed = false;
+    state_.failure.reset();
     changes.Emit();
     return true;
 }
 
-void ProfileEditor::FinishSave(bool succeeded) {
+void ProfileEditor::FinishSave(std::optional<AppError> failure) {
     MainThread::Assert();
     state_.saving = false;
-    state_.saved = succeeded;
-    state_.operation_failed = !succeeded;
+    state_.saved = !failure;
+    if (failure && failure->IsCancellation()) failure.reset();
+    state_.failure = std::move(failure);
     changes.Emit();
 }
 
 void ProfileEditor::ClearOperationError() {
     MainThread::Assert();
-    state_.operation_failed = false;
+    state_.failure.reset();
     changes.Emit();
 }
 }

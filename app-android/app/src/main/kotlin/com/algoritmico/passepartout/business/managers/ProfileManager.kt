@@ -19,6 +19,7 @@ import com.algoritmico.passepartout.models.ProfileEventSave
 import io.partout.PartoutWrapper
 import io.partout.extensions.moduleId
 import io.partout.extensions.moduleType
+import io.partout.models.ModuleImportContextOpenVPN
 import io.partout.models.ModuleType
 import io.partout.models.TaggedProfile
 import kotlinx.coroutines.CompletableDeferred
@@ -61,7 +62,8 @@ class ProfileManager(
     suspend fun importText(text: String, name: String?, passphrase: String? = null) {
         initialProfilesLoaded.await()
         val profile = runCatchingNonFatal {
-            library.importProfile(text, name, passphrase)
+            val context = passphrase?.let { ModuleImportContextOpenVPN(it) }
+            library.importProfile(text, name, context)
         }.getOrThrow()
         save(profile)
     }

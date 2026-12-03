@@ -36,7 +36,9 @@ def render_sources(target, paths, condition=None):
 
 def main():
     groups = {}
-    paths = sorted((ROOT / "app").rglob("*.cc")) + sorted((ROOT / "models").glob("*.cc"))
+    # Path ordering folds case on Windows. Sort string components on every OS.
+    paths = sorted((ROOT / "app").rglob("*.cc"), key=lambda path: path.parts)
+    paths += sorted((ROOT / "models").glob("*.cc"), key=lambda path: path.parts)
     for absolute in paths:
         path = absolute.relative_to(ROOT)
         groups.setdefault(classify(path), []).append(path)

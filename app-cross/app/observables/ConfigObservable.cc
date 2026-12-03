@@ -33,15 +33,17 @@ void ConfigObservable::Refresh() {
     MainThread::Assert();
     if (state_.refreshing) return;
     state_.refreshing = true;
+    state_.failure.reset();
     worker_.Post([this] {
-        bool operation_failed = false;
+        std::optional<AppError> failure;
         try {
             manager_->Refresh();
         } catch (...) {
-            operation_failed = true;
+            failure = AppError::FromCurrentException();
+            if (failure->IsCancellation()) failure.reset();
         }
-        delivery_.Post([this, operation_failed] {
-            state_.operation_failed = operation_failed;
+        delivery_.Post([this, failure] {
+            state_.failure = failure;
             state_.refreshing = false;
         });
     });

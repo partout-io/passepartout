@@ -10,6 +10,16 @@
 #include <stdexcept>
 
 namespace Passepartout {
+ProfileImportException::ProfileImportException(std::vector<AppError> failures) : failures_(std::move(failures)) {}
+
+const std::vector<AppError> &ProfileImportException::Failures() const {
+    return failures_;
+}
+
+bool ProfileObservable::State::CanAcceptInput() const {
+    return loaded && !busy && !passphrase_source_name;
+}
+
 ProfileObservable::ProfileObservable(Worker &executor, ProfileManager &manager)
     : executor_(executor), manager_(manager),
       profile_subscription_(manager.events.Subscribe([this](const Models::Event &event) {
@@ -29,22 +39,28 @@ void ProfileObservable::Cancel() {
     for (const auto &files : importing_files_) files->Cancel();
 }
 
-bool ProfileObservable::Post(std::function<void()> operation, OperationErrorContext context) {
+bool ProfileObservable::Post(std::function<void()> operation, ErrorPresentationContext context) {
     MainThread::Assert();
-    snapshot_.operation_error.reset();
+    snapshot_.failure.reset();
     snapshot_.busy = true;
     ++pending_operations_;
     changes.Emit();
     const auto accepted = executor_.Post([this, operation = std::move(operation), context] {
-        bool failed = false;
+        std::optional<AppError> failure;
         try {
             operation();
         } catch (...) {
-            AppLog::Write(AppLog::Level::error, AppLog::Category::profiles, "Unable to execute profile operation");
-            failed = true;
+            const auto error = AppError::FromCurrentException();
+            if (!error.IsCancellation()) {
+                failure = error;
+                AppLog::Write(AppLog::Level::error, AppLog::Category::profiles, error.DiagnosticCode());
+            }
         }
-        delivery_.Post([this, failed, context] {
-            if (failed) snapshot_.operation_error = context;
+        delivery_.Post([this, context, failure] {
+            if (failure) {
+                snapshot_.error_context = context;
+                snapshot_.failure = failure;
+            }
             FinishOperation();
         });
     });
@@ -75,17 +91,17 @@ void ProfileObservable::SaveEditor(std::shared_ptr<ProfileEditor> editor) {
     const auto original = editor->Original();
     const auto draft = editor->Snapshot().draft;
     if (!Post([this, original, draft, weak_editor = std::weak_ptr<ProfileEditor>(editor)] {
-        bool succeeded = false;
+        std::optional<AppError> failure;
         try {
             manager_.Update(original, draft);
-            succeeded = true;
         } catch (...) {
-            AppLog::Write(AppLog::Level::error, AppLog::Category::profiles, "Unable to save profile");
+            failure = AppError::FromCurrentException();
+            if (!failure->IsCancellation()) AppLog::Write(AppLog::Level::error, AppLog::Category::profiles, failure->DiagnosticCode());
         }
-        delivery_.Post([weak_editor, succeeded] {
-            if (const auto editor = weak_editor.lock()) editor->FinishSave(succeeded);
+        delivery_.Post([weak_editor, failure] {
+            if (const auto editor = weak_editor.lock()) editor->FinishSave(failure);
         });
-    })) editor->FinishSave(false);
+    })) editor->FinishSave(AppError{});
 }
 
 bool ProfileObservable::CanRemove(const State &state, const std::vector<std::string> &ids) {
@@ -151,30 +167,73 @@ void ProfileObservable::ImportFiles(std::shared_ptr<const ConfigurationFiles> fi
             }
         } release{delivery_, release_files};
         // Process every supplied activation, even if one configuration fails.
-        std::size_t failures = files->SelectionFailures();
+        std::vector<AppError> failures;
+        for (std::size_t index = 0; index < files->SelectionFailures(); ++index)
+            failures.emplace_back(Models::AppErrorCode::importError);
+        std::vector<ConfigurationSource> encrypted;
         for (std::size_t index = 0; index < files->Count(); ++index) {
             if (executor_.IsStopping()) return;
+            std::optional<ConfigurationSource> source;
             try {
-                AppLog::Write(AppLog::Level::info, AppLog::Category::profiles, "Import profile...");
-                const auto source = files->Read(index);
-                manager_.ImportText(source.text, source.name);
-                AppLog::Write(AppLog::Level::info, AppLog::Category::profiles, "Finished saving profile");
+                source = files->Read(index);
+                manager_.ImportText(source->text, source->name);
             } catch (...) {
-                AppLog::Write(AppLog::Level::error, AppLog::Category::profiles, "Unable to import profile");
-                ++failures;
+                const auto error = AppError::FromCurrentException();
+                if (error.IsCancellation()) return;
+                const auto native = error.PartoutError();
+                if (source && native && native->RequiresPassphrase())
+                    encrypted.push_back(std::move(*source));
+                else failures.push_back(error);
             }
         }
-        if (failures) throw std::runtime_error(std::to_string(failures) +
-            " configuration(s) could not be imported. Valid imports were saved; existing profiles were preserved.");
-    }, OperationErrorContext::import);
+        delivery_.Post([this, encrypted = std::move(encrypted)]() mutable {
+            for (auto &source : encrypted) pending_imports_.push_back(std::move(source));
+            if (!pending_imports_.empty()) snapshot_.passphrase_source_name = pending_imports_.front().name;
+        });
+        if (!failures.empty()) throw AppError(Models::AppErrorCode::importError,
+            std::make_exception_ptr(ProfileImportException(std::move(failures))));
+    }, ErrorPresentationContext::import);
     if (!accepted) importing_files_.pop_back();
+}
+
+void ProfileObservable::SubmitPassphrase(std::string passphrase) {
+    MainThread::Assert();
+    if (snapshot_.busy || pending_imports_.empty()) return;
+    const auto source = pending_imports_.front();
+    Post([this, source, passphrase = std::move(passphrase)] {
+        try {
+            manager_.ImportText(source.text, source.name, passphrase);
+        } catch (...) {
+            const auto error = AppError::FromCurrentException();
+            const auto native = error.PartoutError();
+            const bool retry = native && native->RequiresPassphrase();
+            delivery_.Post([this, retry] { FinishPassphrase(!retry); });
+            if (!retry) throw;
+            return;
+        }
+        delivery_.Post([this] { FinishPassphrase(true); });
+    }, ErrorPresentationContext::import);
+}
+
+void ProfileObservable::FinishPassphrase(bool remove) {
+    MainThread::Assert();
+    if (remove && !pending_imports_.empty()) pending_imports_.pop_front();
+    snapshot_.passphrase_source_name = pending_imports_.empty()
+        ? std::optional<std::string>{} : pending_imports_.front().name;
+}
+
+void ProfileObservable::CancelPassphrase() {
+    MainThread::Assert();
+    if (snapshot_.busy) return;
+    FinishPassphrase(true);
+    changes.Emit();
 }
 
 void ProfileObservable::ImportFailed() {
     MainThread::Assert();
     Post([] {
-        throw std::runtime_error("Configuration selection failed.");
-    }, OperationErrorContext::import);
+        throw AppError(Models::AppErrorCode::importError);
+    }, ErrorPresentationContext::import);
 }
 
 void ProfileObservable::Remove(std::vector<std::string> ids) {
@@ -200,7 +259,7 @@ ProfileObservable::State ProfileObservable::Snapshot() const {
 
 void ProfileObservable::ClearOperationError() {
     MainThread::Assert();
-    snapshot_.operation_error.reset();
+    snapshot_.failure.reset();
     changes.Emit();
 }
 

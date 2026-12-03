@@ -226,10 +226,15 @@ int main() {
             std::ofstream broken(directory / "preferences.json");
             broken << "invalid";
         }
-        UserPreferencesObservable broken(std::make_shared<PreferencesStore>(
+        const auto broken_store = std::make_shared<PreferencesStore>(
             std::make_unique<FilePreferencesRepository>(directory / "preferences.json")
-        ));
+        );
+        UserPreferencesObservable broken(broken_store);
         assert(broken.HasLoadError() && broken.Snapshot().dnsFallsBack);
+        assert(broken_store->LoadError());
+        assert(broken.LoadError() && broken.LoadError()->Cause() == broken_store->LoadError());
+        broken.SetDNSFallback(false);
+        assert(!broken.HasLoadError() && !broken.LoadError() && !broken_store->LoadError());
 
         ConfigManager fixed(std::make_unique<FixedConfig>(), 7, Models::Platform::windows);
         assert(fixed.Refresh() && fixed.ActiveFlags().count(Models::ConfigFlag::appNotWorking));
@@ -311,12 +316,12 @@ int main() {
             };
             remote->fails = true;
             auto state = refresh();
-            assert(state.operation_failed);
+            assert(state.failure);
             assert(state.flags.at(Models::ConfigFlag::appNotWorking).At("reason") == "test");
             remote->fails = false;
             remote->response = "{}";
             state = refresh();
-            assert(!state.operation_failed && state.flags.empty());
+            assert(!state.failure && state.flags.empty());
         }
 
         auto throttled_http = std::make_unique<FakeHttp>();
@@ -429,7 +434,7 @@ int main() {
             assert(check().release.latest == "2.0.0");
             remote->fails = true;
             const auto failed = check();
-            assert(failed.operation_failed && !failed.release.latest);
+            assert(failed.failure && !failed.release.latest);
             remote->fails = false;
             assert(check().release.latest == "2.0.0");
         }
@@ -457,13 +462,13 @@ int main() {
             };
             changelog.LoadChangelog("7");
             wait_changelog();
-            assert(changelog.Snapshot().changelog.operation_failed);
+            assert(changelog.Snapshot().changelog.failure);
             assert(changelog.Snapshot().changelog.entries.empty());
             assert(changelog_log == "Unable to load changelog for build 7");
             changelog_remote->fails = false;
             changelog.LoadChangelog("7");
             wait_changelog();
-            assert(!changelog.Snapshot().changelog.operation_failed);
+            assert(!changelog.Snapshot().changelog.failure);
             assert(changelog.Snapshot().changelog.entries[0].comment == "7");
             changelog.LoadChangelog("7");
             wait_changelog();
@@ -533,7 +538,7 @@ int main() {
                 std::this_thread::sleep_for(std::chrono::milliseconds(1));
             }
             const auto state = changelog.Snapshot().changelog;
-            assert(!state.loading && !state.operation_failed);
+            assert(!state.loading && !state.failure);
             assert(state.build == "8" && state.entries.front().comment == "8");
             assert(remote->changelog_requests == 2);
         }
@@ -585,11 +590,11 @@ int main() {
             };
             assert(!cached_credits.License(url).loaded);
             auto content = load_license();
-            assert(content.operation_failed && !content.loaded);
+            assert(content.failure && !content.loaded);
             assert(remote->requests == 1);
             remote->fails = false;
             content = load_license();
-            assert(content.loaded && !content.operation_failed && content.text.empty());
+            assert(content.loaded && !content.failure && content.text.empty());
             assert(remote->requests == 2);
             content = load_license();
             assert(content.loaded && content.text.empty());

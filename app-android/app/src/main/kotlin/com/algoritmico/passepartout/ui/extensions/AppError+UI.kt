@@ -7,7 +7,6 @@ package com.algoritmico.passepartout.ui.extensions
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.algoritmico.passepartout.R
-import com.algoritmico.passepartout.business.extensions.JSON
 import com.algoritmico.passepartout.business.extensions.errorPair
 import com.algoritmico.passepartout.business.extensions.parseErrorInfo
 import com.algoritmico.passepartout.models.AppErrorCode
@@ -134,13 +133,12 @@ private fun String.appending(optional: String?, separator: String): String {
 @Composable
 fun Throwable.partoutDescription(): String? {
     if (this !is PartoutException) return null
-    val fallbackMessage =  "${code.value}, payload=${JSON.encodeElement(payload)}"
     return when (code) {
         PartoutErrorCode.openVPN, PartoutErrorCode.wireGuard -> protocolDescription()
         PartoutErrorCode.parsing -> parsingDescription()
         PartoutErrorCode.unknownImportedModule -> stringResource(R.string.errors_app_parsing)
         else -> null
-    } ?: fallbackMessage
+    } ?: stringResource(R.string.errors_app_partout, code.value)
 }
 
 @Composable
@@ -153,6 +151,9 @@ fun PartoutException.parsingDescription(): String {
                 OpenVPNErrorCode.unsupportedCompression -> stringResource(
                     R.string.errors_openvpn_unsupported_compression
                 )
+                // The importer presents a passphrase prompt for these errors.
+                OpenVPNErrorCode.passphraseRequired,
+                OpenVPNErrorCode.unableToDecrypt -> stringResource(R.string.errors_app_other)
                 else -> null
             }
         }

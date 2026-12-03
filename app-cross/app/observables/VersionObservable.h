@@ -4,6 +4,7 @@
 
 #pragma once
 #include "MainThread.h"
+#include "AppError.h"
 #include "../business/extensions/EventEmitter.h"
 #include "../business/managers/VersionChecker.h"
 #include "Worker.h"
@@ -16,7 +17,7 @@ public:
         std::string build;
         std::vector<Models::ChangelogEntry> entries;
         bool loading = false;
-        bool operation_failed = false;
+        std::optional<AppError> failure;
     };
 
     struct State final {
@@ -24,7 +25,7 @@ public:
         ChangelogState changelog;
         bool available = false;
         bool checking = false;
-        bool operation_failed = false;
+        std::optional<AppError> failure;
     };
     ~VersionObservable();
     explicit VersionObservable(std::unique_ptr<VersionChecker> checker);

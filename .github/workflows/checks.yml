@@ -59,10 +59,11 @@ jobs:
 
       - name: Verify cross-platform generators
         run: |
-          app-android/scripts/import-apple-strings.sh
           python3 app-cross/scripts/gen-cmake-files.py
-          python3 -B app-cross/tests/string_generation.py
+          python3 app-android/scripts/import-apple-strings.py
           python3 app-cross/scripts/import-apple-strings.py
+          python3 -B app-android/tests/string_generation.py
+          python3 -B app-cross/tests/string_generation.py
           if [[ -n "$(git status --porcelain)" ]]; then
             git status --short
             exit 1

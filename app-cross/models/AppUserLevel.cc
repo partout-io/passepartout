@@ -76,6 +76,15 @@ std::string AppUserLevel::ToString() const {
     }
 }
 
+AppUserLevel AppUserLevel::FromString(const std::string& token) {
+    if (token == "undefined") return { AppUserLevel::undefined };
+    if (token == "freemium") return { AppUserLevel::freemium };
+    if (token == "beta") return { AppUserLevel::beta };
+    if (token == "essentials") return { AppUserLevel::essentials };
+    if (token == "complete") return { AppUserLevel::complete };
+    throw std::invalid_argument("Invalid string enum token");
+}
+
 void to_json(nlohmann::json& j, const AppUserLevel& o)
 {
     j = nlohmann::json::object();

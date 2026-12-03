@@ -78,6 +78,17 @@ std::string AppFeature::ToString() const {
     }
 }
 
+AppFeature AppFeature::FromString(const std::string& token) {
+    if (token == "appleTV") return { AppFeature::appleTV };
+    if (token == "dns") return { AppFeature::dns };
+    if (token == "httpProxy") return { AppFeature::httpProxy };
+    if (token == "onDemand") return { AppFeature::onDemand };
+    if (token == "otp") return { AppFeature::otp };
+    if (token == "routing") return { AppFeature::routing };
+    if (token == "sharing") return { AppFeature::sharing };
+    throw std::invalid_argument("Invalid string enum token");
+}
+
 void to_json(nlohmann::json& j, const AppFeature& o)
 {
     j = nlohmann::json::object();

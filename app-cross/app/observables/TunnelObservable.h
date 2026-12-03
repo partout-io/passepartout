@@ -4,6 +4,7 @@
 
 #pragma once
 #include "MainThread.h"
+#include "AppError.h"
 #include "../business/extensions/EventEmitter.h"
 #include "../business/extensions/Models+Business.h"
 #include "../business/models/InteractiveLogin.h"
@@ -17,7 +18,7 @@ class TunnelObservable final {
 public:
     EventEmitter<> changes;
     struct Errors final {
-        bool operation = false;
+        std::optional<AppError> failure;
         std::set<std::string> unobservable_profiles;
     };
 
@@ -29,6 +30,7 @@ public:
         bool busy = false;
         Errors errors;
         bool HasActivity() const;
+        bool CanAcceptInput() const;
     };
 
 

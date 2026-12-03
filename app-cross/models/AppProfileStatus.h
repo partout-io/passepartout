@@ -42,6 +42,7 @@ struct  AppProfileStatus
 
     // Canonical schema token, independent of the JSON representation.
     std::string ToString() const;
+    static AppProfileStatus FromString(const std::string& token);
 
     bool operator==(const AppProfileStatus& other) const;
     bool operator!=(const AppProfileStatus& other) const;

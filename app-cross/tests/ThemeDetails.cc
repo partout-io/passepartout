@@ -1,11 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Davide De Rosa
 // SPDX-License-Identifier: GPL-3.0
 
+#include "ErrorPipeline.h"
 #include "../app/ui/theme/ThemeDetailView.h"
 #include "../app/ui/profile/modules/DNSView.h"
 #include "../app/ui/profile/modules/OpenVPNView.h"
 #include "../app/ui/theme/ThemeLongContent.h"
 #include "../app/strings/Strings.h"
+#include "../app/ui/extensions/Models+UI.h"
 #include "../app/ui/settings/SettingsView.h"
 #include "../app/ui/diagnostics/IssueReportView.h"
 #include "../app/ui/theme/ThemeModal.h"
@@ -32,6 +34,33 @@ int main(int argc, char **argv) {
         std::exit(2);
     });
     if (!wxTheApp->CallOnInit()) return 1;
+    {
+        using namespace Passepartout;
+        using Code = Partout::Models::PartoutErrorCode;
+        if (Errors::LocalizedConnectionDescription("openVPN.tlsFailure") != Localized(StringKey::ErrorsTunnelTls)) return 30;
+        if (Errors::LocalizedConnectionDescription("openVPN.future") != Localized(StringKey::ErrorsTunnelGeneric)) return 31;
+        if (Errors::LocalizedConnectionDescription("App.providersRemoved") != Localized(StringKey::ErrorsTunnelGeneric)) return 32;
+        if (Errors::LocalizedConnectionDescription("App.ineligibleProfile") != Localized(StringKey::ErrorsAppIneligible)) return 34;
+        if (Errors::LocalizedConnectionDescription("App.future") != Localized(StringKey::ErrorsTunnelGeneric)) return 35;
+        Partout::Models::ParseErrorInfo info;
+        info.recognizedType = Partout::Models::ModuleType{Partout::Models::ModuleType::WireGuard};
+        info.subCode = "peerHasInvalidEndpoint";
+        info.arguments = {"bad-endpoint"};
+        info.line = "PRIVATE_SECRET";
+        const auto error = AppError::FromException(std::make_exception_ptr(Partout::PartoutError({Code::parsing}, info)));
+        const auto message = Errors::LocalizedMessage(error);
+        if (!message.Contains("bad-endpoint") || message.Contains("PRIVATE_SECRET") || message.Contains("%@")) return 33;
+        info.subCode = "peerHasInvalidPrivateKey";
+        const auto unknown = AppError::FromException(std::make_exception_ptr(Partout::PartoutError({Code::parsing}, info)));
+        if (Errors::LocalizedMessage(unknown) != Localized(StringKey::ErrorsAppParsing)) return 34;
+        if (Errors::LocalizedMessage(AppError::FromException(std::make_exception_ptr(std::runtime_error("PRIVATE_SECRET")))).Contains("PRIVATE_SECRET")) return 35;
+    }
+    try {
+        Passepartout::Tests::TestErrorPipeline();
+    } catch (const std::exception &error) {
+        std::fprintf(stderr, "Error pipeline: %s\n", error.what());
+        return 36;
+    }
     for (const auto *tag : {"fr-FR", "pt-BR", "en-US", "zh-Hans"}) {
         const auto *info = wxUILocale::FindLanguageInfo(wxLocaleIdent::FromTag(tag));
         if (!info || info->Description.empty() || info->Description == tag) return 6;
