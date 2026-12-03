@@ -37,23 +37,23 @@ int main(int argc, char **argv) {
     {
         using namespace Passepartout;
         using Code = Partout::Models::PartoutErrorCode;
-        if (Errors::ConnectionDescription("openVPN.tlsFailure") != Localized(StringKey::ErrorsTunnelTls)) return 30;
-        if (Errors::ConnectionDescription("openVPN.future") != Localized(StringKey::ErrorsTunnelGeneric)) return 31;
-        if (Errors::ConnectionDescription("App.providersRemoved") != Localized(StringKey::ErrorsAppProvidersRemoved)) return 32;
-        if (Errors::ConnectionDescription("App.ineligibleProfile") != Localized(StringKey::ErrorsAppIneligible)) return 34;
-        if (Errors::ConnectionDescription("App.future") != Localized(StringKey::ErrorsTunnelGeneric)) return 35;
+        if (Errors::LocalizedConnectionDescription("openVPN.tlsFailure") != Localized(StringKey::ErrorsTunnelTls)) return 30;
+        if (Errors::LocalizedConnectionDescription("openVPN.future") != Localized(StringKey::ErrorsTunnelGeneric)) return 31;
+        if (Errors::LocalizedConnectionDescription("App.providersRemoved") != Localized(StringKey::ErrorsAppProvidersRemoved)) return 32;
+        if (Errors::LocalizedConnectionDescription("App.ineligibleProfile") != Localized(StringKey::ErrorsAppIneligible)) return 34;
+        if (Errors::LocalizedConnectionDescription("App.future") != Localized(StringKey::ErrorsTunnelGeneric)) return 35;
         Partout::Models::ParseErrorInfo info;
         info.recognizedType = Partout::Models::ModuleType{Partout::Models::ModuleType::WireGuard};
         info.subCode = "peerHasInvalidEndpoint";
         info.arguments = {"bad-endpoint"};
         info.line = "PRIVATE_SECRET";
         const auto error = AppError::FromException(std::make_exception_ptr(Partout::PartoutError({Code::parsing}, info)));
-        const auto message = Errors::Description(error);
+        const auto message = Errors::LocalizedMessage(error);
         if (!message.Contains("bad-endpoint") || message.Contains("PRIVATE_SECRET") || message.Contains("%@")) return 33;
         info.subCode = "peerHasInvalidPrivateKey";
         const auto unknown = AppError::FromException(std::make_exception_ptr(Partout::PartoutError({Code::parsing}, info)));
-        if (Errors::Description(unknown) != Localized(StringKey::ErrorsAppParsing)) return 34;
-        if (Errors::Description(AppError::FromException(std::make_exception_ptr(std::runtime_error("PRIVATE_SECRET")))).Contains("PRIVATE_SECRET")) return 35;
+        if (Errors::LocalizedMessage(unknown) != Localized(StringKey::ErrorsAppParsing)) return 34;
+        if (Errors::LocalizedMessage(AppError::FromException(std::make_exception_ptr(std::runtime_error("PRIVATE_SECRET")))).Contains("PRIVATE_SECRET")) return 35;
     }
     try {
         Passepartout::Tests::TestErrorPipeline();

@@ -151,7 +151,7 @@ void ProfileListView::RenderRows() {
             !tunnels_.errors.unobservable_profiles.count(profile.id)) {
             for (const auto &tunnel : tunnels_.tunnels) {
                 if (tunnel.id == profile.id && tunnel.lastErrorCode)
-                    status = Errors::ConnectionDescription(*tunnel.lastErrorCode);
+                    status = Errors::LocalizedConnectionDescription(*tunnel.lastErrorCode);
             }
         }
         const auto transfer = TransferText(tunnels_, profile.id);

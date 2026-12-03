@@ -90,6 +90,26 @@ void Wait(Passepartout::Tests::ObservableFixture &session) {
 }
 
 void Passepartout::Tests::TestErrorPipeline() {
+    Require(Errors::LocalizedMessage(AppError(Models::AppErrorCode::invalidField)) ==
+            Localized(StringKey::ErrorsAppInvalidFields), "Invalid-field wording differs from Android"
+    );
+    Partout::Models::ParseErrorInfo parse_info;
+    parse_info.recognizedType = Partout::Models::ModuleType{Partout::Models::ModuleType::WireGuard};
+    parse_info.subCode = "peerHasInvalidEndpoint";
+    parse_info.line = "PRIVATE_SECRET";
+    const auto parsing_message = [&] {
+        return Errors::LocalizedMessage(AppError::FromException(std::make_exception_ptr(
+            Partout::PartoutError({Partout::Models::PartoutErrorCode::parsing}, parse_info)
+        )));
+    };
+    auto expected = Localized(StringKey::ErrorsWireguardPeerEndpointInvalid);
+    expected.Replace("%@", "?");
+    Require(parsing_message() == expected, "Missing parser argument did not use the shared fallback");
+    parse_info.subCode = "interfaceHasInvalidPrivateKey";
+    parse_info.arguments = {"PRIVATE_SECRET"};
+    Require(parsing_message() == Localized(StringKey::ErrorsWireguardInterfacePrivateKeyInvalid),
+            "Argument-free parser message exposed the source argument"
+    );
     Dispatcher dispatcher;
     Dialogs dialogs;
     std::mutex log_mutex;

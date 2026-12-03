@@ -15,8 +15,8 @@
 class wxString;
 
 namespace Passepartout::Errors {
-wxString Description(const AppError &error);
-wxString ConnectionDescription(const std::string &code);
+wxString LocalizedMessage(const AppError &error);
+wxString LocalizedConnectionDescription(const std::string &code);
 }
 
 namespace Passepartout::DataUnits {

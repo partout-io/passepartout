@@ -45,7 +45,7 @@ void Passepartout::OpenURL(wxWindow *parent, const std::string &url) {
 
 void Passepartout::PresentError(wxWindow *parent, const AppError &error, const wxString &title) {
     if (error.IsCancellation()) return;
-    wxMessageDialog dialog(parent, Errors::Description(error),
+    wxMessageDialog dialog(parent, Errors::LocalizedMessage(error),
         title.empty() ? wxTheApp->GetAppName() : title, wxOK | wxICON_ERROR);
     dialog.SetOKLabel(Localized(StringKey::GlobalNounsOk));
     dialog.ShowModal();

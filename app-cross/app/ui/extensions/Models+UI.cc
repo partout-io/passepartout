@@ -17,9 +17,7 @@ namespace Passepartout {
 std::filesystem::path Paths::FromString(const wxString &value) {
     return FromUtf8(value.ToStdString(wxConvUTF8));
 }
-}
 
-namespace Passepartout {
 wxString Modules::Title(const Partout::Models::TaggedModule &module) {
     using namespace Partout::Models;
     using namespace Strings::Unlocalized;
@@ -30,17 +28,17 @@ wxString Modules::Title(const Partout::Models::TaggedModule &module) {
     if (std::holds_alternative<TaggedModuleWireGuard>(module)) return WireGuard;
     return Localized(StringKey::GlobalNounsOnDemand);
 }
-}
 
-namespace Passepartout {
 std::string DataUnits::Format(int64_t bytes, DataUnits::NumberFormatter formatter) {
     // Same units and thresholds as the other frontends; native presentation
     // supplies its locale-aware formatter without coupling this helper to wx.
-    if (!formatter) formatter = [](double value, int precision) {
-        std::ostringstream text;
-        text << std::fixed << std::setprecision(precision) << value;
-        return text.str();
-    };
+    if (!formatter) {
+        formatter = [](double value, int precision) {
+            std::ostringstream text;
+            text << std::fixed << std::setprecision(precision) << value;
+            return text.str();
+        };
+    }
     constexpr int64_t kilobyte = 1024;
     constexpr int64_t megabyte = kilobyte * 1024;
     constexpr int64_t gigabyte = megabyte * 1024;
@@ -50,10 +48,10 @@ std::string DataUnits::Format(int64_t bytes, DataUnits::NumberFormatter formatte
     const auto unit = bytes >= gigabyte / 10 ? gigabyte : megabyte;
     return formatter(static_cast<double>(bytes) / unit, 2) + (unit == gigabyte ? "GB" : "MB");
 }
-}
 
-namespace Passepartout {
-std::string Profiles::TransferText(const Models::ProfileTransfer &transfer, DataUnits::NumberFormatter formatter) {
+std::string Profiles::TransferText(
+    const Models::ProfileTransfer &transfer, DataUnits::NumberFormatter formatter
+) {
     return "\xe2\x86\x93" + DataUnits::Format(transfer.received, formatter) +
            " \xe2\x86\x91" + DataUnits::Format(transfer.sent, formatter);
 }
@@ -68,13 +66,15 @@ ToggleState StateForProfile(const TunnelObservable::State &state, const std::str
             result.status = tunnel.status.value;
         }
     }
-    result.can_interact = !state.busy && !state.pending_profile && state.available &&
-        state.errors.unobservable_profiles.find(id) == state.errors.unobservable_profiles.end() &&
+    result.can_interact = state.CanAcceptInput() && state.available &&
+        !state.errors.unobservable_profiles.count(id) &&
         result.status != Status::disconnecting;
     return result;
 }
 
-std::optional<InteractiveLogin> SetEnabled(TunnelObservable &tunnel, Profile profile, bool enabled) {
+std::optional<InteractiveLogin> SetEnabled(
+    TunnelObservable &tunnel, Profile profile, bool enabled
+) {
     const auto state = StateForProfile(tunnel.Snapshot(), profile.id);
     if (!state.can_interact || state.is_on == enabled) return {};
     if (enabled) return tunnel.Connect(std::move(profile));
@@ -84,44 +84,114 @@ std::optional<InteractiveLogin> SetEnabled(TunnelObservable &tunnel, Profile pro
 }
 
 namespace Passepartout::Errors {
-wxString ConnectionDescription(const std::string &code) {
-    if (const auto app_code = AppError::ParseCode(code)) {
-        using Code = Models::AppErrorCode;
-        switch (app_code->value) {
-            case Code::ineligibleProfile: return Localized(StringKey::ErrorsAppIneligible);
-            case Code::providersRemoved: return Localized(StringKey::ErrorsAppProvidersRemoved);
-            default: return Localized(StringKey::ErrorsTunnelGeneric);
+static wxString ParsingDescription(const Partout::PartoutError &error) {
+    const auto info = error.ParseInfo();
+    if (!info) return Localized(StringKey::ErrorsAppParsing);
+    if (const auto code = error.OpenVPNCode()) {
+        using Code = Partout::Models::OpenVPNErrorCode;
+        switch (code->value) {
+            case Code::unsupportedCompression:
+                return Localized(StringKey::ErrorsOpenvpnUnsupportedCompression);
+            case Code::passphraseRequired:
+            case Code::unableToDecrypt:
+                // The importer presents a passphrase prompt for these errors.
+                return Localized(StringKey::ErrorsAppOther);
+            default:
+                return Localized(StringKey::ErrorsAppParsing);
         }
     }
-    const auto pair = Partout::PartoutError::ParseCode(code);
-    if (!pair) return Localized(StringKey::ErrorsTunnelGeneric);
+    if (const auto code = error.WireGuardCode()) {
+        auto message = Localized(Strings::WireGuardParsingKey(*code));
+        const auto argument = info->arguments.empty()
+            ? wxString("?") : wxString::FromUTF8(info->arguments.front());
+        // Substitute only the catalog's explicit argument, never the source line or payload.
+        message.Replace("%@", argument);
+        return message;
+    }
+    return Localized(StringKey::ErrorsAppParsing);
+}
+
+static wxString ProtocolDescription(const Partout::PartoutError &error) {
     using Code = Partout::Models::PartoutErrorCode;
-    switch (pair->code.value) {
-        case Code::openVPN:
-            return Localized(Strings::OpenVPNConnectionKey(Partout::PartoutError::FromPair(*pair).OpenVPNCode())
-                .value_or(StringKey::ErrorsTunnelGeneric)
-            );
-        case Code::authentication: return Localized(StringKey::ErrorsTunnelAuth);
-        case Code::crypto: return Localized(StringKey::ErrorsTunnelEncryption);
-        case Code::dnsFailure: return Localized(StringKey::ErrorsTunnelDns);
-        case Code::timeout: return Localized(StringKey::GlobalNounsTimeout);
-        default: return Localized(StringKey::ErrorsTunnelGeneric);
+    switch (error.Code().value) {
+        case Code::openVPN: {
+            const auto code = error.OpenVPNCode();
+            if (code && code->value == Partout::Models::OpenVPNErrorCode::unsupportedCompression)
+                return Localized(StringKey::ErrorsOpenvpnUnsupportedCompression);
+            return Localized(Strings::ConnectionStatusKey(code).value_or(StringKey::ErrorsTunnelGeneric));
+        }
+        case Code::wireGuard: {
+            const auto code = error.WireGuardCode();
+            if (code && code->value == Partout::Models::WireGuardErrorCode::emptyPeers)
+                return Localized(StringKey::ErrorsWireguardEmptyPeers);
+            return Localized(StringKey::ErrorsTunnelGeneric);
+        }
+        default:
+            return Localized(StringKey::ErrorsTunnelGeneric);
     }
 }
 
-wxString Description(const AppError &error) {
-    if (error.Cause()) {
-        try {
-            std::rethrow_exception(error.Cause());
-        } catch (const ProfileImportException &batch) {
-            wxString result;
-            for (const auto &failure : batch.Failures()) {
-                if (!result.empty()) result += "\n";
-                result += Description(failure);
-            }
-            if (!result.empty()) return result;
-        } catch (...) {}
+static wxString PartoutDescription(const Partout::PartoutError &error) {
+    using Code = Partout::Models::PartoutErrorCode;
+    switch (error.Code().value) {
+        case Code::openVPN:
+        case Code::wireGuard:
+            return ProtocolDescription(error);
+        case Code::parsing:
+            return ParsingDescription(error);
+        case Code::unknownImportedModule:
+            return Localized(StringKey::ErrorsAppParsing);
+        case Code::ioFailure:
+            if (error.reason &&
+                AppError::FromException(error.reason).Code().value == Models::AppErrorCode::permissionDenied)
+                return Localized(StringKey::ErrorsAppPermissionDenied);
+            break;
+        case Code::timeout:
+            return Localized(StringKey::ErrorsAppTimeout);
+        case Code::noActiveModules:
+            return Localized(StringKey::ErrorsAppNoActiveModules);
+        case Code::invalidField:
+            return Localized(StringKey::ErrorsAppInvalidFields);
+        case Code::unhandled:
+            return Localized(StringKey::ErrorsAppOther);
+        default:
+            break;
     }
+    // Match Swift's code-only fallback; native messages and payloads stay private.
+    auto message = Localized(StringKey::ErrorsAppPartout);
+    message.Replace("%@", wxString::FromUTF8(error.Code().ToString()));
+    return message;
+}
+
+static std::optional<wxString> ImportDescription(std::exception_ptr cause) {
+    if (!cause) return {};
+    try {
+        std::rethrow_exception(cause);
+    } catch (const ProfileImportException &batch) {
+        if (batch.Failures().empty()) return {};
+        wxString message;
+        for (const auto &failure : batch.Failures()) {
+            if (!message.empty()) message += "\n";
+            message += LocalizedMessage(failure);
+        }
+        return message;
+    } catch (...) {
+        return {};
+    }
+}
+
+wxString LocalizedConnectionDescription(const std::string &code) {
+    if (const auto app_code = AppError::ParseCode(code)) {
+        return Localized(Strings::ConnectionStatusKey(*app_code).value_or(StringKey::ErrorsTunnelGeneric));
+    }
+    if (const auto pair = Partout::PartoutError::ParseCode(code)) {
+        return Localized(Strings::ConnectionStatusKey(*pair).value_or(StringKey::ErrorsTunnelGeneric));
+    }
+    return Localized(StringKey::ErrorsTunnelGeneric);
+}
+
+wxString LocalizedMessage(const AppError &error) {
+    if (const auto message = ImportDescription(error.Cause())) return *message;
     const auto module = Localized(StringKey::GlobalNounsUnknown);
     using AppCode = Models::AppErrorCode;
     switch (error.Code().value) {
@@ -144,7 +214,8 @@ wxString Description(const AppError &error) {
         case AppCode::moduleRequiresConnection: {
             auto message = Localized(StringKey::ErrorsAppModuleRequiresConnection);
             message.Replace("%@", module, false);
-            message.Replace("%@", wxString(Strings::Unlocalized::OpenVPN) + ", " + Strings::Unlocalized::WireGuard, false);
+            const auto protocols = wxString(Strings::Unlocalized::OpenVPN) + ", " + Strings::Unlocalized::WireGuard;
+            message.Replace("%@", protocols, false);
             return message;
         }
         case AppCode::corruptProviderModule: {
@@ -152,61 +223,16 @@ wxString Description(const AppError &error) {
             message.Replace("%@", Localized(StringKey::ErrorsAppOther));
             return message;
         }
-        case AppCode::invalidField: return Localized(StringKey::ErrorsModulesGeneric);
+        case AppCode::invalidField: return Localized(StringKey::ErrorsAppInvalidFields);
         case AppCode::noActiveModules: return Localized(StringKey::ErrorsAppNoActiveModules);
         case AppCode::permissionDenied: return Localized(StringKey::ErrorsAppPermissionDenied);
         case AppCode::providersRemoved: return Localized(StringKey::ErrorsAppProvidersRemoved);
         case AppCode::timeout: return Localized(StringKey::ErrorsAppTimeout);
         case AppCode::webReceiver: return Localized(StringKey::ErrorsAppWebReceiver);
-        case AppCode::partout: break;
+        case AppCode::partout:
+            if (const auto partout = error.PartoutError()) return PartoutDescription(*partout);
+            return Localized(StringKey::ErrorsAppOther);
         default: return Localized(StringKey::ErrorsAppOther);
     }
-    const auto native_error = error.PartoutError();
-    if (!native_error) return Localized(StringKey::ErrorsAppOther);
-    const auto &native = *native_error;
-    using Code = Partout::Models::PartoutErrorCode;
-    switch (native.Code().value) {
-        case Code::ioFailure:
-            if (native.reason && AppError::FromException(native.reason).Code().value == AppCode::permissionDenied)
-                return Localized(StringKey::ErrorsAppPermissionDenied);
-            break;
-        case Code::timeout: return Localized(StringKey::ErrorsAppTimeout);
-        case Code::noActiveModules: return Localized(StringKey::ErrorsAppNoActiveModules);
-        case Code::invalidField: return Localized(StringKey::ErrorsModulesGeneric);
-        case Code::unknownImportedModule: return Localized(StringKey::ErrorsAppParsing);
-        case Code::unhandled: return Localized(StringKey::ErrorsAppOther);
-        case Code::parsing: {
-            const auto info = native.ParseInfo();
-            if (!info) return Localized(StringKey::ErrorsAppParsing);
-            if (const auto specific = native.OpenVPNCode()) {
-                using VPN = Partout::Models::OpenVPNErrorCode;
-                if (specific->value == VPN::unsupportedCompression)
-                    return Localized(StringKey::ErrorsOpenvpnUnsupportedCompression);
-                if (native.RequiresPassphrase()) return Localized(StringKey::ErrorsAppOther);
-            }
-            if (const auto specific = native.WireGuardCode()) {
-                auto message = Localized(Strings::WireGuardParsingKey(*specific));
-                // Only the catalog's explicit argument is presented; never the raw line or payload.
-                message.Replace("%@", info->arguments.empty() ? wxString("?") : wxString::FromUTF8(info->arguments.front()));
-                return message;
-            }
-            return Localized(StringKey::ErrorsAppParsing);
-        }
-        case Code::openVPN: {
-            const auto specific = native.OpenVPNCode();
-            if (specific && specific->value == Partout::Models::OpenVPNErrorCode::unsupportedCompression)
-                return Localized(StringKey::ErrorsOpenvpnUnsupportedCompression);
-            return Localized(Strings::OpenVPNConnectionKey(specific).value_or(StringKey::ErrorsTunnelGeneric));
-        }
-        case Code::wireGuard: {
-            const auto specific = native.WireGuardCode();
-            return Localized(specific && specific->value == Partout::Models::WireGuardErrorCode::emptyPeers
-                ? StringKey::ErrorsWireguardEmptyPeers : StringKey::ErrorsTunnelGeneric);
-        }
-        default: break;
-    }
-    auto message = Localized(StringKey::ErrorsAppPartout);
-    message.Replace("%@", wxString::FromUTF8(native.Code().ToString()));
-    return message;
 }
 }

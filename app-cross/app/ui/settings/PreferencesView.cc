@@ -9,7 +9,7 @@
 namespace Passepartout {
 PreferencesView::PreferencesView(wxWindow *parent, UserPreferencesObservable &preferences) : ThemeDetailView(parent, Presentation::Plain), preferences_(preferences), observer_([this] { UpdateContent(); }) {
     Section(Localized(StringKey::GlobalNounsGeneral));
-    if (const auto error = preferences.LoadError()) Message(Errors::Description(*error));
+    if (const auto error = preferences.LoadError()) Message(Errors::LocalizedMessage(*error));
     dns_ = Toggle(Localized(StringKey::ViewsPreferencesDnsFallsBack),
         Localized(StringKey::ViewsPreferencesDnsFallsBackFooter), false
     );

@@ -32,7 +32,7 @@ void ChangelogView::UpdateContent() {
     if (state.changelog.loading) {
         content_->Message(Localized(StringKey::GlobalNounsLoading));
     } else if (state.changelog.failure) {
-        content_->Message(Errors::Description(*state.changelog.failure));
+        content_->Message(Errors::LocalizedMessage(*state.changelog.failure));
     } else if (state.changelog.entries.empty()) {
         content_->Message(Localized(StringKey::GlobalNounsNoContent));
     } else {

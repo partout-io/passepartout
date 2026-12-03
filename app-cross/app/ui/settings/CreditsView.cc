@@ -13,7 +13,7 @@
 namespace Passepartout {
 CreditsView::CreditsView(wxWindow *parent, CreditsObservable &credits, SettingsPresentation present) : ThemeDetailView(parent, Presentation::Plain) {
     if (const auto error = credits.LoadError()) {
-        Message(Errors::Description(*error));
+        Message(Errors::LocalizedMessage(*error));
         Finish();
         return;
     }

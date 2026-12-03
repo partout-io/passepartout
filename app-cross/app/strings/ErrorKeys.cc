@@ -3,9 +3,32 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "ErrorKeys.h"
+#include <partout/PartoutError.h>
 
 namespace Passepartout::Strings {
-std::optional<StringKey> OpenVPNConnectionKey(const std::optional<Partout::Models::OpenVPNErrorCode> &code) {
+std::optional<StringKey> ConnectionStatusKey(const Models::AppErrorCode &code) {
+    using Code = Models::AppErrorCode;
+    switch (code.value) {
+        case Code::ineligibleProfile: return StringKey::ErrorsAppIneligible;
+        case Code::providersRemoved: return StringKey::ErrorsAppProvidersRemoved;
+        default: return {};
+    }
+}
+
+std::optional<StringKey> ConnectionStatusKey(const Partout::Models::PartoutErrorPair &pair) {
+    using Code = Partout::Models::PartoutErrorCode;
+    switch (pair.code.value) {
+        case Code::openVPN:
+            return ConnectionStatusKey(Partout::PartoutError::FromPair(pair).OpenVPNCode());
+        case Code::authentication: return StringKey::ErrorsTunnelAuth;
+        case Code::crypto: return StringKey::ErrorsTunnelEncryption;
+        case Code::dnsFailure: return StringKey::ErrorsTunnelDns;
+        case Code::timeout: return StringKey::GlobalNounsTimeout;
+        default: return {};
+    }
+}
+
+std::optional<StringKey> ConnectionStatusKey(const std::optional<Partout::Models::OpenVPNErrorCode> &code) {
     if (!code) return {};
     using Code = Partout::Models::OpenVPNErrorCode;
     using Key = StringKey;
