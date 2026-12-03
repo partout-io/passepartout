@@ -84,8 +84,14 @@ std::optional<InteractiveLogin> SetEnabled(TunnelObservable &tunnel, Profile pro
 
 namespace Passepartout::Errors {
 wxString ConnectionDescription(const std::string &code) {
-    if (code == "App.ineligibleProfile") return Localized(StringKey::ErrorsAppIneligible);
-    if (code == "App.providersRemoved") return Localized(StringKey::ErrorsAppProvidersRemoved);
+    if (const auto app_code = AppError::ParseCode(code)) {
+        using Code = Models::AppErrorCode;
+        switch (app_code->value) {
+            case Code::ineligibleProfile: return Localized(StringKey::ErrorsAppIneligible);
+            case Code::providersRemoved: return Localized(StringKey::ErrorsAppProvidersRemoved);
+            default: return Localized(StringKey::ErrorsTunnelGeneric);
+        }
+    }
     const auto pair = Partout::PartoutError::ParseCode(code);
     if (!pair) return Localized(StringKey::ErrorsTunnelGeneric);
     using Code = Partout::Models::PartoutErrorCode;

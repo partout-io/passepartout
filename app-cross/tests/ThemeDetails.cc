@@ -40,6 +40,8 @@ int main(int argc, char **argv) {
         if (Errors::ConnectionDescription("openVPN.tlsFailure") != Localized(StringKey::ErrorsTunnelTls)) return 30;
         if (Errors::ConnectionDescription("openVPN.future") != Localized(StringKey::ErrorsTunnelGeneric)) return 31;
         if (Errors::ConnectionDescription("App.providersRemoved") != Localized(StringKey::ErrorsAppProvidersRemoved)) return 32;
+        if (Errors::ConnectionDescription("App.ineligibleProfile") != Localized(StringKey::ErrorsAppIneligible)) return 34;
+        if (Errors::ConnectionDescription("App.future") != Localized(StringKey::ErrorsTunnelGeneric)) return 35;
         Partout::Models::ParseErrorInfo info;
         info.recognizedType = Partout::Models::ModuleType{Partout::Models::ModuleType::WireGuard};
         info.subCode = "peerHasInvalidEndpoint";

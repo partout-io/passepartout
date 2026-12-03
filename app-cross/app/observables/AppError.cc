@@ -6,6 +6,12 @@
 #include "../business/managers/ProfileManager.h"
 #include "../business/strategy/HttpClient.h"
 #include <system_error>
+#include <stdexcept>
+#include <string_view>
+
+namespace {
+constexpr std::string_view AppCodePrefix = "App.";
+}
 
 namespace Passepartout {
 AppError::AppError(Models::AppErrorCode::eAppErrorCode value) : code{value} {}
@@ -15,9 +21,18 @@ bool AppError::IsCancellation() const {
 }
 
 std::string AppError::DiagnosticCode() const {
-    if (!partout) return "App." + code.ToString();
+    if (!partout) return std::string(AppCodePrefix) + code.ToString();
     // Only schema-owned codes are logged; parser details and native causes stay private.
     return "Partout." + partout->Code().ToString();
+}
+
+std::optional<Models::AppErrorCode> AppError::ParseCode(const std::string &code) {
+    if (code.compare(0, AppCodePrefix.size(), AppCodePrefix) != 0) return {};
+    try {
+        return Models::AppErrorCode::FromString(code.substr(AppCodePrefix.size()));
+    } catch (const std::invalid_argument &) {
+        return {};
+    }
 }
 
 AppError AppError::FromException(std::exception_ptr cause) {

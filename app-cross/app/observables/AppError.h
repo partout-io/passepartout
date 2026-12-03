@@ -20,6 +20,7 @@ public:
     explicit AppError(Models::AppErrorCode::eAppErrorCode code = Models::AppErrorCode::other);
     bool IsCancellation() const;
     std::string DiagnosticCode() const;
+    static std::optional<Models::AppErrorCode> ParseCode(const std::string &code);
     static AppError FromException(std::exception_ptr reason);
 
     static AppError FromCurrentException() {
