@@ -232,7 +232,7 @@ int main() {
         UserPreferencesObservable broken(broken_store);
         assert(broken.HasLoadError() && broken.Snapshot().dnsFallsBack);
         assert(broken_store->LoadError());
-        assert(broken.LoadError() && broken.LoadError()->reason == broken_store->LoadError());
+        assert(broken.LoadError() && broken.LoadError()->Cause() == broken_store->LoadError());
         broken.SetDNSFallback(false);
         assert(!broken.HasLoadError() && !broken.LoadError() && !broken_store->LoadError());
 

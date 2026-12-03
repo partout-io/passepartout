@@ -4,6 +4,7 @@
 
 #include "Models+UI.h"
 #include "../../business/extensions/Models+Business.h"
+#include "../../observables/ProfileObservable.h"
 #include "../../strings/ErrorKeys.h"
 #include "../../strings/Strings.h"
 #include "../../strings/Unlocalized.h"
@@ -109,18 +110,21 @@ wxString ConnectionDescription(const std::string &code) {
 }
 
 wxString Description(const AppError &error) {
-    if (!error.failures.empty()) {
-        wxString result;
-        for (const auto &failure : error.failures) {
-            if (!result.empty()) result += "\n";
-            result += Description(failure);
-        }
-        return result;
+    if (error.Cause()) {
+        try {
+            std::rethrow_exception(error.Cause());
+        } catch (const ProfileImportException &batch) {
+            wxString result;
+            for (const auto &failure : batch.Failures()) {
+                if (!result.empty()) result += "\n";
+                result += Description(failure);
+            }
+            if (!result.empty()) return result;
+        } catch (...) {}
     }
-    const auto module = error.module_type ? wxString::FromUTF8(error.module_type->ToString())
-        : Localized(StringKey::GlobalNounsUnknown);
+    const auto module = Localized(StringKey::GlobalNounsUnknown);
     using AppCode = Models::AppErrorCode;
-    switch (error.code.value) {
+    switch (error.Code().value) {
         case AppCode::binaryFile: return Localized(StringKey::ErrorsAppImportBinary);
         case AppCode::emptyProducts: return Localized(StringKey::ErrorsAppEmptyProducts);
         case AppCode::emptyProfileName: return Localized(StringKey::ErrorsAppEmptyProfileName);
@@ -157,10 +161,20 @@ wxString Description(const AppError &error) {
         case AppCode::partout: break;
         default: return Localized(StringKey::ErrorsAppOther);
     }
-    if (!error.partout) return Localized(StringKey::ErrorsAppOther);
-    const auto &native = *error.partout;
+    const auto native_error = error.PartoutError();
+    if (!native_error) return Localized(StringKey::ErrorsAppOther);
+    const auto &native = *native_error;
     using Code = Partout::Models::PartoutErrorCode;
     switch (native.Code().value) {
+        case Code::ioFailure:
+            if (native.reason && AppError::FromException(native.reason).Code().value == AppCode::permissionDenied)
+                return Localized(StringKey::ErrorsAppPermissionDenied);
+            break;
+        case Code::timeout: return Localized(StringKey::ErrorsAppTimeout);
+        case Code::noActiveModules: return Localized(StringKey::ErrorsAppNoActiveModules);
+        case Code::invalidField: return Localized(StringKey::ErrorsModulesGeneric);
+        case Code::unknownImportedModule: return Localized(StringKey::ErrorsAppParsing);
+        case Code::unhandled: return Localized(StringKey::ErrorsAppOther);
         case Code::parsing: {
             const auto info = native.ParseInfo();
             if (!info) return Localized(StringKey::ErrorsAppParsing);

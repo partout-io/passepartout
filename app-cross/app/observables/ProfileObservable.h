@@ -14,6 +14,14 @@
 #include <deque>
 
 namespace Passepartout {
+class ProfileImportException final : public std::exception {
+public:
+    explicit ProfileImportException(std::vector<AppError> failures);
+    const std::vector<AppError> &Failures() const;
+private:
+    std::vector<AppError> failures_;
+};
+
 class ProfileObservable final {
 public:
     EventEmitter<> changes;

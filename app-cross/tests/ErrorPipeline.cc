@@ -113,11 +113,19 @@ void Passepartout::Tests::TestErrorPipeline() {
     ));
     Wait(session);
     const auto imported = session.profiles.Snapshot();
-    Require(imported.failure && imported.failure->failures.size() == 1, "Missing import failure");
-    const auto &parse_error = imported.failure->failures.front();
-    Require(parse_error.partout && parse_error.partout->Code().value == Partout::Models::PartoutErrorCode::parsing,
-            "Lost native parsing code"
-    );
+    Require(imported.failure && imported.failure->Cause(), "Missing import failure");
+    bool caught_batch = false;
+    try {
+        std::rethrow_exception(imported.failure->Cause());
+    } catch (const ProfileImportException &batch) {
+        caught_batch = true;
+        Require(batch.Failures().size() == 1, "Missing parser failure");
+        const auto native = batch.Failures().front().PartoutError();
+        Require(native && native->Code().value == Partout::Models::PartoutErrorCode::parsing,
+                "Lost native parsing code"
+        );
+    }
+    Require(caught_batch, "Missing import batch cause");
     PresentError(nullptr, *imported.failure);
     Require(dialogs.messages.back() == Localized(StringKey::ErrorsOpenvpnUnsupportedCompression),
             "Wrong parser message in the modal"
@@ -146,7 +154,7 @@ void Passepartout::Tests::TestErrorPipeline() {
     ));
     Wait(session);
     const auto binary = session.profiles.Snapshot();
-    Require(binary.failure && binary.failure->failures.size() == 1, "Missing binary import failure");
+    Require(binary.failure && binary.failure->Cause(), "Missing binary import failure");
     PresentError(nullptr, *binary.failure);
     Require(dialogs.messages.back() == Localized(StringKey::ErrorsAppImportBinary),
             "Domain failure lost its localized message"

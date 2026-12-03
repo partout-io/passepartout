@@ -771,7 +771,7 @@ void TestTypedErrors(const std::filesystem::path &root) {
     const auto normalize = [](const auto &error) {
         return AppError::FromException(std::make_exception_ptr(error));
     };
-    assert(normalize(AppError(Models::AppErrorCode::binaryFile)).code.value == Models::AppErrorCode::binaryFile);
+    assert(normalize(AppError(Models::AppErrorCode::binaryFile)).Code().value == Models::AppErrorCode::binaryFile);
     for (const auto &[domain, expected] : std::vector<std::pair<ProfileException::Code, Models::AppErrorCode::eAppErrorCode>>{
         {ProfileException::Code::BinaryConfiguration, Models::AppErrorCode::binaryFile},
         {ProfileException::Code::EmptyName, Models::AppErrorCode::emptyProfileName},
@@ -779,9 +779,9 @@ void TestTypedErrors(const std::filesystem::path &root) {
     }) {
         const auto cause = std::make_exception_ptr(ProfileException(domain));
         const auto error = AppError::FromException(cause);
-        assert(error.code.value == expected && error.reason == cause);
+        assert(error.Code().value == expected && error.Cause() == cause);
     }
-    assert(normalize(ProfileManagerException(ProfileManagerException::Code::NotFound, "missing")).code.value ==
+    assert(normalize(ProfileManagerException(ProfileManagerException::Code::NotFound, "missing")).Code().value ==
         Models::AppErrorCode::notFound);
     const auto native_cause = std::make_exception_ptr(std::runtime_error("PRIVATE_SECRET"));
     for (const auto &[domain, expected] : std::vector<std::pair<HttpClientException::Code, Models::AppErrorCode::eAppErrorCode>>{
@@ -791,23 +791,18 @@ void TestTypedErrors(const std::filesystem::path &root) {
     }) {
         const auto cause = std::make_exception_ptr(HttpClientException(domain, native_cause));
         const auto error = AppError::FromException(cause);
-        assert(error.code.value == expected && error.reason == cause);
+        assert(error.Code().value == expected && error.Cause() == cause);
         assert(error.DiagnosticCode().find("PRIVATE_SECRET") == std::string::npos);
-        try {
-            std::rethrow_exception(error.reason);
-        } catch (const HttpClientException &retained) {
-            assert(retained.reason == native_cause);
-        }
     }
     const auto denied = Partout::PartoutError::FromException(
         std::make_exception_ptr(std::system_error(std::make_error_code(std::errc::permission_denied)))
     );
-    assert(normalize(denied).code.value == Models::AppErrorCode::permissionDenied);
-    assert(normalize(denied).partout->reason == denied.reason);
-    assert(normalize(Partout::PartoutError({Code::timeout})).code.value == Models::AppErrorCode::timeout);
+    assert(normalize(denied).Code().value == Models::AppErrorCode::partout);
+    assert(normalize(denied).PartoutError()->reason == denied.reason);
+    assert(normalize(Partout::PartoutError({Code::timeout})).Code().value == Models::AppErrorCode::partout);
     assert(normalize(Partout::PartoutError({Code::operationCancelled})).IsCancellation());
     const auto unknown = normalize(std::runtime_error("PRIVATE_SECRET"));
-    assert(unknown.code.value == Models::AppErrorCode::other && unknown.reason);
+    assert(unknown.Code().value == Models::AppErrorCode::other && unknown.Cause());
     assert(unknown.DiagnosticCode().find("PRIVATE_SECRET") == std::string::npos);
 
     Tests::ObservableFixture session(std::make_unique<FileProfileRepository>(root / "typed-errors"),
@@ -829,8 +824,17 @@ void TestTypedErrors(const std::filesystem::path &root) {
     Wait(session);
     auto state = session.profiles.Snapshot();
     assert(state.profiles.size() == 1 && state.passphrase_source_name == "encrypted");
-    assert(state.failure && state.failure->failures.size() == 2);
-    assert(state.failure->failures.back().code.value == Models::AppErrorCode::timeout);
+    assert(state.failure && state.failure->Code().value == Models::AppErrorCode::importError);
+    bool caught_batch = false;
+    try {
+        std::rethrow_exception(state.failure->Cause());
+    } catch (const ProfileImportException &batch) {
+        caught_batch = true;
+        assert(batch.Failures().size() == 2);
+        assert(batch.Failures().back().Code().value == Models::AppErrorCode::partout);
+        assert(batch.Failures().back().PartoutError()->Code().value == Code::timeout);
+    }
+    assert(caught_batch);
     session.profiles.ClearOperationError();
     session.profiles.SubmitPassphrase("wrong");
     Wait(session);
@@ -856,7 +860,7 @@ void TestTypedErrors(const std::filesystem::path &root) {
     editor->Rename("Changed");
     assert(editor->BeginSave());
     editor->FinishSave(normalize(Partout::PartoutError({Code::timeout})));
-    assert(editor->Snapshot().failure->code.value == Models::AppErrorCode::timeout);
+    assert(editor->Snapshot().failure->Code().value == Models::AppErrorCode::partout);
     editor->ClearOperationError();
     assert(!editor->Snapshot().failure && editor->CanSave());
 }

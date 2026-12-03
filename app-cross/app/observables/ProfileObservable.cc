@@ -10,6 +10,12 @@
 #include <stdexcept>
 
 namespace Passepartout {
+ProfileImportException::ProfileImportException(std::vector<AppError> failures) : failures_(std::move(failures)) {}
+
+const std::vector<AppError> &ProfileImportException::Failures() const {
+    return failures_;
+}
+
 bool ProfileObservable::State::CanAcceptInput() const {
     return loaded && !busy && !passphrase_source_name;
 }
@@ -161,9 +167,9 @@ void ProfileObservable::ImportFiles(std::shared_ptr<const ConfigurationFiles> fi
             }
         } release{delivery_, release_files};
         // Process every supplied activation, even if one configuration fails.
-        AppError batch(Models::AppErrorCode::importError);
+        std::vector<AppError> failures;
         for (std::size_t index = 0; index < files->SelectionFailures(); ++index)
-            batch.failures.emplace_back(Models::AppErrorCode::importError);
+            failures.emplace_back(Models::AppErrorCode::importError);
         std::vector<ConfigurationSource> encrypted;
         for (std::size_t index = 0; index < files->Count(); ++index) {
             if (executor_.IsStopping()) return;
@@ -174,16 +180,18 @@ void ProfileObservable::ImportFiles(std::shared_ptr<const ConfigurationFiles> fi
             } catch (...) {
                 const auto error = AppError::FromCurrentException();
                 if (error.IsCancellation()) return;
-                if (source && error.partout && error.partout->RequiresPassphrase())
+                const auto native = error.PartoutError();
+                if (source && native && native->RequiresPassphrase())
                     encrypted.push_back(std::move(*source));
-                else batch.failures.push_back(error);
+                else failures.push_back(error);
             }
         }
         delivery_.Post([this, encrypted = std::move(encrypted)]() mutable {
             for (auto &source : encrypted) pending_imports_.push_back(std::move(source));
             if (!pending_imports_.empty()) snapshot_.passphrase_source_name = pending_imports_.front().name;
         });
-        if (!batch.failures.empty()) throw batch;
+        if (!failures.empty()) throw AppError(Models::AppErrorCode::importError,
+            std::make_exception_ptr(ProfileImportException(std::move(failures))));
     }, ErrorPresentationContext::import);
     if (!accepted) importing_files_.pop_back();
 }
@@ -197,7 +205,8 @@ void ProfileObservable::SubmitPassphrase(std::string passphrase) {
             manager_.ImportText(source.text, source.name, passphrase);
         } catch (...) {
             const auto error = AppError::FromCurrentException();
-            const bool retry = error.partout && error.partout->RequiresPassphrase();
+            const auto native = error.PartoutError();
+            const bool retry = native && native->RequiresPassphrase();
             delivery_.Post([this, retry] { FinishPassphrase(!retry); });
             if (!retry) throw;
             return;

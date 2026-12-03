@@ -6,18 +6,14 @@
 #include "AppErrorCode.h"
 #include <partout/PartoutError.h>
 #include <exception>
-#include <vector>
 
 namespace Passepartout {
 class AppError final : public std::exception {
 public:
-    Models::AppErrorCode code;
-    std::optional<Partout::PartoutError> partout;
-    std::exception_ptr reason;
-    std::optional<Partout::Models::ModuleType> module_type;
-    std::vector<AppError> failures;
-
-    explicit AppError(Models::AppErrorCode::eAppErrorCode code = Models::AppErrorCode::other);
+    explicit AppError(Models::AppErrorCode::eAppErrorCode code = Models::AppErrorCode::other, std::exception_ptr cause = {});
+    Models::AppErrorCode Code() const;
+    std::exception_ptr Cause() const;
+    std::optional<Partout::PartoutError> PartoutError() const;
     bool IsCancellation() const;
     std::string DiagnosticCode() const;
     static std::optional<Models::AppErrorCode> ParseCode(const std::string &code);
@@ -26,5 +22,8 @@ public:
     static AppError FromCurrentException() {
         return FromException(std::current_exception());
     }
+private:
+    Models::AppErrorCode code_;
+    std::exception_ptr cause_;
 };
 }
