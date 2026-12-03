@@ -4,55 +4,13 @@
 
 #include "Models+UI.h"
 #include "../../business/extensions/Models+Business.h"
+#include "../../strings/ErrorKeys.h"
 #include "../../strings/Strings.h"
 #include "../../strings/Unlocalized.h"
 #include <wx/string.h>
 #include <algorithm>
 #include <iomanip>
 #include <sstream>
-
-namespace Passepartout::Strings {
-static std::optional<StringKey> OpenVPNConnectionKey(const std::optional<Partout::Models::OpenVPNErrorCode> &code) {
-    if (!code) return {};
-    using Code = Partout::Models::OpenVPNErrorCode;
-    using Key = StringKey;
-    switch (code->value) {
-        case Code::compressionMismatch: return Key::ErrorsTunnelCompression;
-        case Code::noRouting: return Key::ErrorsTunnelRouting;
-        case Code::recoverableAuthentication: return Key::EntitiesTunnelStatusActivating;
-        case Code::serverShutdown: return Key::ErrorsTunnelShutdown;
-        case Code::tlsFailure: return Key::ErrorsTunnelTls;
-        default: return {};
-    }
-}
-
-static StringKey WireGuardParsingKey(const Partout::Models::WireGuardErrorCode &code) {
-    using Code = Partout::Models::WireGuardErrorCode;
-    using Key = StringKey;
-    switch (code.value) {
-        case Code::emptyPeers: return Key::ErrorsWireguardEmptyPeers;
-        case Code::interfaceHasInvalidAddress: return Key::ErrorsWireguardInterfaceAddressInvalid;
-        case Code::interfaceHasInvalidDNS: return Key::ErrorsWireguardInterfaceDnsInvalid;
-        case Code::interfaceHasInvalidListenPort: return Key::ErrorsWireguardInterfaceListenPortInvalid;
-        case Code::interfaceHasInvalidMTU: return Key::ErrorsWireguardInterfaceMtuInvalid;
-        case Code::interfaceHasInvalidPrivateKey: return Key::ErrorsWireguardInterfacePrivateKeyInvalid;
-        case Code::interfaceHasNoPrivateKey: return Key::ErrorsWireguardInterfacePrivateKeyRequired;
-        case Code::interfaceHasUnrecognizedKey: return Key::ErrorsWireguardInterfaceUnrecognizedKey;
-        case Code::multipleEntriesForKey: return Key::ErrorsWireguardMultipleEntriesForKey;
-        case Code::multipleInterfaces: return Key::ErrorsWireguardMultipleInterfaces;
-        case Code::multiplePeersWithSamePublicKey: return Key::ErrorsWireguardPeerPublicKeyDuplicated;
-        case Code::noInterface: return Key::ErrorsWireguardNoInterface;
-        case Code::peerHasInvalidAllowedIP: return Key::ErrorsWireguardPeerAllowedIpsInvalid;
-        case Code::peerHasInvalidEndpoint: return Key::ErrorsWireguardPeerEndpointInvalid;
-        case Code::peerHasInvalidPersistentKeepAlive: return Key::ErrorsWireguardPeerPersistentKeepaliveInvalid;
-        case Code::peerHasInvalidPreSharedKey: return Key::ErrorsWireguardPeerPreSharedKeyInvalid;
-        case Code::peerHasInvalidPublicKey: return Key::ErrorsWireguardPeerPublicKeyInvalid;
-        case Code::peerHasNoPublicKey: return Key::ErrorsWireguardPeerPublicKeyRequired;
-        case Code::peerHasUnrecognizedKey: return Key::ErrorsWireguardPeerUnrecognizedKey;
-        default: return Key::ErrorsAppParsing;
-    }
-}
-}
 
 namespace Passepartout {
 std::filesystem::path Paths::FromString(const wxString &value) {
