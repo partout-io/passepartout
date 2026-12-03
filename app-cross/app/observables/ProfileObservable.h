@@ -23,7 +23,7 @@ public:
         bool loaded = false;
         // Queued/running profile operations, independent of tunnel work.
         bool busy = false;
-        std::optional<OperationErrorContext> operation_error;
+        OperationErrorContext error_context = OperationErrorContext::general;
         std::optional<AppError> failure;
         std::optional<std::string> passphrase_name;
     };

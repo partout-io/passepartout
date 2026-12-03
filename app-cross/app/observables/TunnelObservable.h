@@ -18,7 +18,6 @@ class TunnelObservable final {
 public:
     EventEmitter<> changes;
     struct Errors final {
-        bool operation = false;
         std::optional<AppError> failure;
         std::set<std::string> unobservable_profiles;
     };

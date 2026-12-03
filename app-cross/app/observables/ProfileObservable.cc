@@ -31,27 +31,24 @@ void ProfileObservable::Cancel() {
 
 bool ProfileObservable::Post(std::function<void()> operation, OperationErrorContext context) {
     MainThread::Assert();
-    snapshot_.operation_error.reset();
     snapshot_.failure.reset();
     snapshot_.busy = true;
     ++pending_operations_;
     changes.Emit();
     const auto accepted = executor_.Post([this, operation = std::move(operation), context] {
-        bool failed = false;
         std::optional<AppError> failure;
         try {
             operation();
         } catch (...) {
             const auto error = AppError::FromCurrentException();
-            failed = !error.IsCancellation();
-            if (failed) {
+            if (!error.IsCancellation()) {
                 failure = error;
                 AppLog::Write(AppLog::Level::error, AppLog::Category::profiles, error.DiagnosticCode());
             }
         }
-        delivery_.Post([this, failed, context, failure] {
-            if (failed) {
-                snapshot_.operation_error = context;
+        delivery_.Post([this, context, failure] {
+            if (failure) {
+                snapshot_.error_context = context;
                 snapshot_.failure = failure;
             }
             FinishOperation();
@@ -84,19 +81,17 @@ void ProfileObservable::SaveEditor(std::shared_ptr<ProfileEditor> editor) {
     const auto original = editor->Original();
     const auto draft = editor->Snapshot().draft;
     if (!Post([this, original, draft, weak_editor = std::weak_ptr<ProfileEditor>(editor)] {
-        bool succeeded = false;
         std::optional<AppError> failure;
         try {
             manager_.Update(original, draft);
-            succeeded = true;
         } catch (...) {
             failure = AppError::FromCurrentException();
             if (!failure->IsCancellation()) AppLog::Write(AppLog::Level::error, AppLog::Category::profiles, failure->DiagnosticCode());
         }
-        delivery_.Post([weak_editor, succeeded, failure] {
-            if (const auto editor = weak_editor.lock()) editor->FinishSave(succeeded, failure);
+        delivery_.Post([weak_editor, failure] {
+            if (const auto editor = weak_editor.lock()) editor->FinishSave(failure);
         });
-    })) editor->FinishSave(false);
+    })) editor->FinishSave(AppError{});
 }
 
 bool ProfileObservable::CanRemove(const State &state, const std::vector<std::string> &ids) {
@@ -251,7 +246,6 @@ ProfileObservable::State ProfileObservable::Snapshot() const {
 
 void ProfileObservable::ClearOperationError() {
     MainThread::Assert();
-    snapshot_.operation_error.reset();
     snapshot_.failure.reset();
     changes.Emit();
 }

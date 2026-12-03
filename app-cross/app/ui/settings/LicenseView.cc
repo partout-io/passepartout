@@ -16,8 +16,8 @@ LicenseView::LicenseView(wxWindow *parent, CreditsObservable &credits, std::stri
 
 void LicenseView::UpdateContent() {
     const auto state = credits_.License(url_);
-    const auto text = state.loading ? Localized(StringKey::GlobalNounsLoading) : state.operation_failed
-        ? Errors::Description(state.failure.value_or(AppError{})) : wxString::FromUTF8(state.text);
+    const auto text = state.loading ? Localized(StringKey::GlobalNounsLoading) : state.failure
+        ? Errors::Description(*state.failure) : wxString::FromUTF8(state.text);
     SetContent(text);
 }
 }

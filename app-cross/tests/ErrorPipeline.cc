@@ -130,7 +130,7 @@ void Passepartout::Tests::TestErrorPipeline() {
         session.tunnel.Disconnect("test");
         Wait(session);
         const auto state = session.tunnel.Snapshot();
-        Require(state.errors.operation && state.errors.failure, "Missing tunnel failure");
+        Require(state.errors.failure.has_value(), "Missing tunnel failure");
         const auto count = dialogs.messages.size();
         PresentError(nullptr, *state.errors.failure);
         Require(dialogs.messages.size() == count + 1 && dialogs.messages.back() == Localized(expected),
@@ -195,7 +195,7 @@ void Passepartout::Tests::TestErrorPipeline() {
     };
     session.tunnel.Disconnect("test");
     Wait(session);
-    Require(!session.tunnel.Snapshot().errors.failure && !session.tunnel.Snapshot().errors.operation,
+    Require(!session.tunnel.Snapshot().errors.failure,
             "Cancellation became an observable error"
     );
     const auto count = dialogs.messages.size();

@@ -194,13 +194,13 @@ void MainView::UpdateState() {
 void MainView::PresentOperationError() {
     // Background observation can recover on the next poll. Keep its error
     // inline; reserve modal alerts for failed actions or local loading.
-    if ((profiles_.operation_error.has_value() || tunnels_.errors.operation) && !profiles_.busy && !tunnels_.busy) {
+    if ((profiles_.failure.has_value() || tunnels_.errors.failure.has_value()) && !profiles_.busy && !tunnels_.busy) {
         // Defer state handling while the alert runs its nested event loop.
         presenting_ = true;
         tunnel_timer_.Stop();
-        const bool profile_error = profiles_.operation_error.has_value();
-        const bool importing = profile_error && profiles_.operation_error == ProfileObservable::OperationErrorContext::import;
-        const auto failure = (profile_error ? profiles_.failure : tunnels_.errors.failure).value_or(AppError{});
+        const bool profile_error = profiles_.failure.has_value();
+        const bool importing = profile_error && profiles_.error_context == ProfileObservable::OperationErrorContext::import;
+        const auto failure = *(profile_error ? profiles_.failure : tunnels_.errors.failure);
         // Consume before ShowModal starts a nested loop, so a newer failure survives dismissal.
         if (profile_error) context_.profiles.ClearOperationError();
         else context_.tunnel.ClearOperationError();

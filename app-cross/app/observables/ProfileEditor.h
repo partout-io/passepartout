@@ -16,7 +16,6 @@ public:
         Profile draft;
         bool saving = false;
         bool saved = false;
-        bool operation_failed = false;
         std::optional<AppError> failure;
     };
     explicit ProfileEditor(Profile profile);
@@ -26,7 +25,7 @@ public:
     void UpdateModule(const Partout::Models::TaggedModule &module);
     bool CanSave() const;
     bool BeginSave();
-    void FinishSave(bool succeeded, std::optional<AppError> failure = {});
+    void FinishSave(std::optional<AppError> failure = {});
     void ClearOperationError();
 private:
     MainThread delivery_;

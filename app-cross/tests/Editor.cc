@@ -126,8 +126,13 @@ int main() {
     assert(!editor.BeginSave());
     editor.Rename("Ignored while saving");
     assert(editor.Snapshot().draft.name == "Renamed");
-    editor.FinishSave(false);
-    assert(editor.CanSave() && editor.Snapshot().operation_failed);
+    editor.FinishSave(AppError{});
+    assert(editor.CanSave() && editor.Snapshot().failure);
+    assert(editor.BeginSave());
+    editor.FinishSave(AppError::FromException(std::make_exception_ptr(
+        Partout::PartoutError({Partout::Models::PartoutErrorCode::operationCancelled}))));
+    assert(!editor.Snapshot().saving && !editor.Snapshot().saved && !editor.Snapshot().failure);
+    assert(editor.CanSave());
     const auto draft = editor.Snapshot().draft;
     assert(draft.id == original.id && draft.userInfo == original.userInfo);
     assert(draft.modules.back() == original.modules.back());
@@ -170,13 +175,13 @@ int main() {
         backend->rejects = true;
         profiles.SaveEditor(pending);
         Wait(session);
-        assert(pending->Snapshot().saved && !pending->Snapshot().operation_failed);
+        assert(pending->Snapshot().saved && !pending->Snapshot().failure);
         assert(repository.Fetch().front().name == "Retry name");
         assert(ProfileObservable::CanSave(session.profiles.Snapshot(), original.id));
         backend->connection_credentials.reset();
         session.tunnel.Connect(*profiles.FindProfile(original.id), submitted_login->credentials);
         Wait(session);
-        assert(session.tunnel.Snapshot().errors.operation);
+        assert(session.tunnel.Snapshot().errors.failure.has_value());
         assert(!backend->connection_credentials);
         assert(backend->fake.Fetch().front().status.value == Partout::Models::TunnelStatus::inactive);
         session.ClearOperationErrors();
@@ -192,15 +197,15 @@ int main() {
         stale->Rename("Stale");
         profiles.SaveEditor(stale);
         Wait(session);
-        assert(stale->Snapshot().operation_failed && repository.Fetch().front().name == "Retry name");
+        assert(stale->Snapshot().failure && repository.Fetch().front().name == "Retry name");
         // The editor owns save failures; MainView must not receive a second alert.
-        assert(!profiles.Snapshot().operation_error);
+        assert(!profiles.Snapshot().failure);
         assert(!profiles.Snapshot().busy);
         assert(!stale->Snapshot().saving && !stale->Snapshot().saved);
         assert(stale->CanSave());
         stale->ClearOperationError();
-        assert(!stale->Snapshot().operation_failed);
-        assert(!profiles.Snapshot().operation_error);
+        assert(!stale->Snapshot().failure);
+        assert(!profiles.Snapshot().failure);
         backend->fake.Connect(original.id);
         session.tunnel.Refresh();
         Wait(session);

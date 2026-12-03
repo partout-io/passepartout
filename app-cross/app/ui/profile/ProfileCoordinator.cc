@@ -205,10 +205,10 @@ void ProfileCoordinator::RefreshState() {
     if (progress_->Show(state.saving)) Layout();
     cancel_->Enable(!state.saving);
     save_->Enable(editor_->CanSave() && ProfileObservable::CanSave(profiles_.Snapshot(), state.draft.id));
-    if (state.operation_failed) {
+    if (state.failure) {
         // Acknowledge before the alert starts its nested event loop.
         editor_->ClearOperationError();
-        PresentError(this, state.failure.value_or(AppError{}));
+        PresentError(this, *state.failure);
     }
 }
 }

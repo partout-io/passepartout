@@ -19,7 +19,6 @@ public:
         std::string text;
         bool loaded = false;
         bool loading = false;
-        bool operation_failed = false;
         std::optional<AppError> failure;
     };
     CreditsObservable(std::string resource, std::unique_ptr<HttpClient> client,
