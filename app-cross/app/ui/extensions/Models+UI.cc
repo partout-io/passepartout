@@ -11,11 +11,11 @@
 #include <iomanip>
 #include <sstream>
 
-namespace {
-std::optional<Passepartout::StringKey> OpenVPNConnectionKey(const std::optional<Partout::Models::OpenVPNErrorCode> &code) {
+namespace Passepartout::Strings {
+static std::optional<StringKey> OpenVPNConnectionKey(const std::optional<Partout::Models::OpenVPNErrorCode> &code) {
     if (!code) return {};
     using Code = Partout::Models::OpenVPNErrorCode;
-    using Key = Passepartout::StringKey;
+    using Key = StringKey;
     switch (code->value) {
         case Code::compressionMismatch: return Key::ErrorsTunnelCompression;
         case Code::noRouting: return Key::ErrorsTunnelRouting;
@@ -26,9 +26,9 @@ std::optional<Passepartout::StringKey> OpenVPNConnectionKey(const std::optional<
     }
 }
 
-Passepartout::StringKey WireGuardParsingKey(const Partout::Models::WireGuardErrorCode &code) {
+static StringKey WireGuardParsingKey(const Partout::Models::WireGuardErrorCode &code) {
     using Code = Partout::Models::WireGuardErrorCode;
-    using Key = Passepartout::StringKey;
+    using Key = StringKey;
     switch (code.value) {
         case Code::emptyPeers: return Key::ErrorsWireguardEmptyPeers;
         case Code::interfaceHasInvalidAddress: return Key::ErrorsWireguardInterfaceAddressInvalid;
@@ -133,7 +133,7 @@ wxString ConnectionDescription(const std::string &code) {
     using Code = Partout::Models::PartoutErrorCode;
     switch (pair->code.value) {
         case Code::openVPN:
-            return Localized(OpenVPNConnectionKey(Partout::PartoutError::FromPair(*pair).OpenVPNCode())
+            return Localized(Strings::OpenVPNConnectionKey(Partout::PartoutError::FromPair(*pair).OpenVPNCode())
                 .value_or(StringKey::ErrorsTunnelGeneric)
             );
         case Code::authentication: return Localized(StringKey::ErrorsTunnelAuth);
@@ -207,7 +207,7 @@ wxString Description(const AppError &error) {
                 if (native.RequiresPassphrase()) return Localized(StringKey::ErrorsAppOther);
             }
             if (const auto specific = native.WireGuardCode()) {
-                auto message = Localized(WireGuardParsingKey(*specific));
+                auto message = Localized(Strings::WireGuardParsingKey(*specific));
                 // Only the catalog's explicit argument is presented; never the raw line or payload.
                 message.Replace("%@", info->arguments.empty() ? wxString("?") : wxString::FromUTF8(info->arguments.front()));
                 return message;
@@ -218,7 +218,7 @@ wxString Description(const AppError &error) {
             const auto specific = native.OpenVPNCode();
             if (specific && specific->value == Partout::Models::OpenVPNErrorCode::unsupportedCompression)
                 return Localized(StringKey::ErrorsOpenvpnUnsupportedCompression);
-            return Localized(OpenVPNConnectionKey(specific).value_or(StringKey::ErrorsTunnelGeneric));
+            return Localized(Strings::OpenVPNConnectionKey(specific).value_or(StringKey::ErrorsTunnelGeneric));
         }
         case Code::wireGuard: {
             const auto specific = native.WireGuardCode();
