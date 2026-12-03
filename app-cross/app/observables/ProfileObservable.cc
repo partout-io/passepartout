@@ -29,7 +29,7 @@ void ProfileObservable::Cancel() {
     for (const auto &files : importing_files_) files->Cancel();
 }
 
-bool ProfileObservable::Post(std::function<void()> operation, OperationErrorContext context) {
+bool ProfileObservable::Post(std::function<void()> operation, ErrorPresentationContext context) {
     MainThread::Assert();
     snapshot_.failure.reset();
     snapshot_.busy = true;
@@ -177,10 +177,10 @@ void ProfileObservable::ImportFiles(std::shared_ptr<const ConfigurationFiles> fi
         }
         delivery_.Post([this, encrypted = std::move(encrypted)]() mutable {
             for (auto &source : encrypted) pending_imports_.push_back(std::move(source));
-            if (!pending_imports_.empty()) snapshot_.passphrase_name = pending_imports_.front().name;
+            if (!pending_imports_.empty()) snapshot_.passphrase_source_name = pending_imports_.front().name;
         });
         if (!batch.failures.empty()) throw batch;
-    }, OperationErrorContext::import);
+    }, ErrorPresentationContext::import);
     if (!accepted) importing_files_.pop_back();
 }
 
@@ -199,13 +199,13 @@ void ProfileObservable::SubmitPassphrase(std::string passphrase) {
             return;
         }
         delivery_.Post([this] { FinishPassphrase(true); });
-    }, OperationErrorContext::import);
+    }, ErrorPresentationContext::import);
 }
 
 void ProfileObservable::FinishPassphrase(bool remove) {
     MainThread::Assert();
     if (remove && !pending_imports_.empty()) pending_imports_.pop_front();
-    snapshot_.passphrase_name = pending_imports_.empty()
+    snapshot_.passphrase_source_name = pending_imports_.empty()
         ? std::optional<std::string>{} : pending_imports_.front().name;
 }
 
@@ -220,7 +220,7 @@ void ProfileObservable::ImportFailed() {
     MainThread::Assert();
     Post([] {
         throw AppError(Models::AppErrorCode::importError);
-    }, OperationErrorContext::import);
+    }, ErrorPresentationContext::import);
 }
 
 void ProfileObservable::Remove(std::vector<std::string> ids) {

@@ -164,7 +164,7 @@ void MainView::Render() {
 }
 
 void MainView::UpdateActions() {
-    const bool idle = !profiles_.passphrase_name && !picking_ && !profiles_.busy && !tunnels_.busy && !tunnels_.pending_profile && profiles_.loaded;
+    const bool idle = !profiles_.passphrase_source_name && !picking_ && !profiles_.busy && !tunnels_.busy && !tunnels_.pending_profile && profiles_.loaded;
     const auto selected = collection_->SelectedIds();
     import_->Enable(idle);
     GetMenuBar()->Enable(wxID_ADD, idle);
@@ -199,7 +199,7 @@ void MainView::PresentOperationError() {
         presenting_ = true;
         tunnel_timer_.Stop();
         const bool profile_error = profiles_.failure.has_value();
-        const bool importing = profile_error && profiles_.error_context == ProfileObservable::OperationErrorContext::import;
+        const bool importing = profile_error && profiles_.error_context == ProfileObservable::ErrorPresentationContext::import;
         const auto failure = *(profile_error ? profiles_.failure : tunnels_.errors.failure);
         // Consume before ShowModal starts a nested loop, so a newer failure survives dismissal.
         if (profile_error) context_.profiles.ClearOperationError();
@@ -213,10 +213,10 @@ void MainView::PresentOperationError() {
 
 void MainView::PresentImportPassphrase() {
     const auto state = context_.profiles.Snapshot();
-    if (presenting_ || state.busy || !state.passphrase_name) return;
+    if (presenting_ || state.busy || !state.passphrase_source_name) return;
     presenting_ = true;
     auto message = Localized(StringKey::AlertsImportPassphraseMessage);
-    message.Replace("%@", wxString::FromUTF8(*state.passphrase_name));
+    message.Replace("%@", wxString::FromUTF8(*state.passphrase_source_name));
     wxPasswordEntryDialog dialog(this, message, Localized(StringKey::ViewsAppToolbarImportFile));
     if (auto *button = dialog.FindWindow(wxID_OK)) button->SetLabel(Localized(StringKey::AlertsImportPassphraseOk));
     if (dialog.ShowModal() == wxID_OK)
@@ -228,7 +228,7 @@ void MainView::PresentImportPassphrase() {
 
 void MainView::ProcessActivations() {
     if (presenting_) return;
-    if (!profiles_.passphrase_name && !picking_ && !profiles_.busy && !tunnels_.busy && profiles_.loaded && !activations_.empty()) {
+    if (!profiles_.passphrase_source_name && !picking_ && !profiles_.busy && !tunnels_.busy && profiles_.loaded && !activations_.empty()) {
         auto files = std::move(activations_.front());
         activations_.pop_front();
         context_.profiles.ImportFiles(std::move(files));
@@ -253,7 +253,7 @@ void MainView::PresentInteractiveLogin(InteractiveLogin login) {
 }
 
 void MainView::Import() {
-    if (picking_ || context_.profiles.Snapshot().busy || context_.profiles.Snapshot().passphrase_name) return;
+    if (picking_ || context_.profiles.Snapshot().busy || context_.profiles.Snapshot().passphrase_source_name) return;
     picking_ = true;
     Render();
     try {
@@ -288,7 +288,7 @@ void MainView::Activate(std::shared_ptr<const ConfigurationFiles> files) {
 }
 
 void MainView::Edit(const std::string &id) {
-    if (picking_ || context_.profiles.Snapshot().busy || context_.profiles.Snapshot().passphrase_name) return;
+    if (picking_ || context_.profiles.Snapshot().busy || context_.profiles.Snapshot().passphrase_source_name) return;
     const auto editor = context_.profiles.CreateEditor(id);
     if (!editor) return;
     ProfileCoordinator dialog(this, context_.profiles, editor, *context_.wireguard_keygen);

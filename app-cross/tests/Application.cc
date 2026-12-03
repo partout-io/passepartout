@@ -637,7 +637,7 @@ void TestSelectionFailures(const std::filesystem::path &root) {
     Wait(session);
     auto snapshot = session.profiles.Snapshot();
     assert(snapshot.profiles.size() == 1 && snapshot.profiles.front().id == "selected-valid");
-    assert(snapshot.error_context == Passepartout::ProfileObservable::OperationErrorContext::import);
+    assert(snapshot.error_context == Passepartout::ProfileObservable::ErrorPresentationContext::import);
     assert(Passepartout::FileProfileRepository(root / "selection-store").Fetch().size() == 1);
 
     auto failed = Passepartout::CollectConfigurationFiles(2, [](std::size_t) -> std::filesystem::path {
@@ -645,7 +645,7 @@ void TestSelectionFailures(const std::filesystem::path &root) {
     });
     session.profiles.ImportFiles(std::make_shared<Passepartout::FileConfigurationFiles>(std::move(failed)));
     Wait(session);
-    assert(session.profiles.Snapshot().error_context == Passepartout::ProfileObservable::OperationErrorContext::import);
+    assert(session.profiles.Snapshot().error_context == Passepartout::ProfileObservable::ErrorPresentationContext::import);
     assert(session.profiles.Snapshot().profiles.size() == 1);
     auto empty = Passepartout::CollectConfigurationFiles(0, [](std::size_t) -> std::filesystem::path {
         assert(false);
@@ -757,7 +757,7 @@ void TestSelectedFiles(const std::filesystem::path &root, bool fail) {
     observable.ImportFailed();
     Wait(session);
     assert(observable.Snapshot().failure.has_value());
-    assert(observable.Snapshot().error_context == Passepartout::ProfileObservable::OperationErrorContext::import);
+    assert(observable.Snapshot().error_context == Passepartout::ProfileObservable::ErrorPresentationContext::import);
 }
 void TestTypedErrors(const std::filesystem::path &root) {
     using namespace Passepartout;
@@ -822,22 +822,22 @@ void TestTypedErrors(const std::filesystem::path &root) {
         std::vector<ConfigurationSource>{{"good", "valid"}, {"encrypted", "encrypted"}, {"bad", "bad"}}, 1));
     Wait(session);
     auto state = session.profiles.Snapshot();
-    assert(state.profiles.size() == 1 && state.passphrase_name == "encrypted");
+    assert(state.profiles.size() == 1 && state.passphrase_source_name == "encrypted");
     assert(state.failure && state.failure->failures.size() == 2);
     assert(state.failure->failures.back().code.value == Models::AppErrorCode::timeout);
     session.profiles.ClearOperationError();
     session.profiles.SubmitPassphrase("wrong");
     Wait(session);
-    assert(session.profiles.Snapshot().passphrase_name == "encrypted");
+    assert(session.profiles.Snapshot().passphrase_source_name == "encrypted");
     assert(!session.profiles.Snapshot().failure);
     session.profiles.SubmitPassphrase("correct");
     Wait(session);
-    assert(!session.profiles.Snapshot().passphrase_name && session.profiles.Snapshot().profiles.size() == 2);
+    assert(!session.profiles.Snapshot().passphrase_source_name && session.profiles.Snapshot().profiles.size() == 2);
     session.profiles.ImportFiles(std::make_shared<MemoryConfigurationFiles>(
         std::vector<ConfigurationSource>{{"cancel-prompt", "encrypted"}}));
     Wait(session);
     session.profiles.CancelPassphrase();
-    assert(!session.profiles.Snapshot().passphrase_name && !session.profiles.Snapshot().failure);
+    assert(!session.profiles.Snapshot().passphrase_source_name && !session.profiles.Snapshot().failure);
     session.profiles.ImportFiles(std::make_shared<MemoryConfigurationFiles>(
         std::vector<ConfigurationSource>{{"cancel-operation", "cancel"}}));
     Wait(session);
@@ -1199,7 +1199,7 @@ int main() {
         offline.profiles.Import({root / "missing.conf"});
         Wait(offline);
         assert(offline.profiles.Snapshot().failure.has_value());
-        assert(offline.profiles.Snapshot().error_context == Passepartout::ProfileObservable::OperationErrorContext::import);
+        assert(offline.profiles.Snapshot().error_context == Passepartout::ProfileObservable::ErrorPresentationContext::import);
         offline.profiles.Remove({"batch-id"});
         Wait(offline);
         assert(!offline.profiles.Snapshot().failure.has_value());
@@ -1233,7 +1233,7 @@ int main() {
         session.profiles.Import({root / "missing.conf", another});
         Wait(session);
         assert(session.profiles.Snapshot().failure.has_value());
-        assert(session.profiles.Snapshot().error_context == Passepartout::ProfileObservable::OperationErrorContext::import);
+        assert(session.profiles.Snapshot().error_context == Passepartout::ProfileObservable::ErrorPresentationContext::import);
         assert(session.profiles.Snapshot().profiles.size() == 3);
         session.profiles.Remove({"imported", "batch-id"});
         Wait(session);

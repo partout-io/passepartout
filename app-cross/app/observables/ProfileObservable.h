@@ -17,15 +17,15 @@ namespace Passepartout {
 class ProfileObservable final {
 public:
     EventEmitter<> changes;
-    enum class OperationErrorContext { general, import };
+    enum class ErrorPresentationContext { general, import };
     struct State final {
         std::vector<Models::AppProfileHeader> profiles;
         bool loaded = false;
         // Queued/running profile operations, independent of tunnel work.
         bool busy = false;
-        OperationErrorContext error_context = OperationErrorContext::general;
+        ErrorPresentationContext error_context = ErrorPresentationContext::general;
         std::optional<AppError> failure;
-        std::optional<std::string> passphrase_name;
+        std::optional<std::string> passphrase_source_name;
     };
 
     ProfileObservable(Worker &executor, ProfileManager &manager);
@@ -49,7 +49,7 @@ private:
     void FinishPassphrase(bool remove);
     std::deque<ConfigurationSource> pending_imports_;
     MainThread delivery_;
-    bool Post(std::function<void()> operation, OperationErrorContext context = OperationErrorContext::general);
+    bool Post(std::function<void()> operation, ErrorPresentationContext context = ErrorPresentationContext::general);
     void FinishOperation();
     void OnUpdateProfiles(const std::vector<Profile> &profiles);
     Worker &executor_;
