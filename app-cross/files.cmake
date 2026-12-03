@@ -6,6 +6,7 @@
 set(APP_SOURCES
     app/Main.cc
     app/strings/Strings.cc
+    app/ui/PassepartoutApp.cc
     app/ui/alerts/InteractiveLoginView.cc
     app/ui/app/MainView.cc
     app/ui/app/ProfileListView.cc
@@ -14,12 +15,14 @@ set(APP_SOURCES
     app/ui/diagnostics/RuntimeLogView.cc
     app/ui/extensions/Models+UI.cc
     app/ui/extensions/StateObserver.cc
-    app/ui/PassepartoutApp.cc
     app/ui/platform/ConfigurationPicker.cc
     app/ui/platform/FileActivation.cc
     app/ui/platform/FileActivationInbox.cc
     app/ui/platform/Presentation.cc
     app/ui/profile/ModuleDetailView.cc
+    app/ui/profile/ProfileCoordinator.cc
+    app/ui/profile/ProfileModuleList.cc
+    app/ui/profile/ProfileView.cc
     app/ui/profile/modules/DNSView.cc
     app/ui/profile/modules/HTTPProxyView.cc
     app/ui/profile/modules/IPView.cc
@@ -27,9 +30,6 @@ set(APP_SOURCES
     app/ui/profile/modules/OpenVPNCredentialsView.cc
     app/ui/profile/modules/OpenVPNView.cc
     app/ui/profile/modules/WireGuardView.cc
-    app/ui/profile/ProfileCoordinator.cc
-    app/ui/profile/ProfileModuleList.cc
-    app/ui/profile/ProfileView.cc
     app/ui/settings/ChangelogView.cc
     app/ui/settings/CreditsView.cc
     app/ui/settings/LicenseView.cc
@@ -96,6 +96,7 @@ set(MODEL_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/models/AppBundle.cc"
     "${CMAKE_CURRENT_LIST_DIR}/models/AppConfiguration.cc"
     "${CMAKE_CURRENT_LIST_DIR}/models/AppConstants.cc"
+    "${CMAKE_CURRENT_LIST_DIR}/models/AppConstantsTunnelVerificationParameters.cc"
     "${CMAKE_CURRENT_LIST_DIR}/models/AppConstants_containers.cc"
     "${CMAKE_CURRENT_LIST_DIR}/models/AppConstants_emails.cc"
     "${CMAKE_CURRENT_LIST_DIR}/models/AppConstants_emails_recipients.cc"
@@ -110,7 +111,6 @@ set(MODEL_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/models/AppConstants_url.cc"
     "${CMAKE_CURRENT_LIST_DIR}/models/AppConstants_webReceiver.cc"
     "${CMAKE_CURRENT_LIST_DIR}/models/AppConstants_websites.cc"
-    "${CMAKE_CURRENT_LIST_DIR}/models/AppConstantsTunnelVerificationParameters.cc"
     "${CMAKE_CURRENT_LIST_DIR}/models/AppErrorCode.cc"
     "${CMAKE_CURRENT_LIST_DIR}/models/AppFeature.cc"
     "${CMAKE_CURRENT_LIST_DIR}/models/AppPreferenceKey.cc"
