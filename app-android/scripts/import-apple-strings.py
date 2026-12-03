@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-# SPDX-FileCopyrightText: 2026 Davide De Rosa
-# SPDX-License-Identifier: GPL-3.0
 """Generate Android string resources from Apple's .strings files."""
 
 import argparse
