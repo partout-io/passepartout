@@ -10,7 +10,6 @@ std::optional<StringKey> ConnectionStatusKey(const Models::AppErrorCode &code) {
     using Code = Models::AppErrorCode;
     switch (code.value) {
         case Code::ineligibleProfile: return StringKey::ErrorsAppIneligible;
-        case Code::providersRemoved: return StringKey::ErrorsAppProvidersRemoved;
         default: return {};
     }
 }

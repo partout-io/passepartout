@@ -39,7 +39,7 @@ int main(int argc, char **argv) {
         using Code = Partout::Models::PartoutErrorCode;
         if (Errors::LocalizedConnectionDescription("openVPN.tlsFailure") != Localized(StringKey::ErrorsTunnelTls)) return 30;
         if (Errors::LocalizedConnectionDescription("openVPN.future") != Localized(StringKey::ErrorsTunnelGeneric)) return 31;
-        if (Errors::LocalizedConnectionDescription("App.providersRemoved") != Localized(StringKey::ErrorsAppProvidersRemoved)) return 32;
+        if (Errors::LocalizedConnectionDescription("App.providersRemoved") != Localized(StringKey::ErrorsTunnelGeneric)) return 32;
         if (Errors::LocalizedConnectionDescription("App.ineligibleProfile") != Localized(StringKey::ErrorsAppIneligible)) return 34;
         if (Errors::LocalizedConnectionDescription("App.future") != Localized(StringKey::ErrorsTunnelGeneric)) return 35;
         Partout::Models::ParseErrorInfo info;
