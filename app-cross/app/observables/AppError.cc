@@ -11,6 +11,7 @@
 
 namespace {
 constexpr std::string_view AppCodePrefix = "App.";
+constexpr std::string_view PartoutCodePrefix = "Partout.";
 }
 
 namespace Passepartout {
@@ -21,9 +22,9 @@ bool AppError::IsCancellation() const {
 }
 
 std::string AppError::DiagnosticCode() const {
-    if (!partout) return std::string(AppCodePrefix) + code.ToString();
     // Only schema-owned codes are logged; parser details and native causes stay private.
-    return "Partout." + partout->Code().ToString();
+    if (partout) return std::string(PartoutCodePrefix) + partout->Code().ToString();
+    return std::string(AppCodePrefix) + code.ToString();
 }
 
 std::optional<Models::AppErrorCode> AppError::ParseCode(const std::string &code) {
