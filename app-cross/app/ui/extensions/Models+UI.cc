@@ -116,9 +116,10 @@ static wxString ProtocolDescription(const Partout::PartoutError &error) {
     switch (error.Code().value) {
         case Code::openVPN: {
             const auto code = error.OpenVPNCode();
-            if (code && code->value == Partout::Models::OpenVPNErrorCode::unsupportedCompression)
+            if (!code) return Localized(StringKey::ErrorsTunnelGeneric);
+            if (code->value == Partout::Models::OpenVPNErrorCode::unsupportedCompression)
                 return Localized(StringKey::ErrorsOpenvpnUnsupportedCompression);
-            return Localized(Strings::ConnectionStatusKey(code).value_or(StringKey::ErrorsTunnelGeneric));
+            return Localized(Strings::OpenVPNConnectionStatusKey(*code).value_or(StringKey::ErrorsTunnelGeneric));
         }
         case Code::wireGuard: {
             const auto code = error.WireGuardCode();

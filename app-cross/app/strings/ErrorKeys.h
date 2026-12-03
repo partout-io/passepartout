@@ -13,6 +13,6 @@
 namespace Passepartout::Strings {
 std::optional<StringKey> ConnectionStatusKey(const Models::AppErrorCode &code);
 std::optional<StringKey> ConnectionStatusKey(const Partout::Models::PartoutErrorPair &pair);
-std::optional<StringKey> ConnectionStatusKey(const std::optional<Partout::Models::OpenVPNErrorCode> &code);
+std::optional<StringKey> OpenVPNConnectionStatusKey(const Partout::Models::OpenVPNErrorCode &code);
 StringKey WireGuardParsingKey(const Partout::Models::WireGuardErrorCode &code);
 }

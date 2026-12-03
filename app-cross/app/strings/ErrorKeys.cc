@@ -18,8 +18,11 @@ std::optional<StringKey> ConnectionStatusKey(const Models::AppErrorCode &code) {
 std::optional<StringKey> ConnectionStatusKey(const Partout::Models::PartoutErrorPair &pair) {
     using Code = Partout::Models::PartoutErrorCode;
     switch (pair.code.value) {
-        case Code::openVPN:
-            return ConnectionStatusKey(Partout::PartoutError::FromPair(pair).OpenVPNCode());
+        case Code::openVPN: {
+            const auto code = Partout::PartoutError::FromPair(pair).OpenVPNCode();
+            if (!code) return {};
+            return OpenVPNConnectionStatusKey(*code);
+        }
         case Code::authentication: return StringKey::ErrorsTunnelAuth;
         case Code::crypto: return StringKey::ErrorsTunnelEncryption;
         case Code::dnsFailure: return StringKey::ErrorsTunnelDns;
@@ -28,11 +31,10 @@ std::optional<StringKey> ConnectionStatusKey(const Partout::Models::PartoutError
     }
 }
 
-std::optional<StringKey> ConnectionStatusKey(const std::optional<Partout::Models::OpenVPNErrorCode> &code) {
-    if (!code) return {};
+std::optional<StringKey> OpenVPNConnectionStatusKey(const Partout::Models::OpenVPNErrorCode &code) {
     using Code = Partout::Models::OpenVPNErrorCode;
     using Key = StringKey;
-    switch (code->value) {
+    switch (code.value) {
         case Code::compressionMismatch: return Key::ErrorsTunnelCompression;
         case Code::noRouting: return Key::ErrorsTunnelRouting;
         case Code::recoverableAuthentication: return Key::EntitiesTunnelStatusActivating;
