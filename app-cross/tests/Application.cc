@@ -555,13 +555,19 @@ void TestRemovalTargets(const std::filesystem::path &root) {
     Wait(session);
     const std::vector<std::string> targets{"first", "second"};
     auto state = profiles.Snapshot();
+    assert(state.CanAcceptInput());
+    state.passphrase_source_name = "encrypted";
+    assert(!state.CanAcceptInput());
+    state.passphrase_source_name.reset();
     assert(Passepartout::ProfileObservable::CanRemove(state, targets));
     assert(!Passepartout::ProfileObservable::CanRemove(state, {}));
     assert(!Passepartout::ProfileObservable::CanRemove(state, {"missing"}));
     state.busy = true;
+    assert(!state.CanAcceptInput());
     assert(!Passepartout::ProfileObservable::CanRemove(state, targets));
     state.busy = false;
     state.loaded = false;
+    assert(!state.CanAcceptInput());
     assert(!Passepartout::ProfileObservable::CanRemove(state, targets));
 
     // A stale target invalidates the whole batch before any local mutation.
@@ -1094,12 +1100,16 @@ int main() {
 
         // Polling does not show activity; foreground work and observed transitions do.
         TunnelObservable::State activity;
+        assert(activity.CanAcceptInput());
         activity.busy = true;
+        assert(!activity.CanAcceptInput());
         assert(activity.HasActivity());
         activity.busy = false;
         activity.pending_profile = "next";
+        assert(!activity.CanAcceptInput());
         assert(activity.HasActivity());
         activity.pending_profile.reset();
+        assert(activity.CanAcceptInput());
         Models::AppTunnelInfo transition{};
         transition.status.value = Status::connecting;
         activity.tunnels.push_back(transition);

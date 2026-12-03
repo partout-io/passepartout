@@ -30,6 +30,7 @@ public:
         bool busy = false;
         Errors errors;
         bool HasActivity() const;
+        bool CanAcceptInput() const;
     };
 
 

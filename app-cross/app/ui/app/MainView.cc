@@ -164,7 +164,7 @@ void MainView::Render() {
 }
 
 void MainView::UpdateActions() {
-    const bool idle = !profiles_.passphrase_source_name && !picking_ && !profiles_.busy && !tunnels_.busy && !tunnels_.pending_profile && profiles_.loaded;
+    const bool idle = profiles_.CanAcceptInput() && tunnels_.CanAcceptInput() && !picking_;
     const auto selected = collection_->SelectedIds();
     import_->Enable(idle);
     GetMenuBar()->Enable(wxID_ADD, idle);
@@ -228,7 +228,7 @@ void MainView::PresentImportPassphrase() {
 
 void MainView::ProcessActivations() {
     if (presenting_) return;
-    if (!profiles_.passphrase_source_name && !picking_ && !profiles_.busy && !tunnels_.busy && profiles_.loaded && !activations_.empty()) {
+    if (profiles_.CanAcceptInput() && tunnels_.CanAcceptInput() && !picking_ && !activations_.empty()) {
         auto files = std::move(activations_.front());
         activations_.pop_front();
         context_.profiles.ImportFiles(std::move(files));
@@ -253,7 +253,7 @@ void MainView::PresentInteractiveLogin(InteractiveLogin login) {
 }
 
 void MainView::Import() {
-    if (picking_ || context_.profiles.Snapshot().busy || context_.profiles.Snapshot().passphrase_source_name) return;
+    if (picking_ || !context_.profiles.Snapshot().CanAcceptInput() || !context_.tunnel.Snapshot().CanAcceptInput()) return;
     picking_ = true;
     Render();
     try {
@@ -288,7 +288,7 @@ void MainView::Activate(std::shared_ptr<const ConfigurationFiles> files) {
 }
 
 void MainView::Edit(const std::string &id) {
-    if (picking_ || context_.profiles.Snapshot().busy || context_.profiles.Snapshot().passphrase_source_name) return;
+    if (picking_ || !context_.profiles.Snapshot().CanAcceptInput()) return;
     const auto editor = context_.profiles.CreateEditor(id);
     if (!editor) return;
     ProfileCoordinator dialog(this, context_.profiles, editor, *context_.wireguard_keygen);

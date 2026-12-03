@@ -26,6 +26,7 @@ public:
         ErrorPresentationContext error_context = ErrorPresentationContext::general;
         std::optional<AppError> failure;
         std::optional<std::string> passphrase_source_name;
+        bool CanAcceptInput() const;
     };
 
     ProfileObservable(Worker &executor, ProfileManager &manager);

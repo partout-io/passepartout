@@ -22,6 +22,10 @@ Passepartout::TunnelObservable::State ReadState(Partout::Tunnel &tunnel) {
 }
 
 namespace Passepartout {
+bool TunnelObservable::State::CanAcceptInput() const {
+    return !busy && !pending_profile;
+}
+
 bool TunnelObservable::State::HasActivity() const {
     if (busy || pending_profile) return true;
     return available && std::any_of(tunnels.begin(), tunnels.end(), [](const auto &tunnel) {

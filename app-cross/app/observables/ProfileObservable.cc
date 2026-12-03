@@ -10,6 +10,10 @@
 #include <stdexcept>
 
 namespace Passepartout {
+bool ProfileObservable::State::CanAcceptInput() const {
+    return loaded && !busy && !passphrase_source_name;
+}
+
 ProfileObservable::ProfileObservable(Worker &executor, ProfileManager &manager)
     : executor_(executor), manager_(manager),
       profile_subscription_(manager.events.Subscribe([this](const Models::Event &event) {
