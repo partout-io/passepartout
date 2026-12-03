@@ -112,24 +112,28 @@ static wxString ParsingDescription(const Partout::PartoutError &error) {
 }
 
 static wxString ProtocolDescription(const Partout::PartoutError &error) {
+    std::optional<StringKey> key;
     using Code = Partout::Models::PartoutErrorCode;
     switch (error.Code().value) {
         case Code::openVPN: {
             const auto code = error.OpenVPNCode();
-            if (!code) return Localized(StringKey::ErrorsTunnelGeneric);
+            if (!code) break;
             if (code->value == Partout::Models::OpenVPNErrorCode::unsupportedCompression)
-                return Localized(StringKey::ErrorsOpenvpnUnsupportedCompression);
-            return Localized(Strings::OpenVPNConnectionStatusKey(*code).value_or(StringKey::ErrorsTunnelGeneric));
+                key = StringKey::ErrorsOpenvpnUnsupportedCompression;
+            else
+                key = Strings::OpenVPNConnectionStatusKey(*code);
+            break;
         }
         case Code::wireGuard: {
             const auto code = error.WireGuardCode();
             if (code && code->value == Partout::Models::WireGuardErrorCode::emptyPeers)
-                return Localized(StringKey::ErrorsWireguardEmptyPeers);
-            return Localized(StringKey::ErrorsTunnelGeneric);
+                key = StringKey::ErrorsWireguardEmptyPeers;
+            break;
         }
         default:
-            return Localized(StringKey::ErrorsTunnelGeneric);
+            break;
     }
+    return Localized(key.value_or(StringKey::ErrorsTunnelGeneric));
 }
 
 static wxString PartoutDescription(const Partout::PartoutError &error) {
@@ -182,13 +186,16 @@ static std::optional<wxString> ImportDescription(std::exception_ptr cause) {
 }
 
 wxString LocalizedConnectionDescription(const std::string &code) {
+    std::optional<StringKey> key;
     if (const auto app_code = AppError::ParseCode(code)) {
-        return Localized(Strings::ConnectionStatusKey(*app_code).value_or(StringKey::ErrorsTunnelGeneric));
+        key = Strings::ConnectionStatusKey(*app_code);
     }
-    if (const auto pair = Partout::PartoutError::ParseCode(code)) {
-        return Localized(Strings::ConnectionStatusKey(*pair).value_or(StringKey::ErrorsTunnelGeneric));
+    if (!key) {
+        if (const auto pair = Partout::PartoutError::ParseCode(code)) {
+            key = Strings::ConnectionStatusKey(*pair);
+        }
     }
-    return Localized(StringKey::ErrorsTunnelGeneric);
+    return Localized(key.value_or(StringKey::ErrorsTunnelGeneric));
 }
 
 wxString LocalizedMessage(const AppError &error) {
