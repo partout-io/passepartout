@@ -16,7 +16,7 @@ public:
         Profile draft;
         bool saving = false;
         bool saved = false;
-        std::optional<AppError> failure;
+        std::optional<AppError> failure = std::nullopt;
     };
     explicit ProfileEditor(Profile profile);
     State Snapshot() const;
