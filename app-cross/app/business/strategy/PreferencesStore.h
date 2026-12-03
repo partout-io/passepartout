@@ -4,7 +4,7 @@
 
 #pragma once
 #include "PreferencesRepository.h"
-#include "../models/AppError.h"
+#include <exception>
 #include <functional>
 #include <memory>
 #include <mutex>
@@ -16,13 +16,13 @@ public:
     explicit PreferencesStore(std::unique_ptr<PreferencesRepository> repository);
     Models::AppPreferences Fetch() const;
     bool HasLoadError() const;
-    std::optional<AppError> LoadError() const;
+    std::exception_ptr LoadError() const;
     Models::AppPreferences Update(const std::function<void(Models::AppPreferences &)> &edit);
 private:
     std::unique_ptr<PreferencesRepository> repository_;
     mutable std::mutex mutex_;
     Models::AppPreferences preferences_;
     bool load_error_ = false;
-    std::optional<AppError> load_failure_;
+    std::exception_ptr load_failure_;
 };
 }

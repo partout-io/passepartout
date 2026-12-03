@@ -5,6 +5,7 @@
 #pragma once
 #include "../models/InteractiveLogin.h"
 #include <optional>
+#include <exception>
 #include <partout/models/TaggedProfile.h>
 #include <filesystem>
 #include "AppPreferences.h"
@@ -20,6 +21,21 @@
 #include <string>
 
 namespace Passepartout {
+class ProfileException final : public std::exception {
+public:
+    enum class Code {
+        BinaryConfiguration,
+        EmptyName,
+        InvalidId
+    };
+
+    Code code;
+    std::exception_ptr reason;
+
+    explicit ProfileException(Code code, std::exception_ptr reason = {});
+    const char *what() const noexcept override;
+};
+
 using ConfigBundle = std::map<Models::ConfigFlag::eConfigFlag, Models::ConfigBundleConfig>;
 using ConfigFlags = std::map<Models::ConfigFlag::eConfigFlag, Partout::Json>;
 using Profile = Partout::Models::TaggedProfile;

@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "AppError.h"
+#include "../business/managers/ProfileManager.h"
+#include "../business/strategy/HttpClient.h"
 #include <system_error>
 
 namespace Passepartout {
@@ -30,6 +32,36 @@ AppError AppError::FromException(std::exception_ptr cause) {
         std::rethrow_exception(cause);
     } catch (const AppError &error) {
         return error;
+    } catch (const ProfileManagerException &error) {
+        switch (error.code) {
+            case ProfileManagerException::Code::NotFound:
+                result.code.value = Models::AppErrorCode::notFound;
+                break;
+        }
+    } catch (const ProfileException &error) {
+        switch (error.code) {
+            case ProfileException::Code::BinaryConfiguration:
+                result.code.value = Models::AppErrorCode::binaryFile;
+                break;
+            case ProfileException::Code::EmptyName:
+                result.code.value = Models::AppErrorCode::emptyProfileName;
+                break;
+            case ProfileException::Code::InvalidId:
+                result.code.value = Models::AppErrorCode::invalidField;
+                break;
+        }
+    } catch (const HttpClientException &error) {
+        switch (error.code) {
+            case HttpClientException::Code::PermissionDenied:
+                result.code.value = Models::AppErrorCode::permissionDenied;
+                break;
+            case HttpClientException::Code::RateLimit:
+                result.code.value = Models::AppErrorCode::rateLimit;
+                break;
+            case HttpClientException::Code::RequestFailed:
+                result.code.value = Models::AppErrorCode::urlRequestFailed;
+                break;
+        }
     } catch (const Partout::PartoutError &error) {
         result.code.value = Models::AppErrorCode::partout;
         result.partout = error;

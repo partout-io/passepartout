@@ -13,6 +13,8 @@
 #include <partout/tunnel/Tunnel.h>
 #include "business/strategy/FakeTunnelStrategy.h"
 #include "ObservableFixture.h"
+#include "business/managers/ProfileManager.h"
+#include "business/strategy/HttpClient.h"
 #include "observables/ProfileObservable.h"
 #include "observables/TunnelObservable.h"
 #include "ui/platform/ModalConfigurationPicker.h"
@@ -764,6 +766,33 @@ void TestTypedErrors(const std::filesystem::path &root) {
         return AppError::FromException(std::make_exception_ptr(error));
     };
     assert(normalize(AppError(Models::AppErrorCode::binaryFile)).code.value == Models::AppErrorCode::binaryFile);
+    for (const auto &[domain, expected] : std::vector<std::pair<ProfileException::Code, Models::AppErrorCode::eAppErrorCode>>{
+        {ProfileException::Code::BinaryConfiguration, Models::AppErrorCode::binaryFile},
+        {ProfileException::Code::EmptyName, Models::AppErrorCode::emptyProfileName},
+        {ProfileException::Code::InvalidId, Models::AppErrorCode::invalidField}
+    }) {
+        const auto cause = std::make_exception_ptr(ProfileException(domain));
+        const auto error = AppError::FromException(cause);
+        assert(error.code.value == expected && error.reason == cause);
+    }
+    assert(normalize(ProfileManagerException(ProfileManagerException::Code::NotFound, "missing")).code.value ==
+        Models::AppErrorCode::notFound);
+    const auto native_cause = std::make_exception_ptr(std::runtime_error("PRIVATE_SECRET"));
+    for (const auto &[domain, expected] : std::vector<std::pair<HttpClientException::Code, Models::AppErrorCode::eAppErrorCode>>{
+        {HttpClientException::Code::PermissionDenied, Models::AppErrorCode::permissionDenied},
+        {HttpClientException::Code::RateLimit, Models::AppErrorCode::rateLimit},
+        {HttpClientException::Code::RequestFailed, Models::AppErrorCode::urlRequestFailed}
+    }) {
+        const auto cause = std::make_exception_ptr(HttpClientException(domain, native_cause));
+        const auto error = AppError::FromException(cause);
+        assert(error.code.value == expected && error.reason == cause);
+        assert(error.DiagnosticCode().find("PRIVATE_SECRET") == std::string::npos);
+        try {
+            std::rethrow_exception(error.reason);
+        } catch (const HttpClientException &retained) {
+            assert(retained.reason == native_cause);
+        }
+    }
     const auto denied = Partout::PartoutError::FromException(
         std::make_exception_ptr(std::system_error(std::make_error_code(std::errc::permission_denied)))
     );

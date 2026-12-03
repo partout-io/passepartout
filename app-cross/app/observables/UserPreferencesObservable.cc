@@ -21,7 +21,8 @@ Models::AppPreferences UserPreferencesObservable::Snapshot() const {
 
 std::optional<AppError> UserPreferencesObservable::LoadError() const {
     MainThread::Assert();
-    return store_->LoadError();
+    const auto cause = store_->LoadError();
+    return cause ? std::optional<AppError>(AppError::FromException(cause)) : std::nullopt;
 }
 
 bool UserPreferencesObservable::HasLoadError() const {

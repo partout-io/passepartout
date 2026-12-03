@@ -140,6 +140,19 @@ void Passepartout::Tests::TestErrorPipeline() {
         Require(!session.tunnel.Snapshot().errors.failure, "Tunnel error was not acknowledged");
     };
 
+    // A real manager validation failure is normalized by the profile observable.
+    session.profiles.ImportFiles(std::make_shared<MemoryConfigurationFiles>(
+        std::vector<ConfigurationSource>{{"Binary configuration", std::string("a\0b", 3)}}
+    ));
+    Wait(session);
+    const auto binary = session.profiles.Snapshot();
+    Require(binary.failure && binary.failure->failures.size() == 1, "Missing binary import failure");
+    PresentError(nullptr, *binary.failure);
+    Require(dialogs.messages.back() == Localized(StringKey::ErrorsAppImportBinary),
+            "Domain failure lost its localized message"
+    );
+    session.profiles.ClearOperationError();
+
     // Decode an ABI error on the worker, retaining its typed protocol subcode.
     present_tunnel_failure([] {
         Partout::PartoutError::DecodeEnvelope(

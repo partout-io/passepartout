@@ -4,9 +4,25 @@
 
 #pragma once
 #include <memory>
+#include <exception>
 #include <string>
 
 namespace Passepartout {
+class HttpClientException final : public std::exception {
+public:
+    enum class Code {
+        PermissionDenied,
+        RateLimit,
+        RequestFailed
+    };
+
+    Code code;
+    std::exception_ptr reason;
+
+    explicit HttpClientException(Code code, std::exception_ptr reason = {});
+    const char *what() const noexcept override;
+};
+
 class HttpClient {
 public:
     virtual ~HttpClient() = default;

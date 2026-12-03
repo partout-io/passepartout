@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "Models+Business.h"
-#include "../models/AppError.h"
 #include "partout.h"
 #include <algorithm>
 #include <type_traits>
@@ -131,9 +130,15 @@ void Passepartout::Profiles::Sort(std::vector<Profile> &profiles) {
     });
 }
 
+Passepartout::ProfileException::ProfileException(Code value, std::exception_ptr cause) : code(value), reason(cause) {}
+
+const char *Passepartout::ProfileException::what() const noexcept {
+    return "Profile operation failed";
+}
+
 void Passepartout::Profiles::ValidateIdentity(const Profile &profile) {
     if (!IsSafeId(profile.id) || profile.name.empty())
-        throw AppError(profile.name.empty() ? Models::AppErrorCode::emptyProfileName : Models::AppErrorCode::invalidField);
+        throw ProfileException(profile.name.empty() ? ProfileException::Code::EmptyName : ProfileException::Code::InvalidId);
 }
 
 std::string Passepartout::Profiles::ReadConfiguration(const std::filesystem::path &path) {
@@ -149,7 +154,7 @@ std::string Passepartout::Profiles::ReadConfiguration(const std::filesystem::pat
         throw std::runtime_error("The configuration must be a nonempty file no larger than 1 MiB.");
     content.resize(static_cast<std::size_t>(size));
     if (content.find('\0') != std::string::npos)
-        throw AppError(Models::AppErrorCode::binaryFile);
+        throw ProfileException(ProfileException::Code::BinaryConfiguration);
     return content;
 }
 

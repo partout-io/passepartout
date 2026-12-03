@@ -6,7 +6,6 @@
 #include <windows.h>
 #include <thread>
 #include <stdexcept>
-#include "../models/AppError.h"
 #include <system_error>
 #include <winrt/Windows.Foundation.h>
 #include <winrt/Windows.Storage.Streams.h>
@@ -32,8 +31,8 @@ auto HttpClient::Await(Operation operation, std::chrono::steady_clock::time_poin
     } catch (const winrt::hresult_error &error) {
         if (error.code() == E_ABORT || canceled_.load())
             throw std::system_error(std::make_error_code(std::errc::operation_canceled));
-        if (error.code() == E_ACCESSDENIED) throw AppError(Models::AppErrorCode::permissionDenied);
-        throw AppError(Models::AppErrorCode::urlRequestFailed);
+        if (error.code() == E_ACCESSDENIED) throw HttpClientException(HttpClientException::Code::PermissionDenied, std::current_exception());
+        throw HttpClientException(HttpClientException::Code::RequestFailed, std::current_exception());
     }
 }
 
@@ -57,8 +56,11 @@ std::string HttpClient::Get(const std::string &url) {
     const auto response = Await(client.GetAsync(uri, Web::Http::HttpCompletionOption::ResponseHeadersRead), deadline);
     if (!response.IsSuccessStatusCode()) {
         const auto status = static_cast<int>(response.StatusCode());
-        throw AppError(status == 429 ? Models::AppErrorCode::rateLimit :
-            status == 403 ? Models::AppErrorCode::permissionDenied : Models::AppErrorCode::urlRequestFailed);
+        switch (status) {
+            case 429: throw HttpClientException(HttpClientException::Code::RateLimit);
+            case 403: throw HttpClientException(HttpClientException::Code::PermissionDenied);
+            default: throw HttpClientException(HttpClientException::Code::RequestFailed);
+        }
     }
     auto stream = Await(response.Content().ReadAsInputStreamAsync(), deadline);
     std::string result;

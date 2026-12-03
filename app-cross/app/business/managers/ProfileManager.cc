@@ -3,11 +3,17 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "ProfileManager.h"
-#include "../models/AppError.h"
 #include <algorithm>
 #include <stdexcept>
 
 namespace Passepartout {
+ProfileManagerException::ProfileManagerException(Code value, std::string id)
+    : code(value), profile_id(std::move(id)) {}
+
+const char *ProfileManagerException::what() const noexcept {
+    return "Profile not found";
+}
+
 ProfileManager::ProfileManager(std::unique_ptr<ProfileRepository> repository, ProfileImporter importer)
     : repository_(std::move(repository)), importer_(std::move(importer)) {}
 
@@ -25,7 +31,7 @@ Profile ProfileManager::Import(const std::filesystem::path &path) {
 Profile ProfileManager::ImportText(const std::string &text, const std::string &name, const std::optional<std::string> &passphrase) {
     if (!loaded_) throw std::runtime_error("Load the saved profiles before importing.");
     if (text.empty() || text.size() > Profiles::MaxConfigurationBytes || text.find('\0') != std::string::npos)
-        throw AppError(Models::AppErrorCode::binaryFile);
+        throw ProfileException(ProfileException::Code::BinaryConfiguration);
     auto profile = importer_(text, name, passphrase);
     if (profile.name.empty()) profile.name = name;
     Profiles::ValidateIdentity(profile);
@@ -79,7 +85,7 @@ const Profile &ProfileManager::Find(const std::string &id) const {
     for (const auto &profile : profiles_) {
         if (profile.id == id) return profile;
     }
-    throw AppError(Models::AppErrorCode::notFound);
+    throw ProfileManagerException(ProfileManagerException::Code::NotFound, id);
 }
 
 const std::vector<Profile> &ProfileManager::Profiles() const {

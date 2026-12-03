@@ -4,7 +4,7 @@
 
 #pragma once
 #include "MainThread.h"
-#include "../business/models/AppError.h"
+#include "AppError.h"
 #include "../business/managers/ConfigManager.h"
 #include "Worker.h"
 

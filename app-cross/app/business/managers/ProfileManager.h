@@ -7,9 +7,23 @@
 #include "../extensions/EventEmitter.h"
 #include "Event.h"
 #include <functional>
+#include <exception>
 #include <memory>
 
 namespace Passepartout {
+class ProfileManagerException final : public std::exception {
+public:
+    enum class Code {
+        NotFound
+    };
+
+    Code code;
+    std::string profile_id;
+
+    ProfileManagerException(Code code, std::string profile_id);
+    const char *what() const noexcept override;
+};
+
 // Keep import/configuration conversion in Partout, including in tests.
 using ProfileImporter = std::function<Profile(const std::string &, const std::string &, const std::optional<std::string> &)>;
 class ProfileManager final {

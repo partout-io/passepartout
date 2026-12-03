@@ -226,10 +226,15 @@ int main() {
             std::ofstream broken(directory / "preferences.json");
             broken << "invalid";
         }
-        UserPreferencesObservable broken(std::make_shared<PreferencesStore>(
+        const auto broken_store = std::make_shared<PreferencesStore>(
             std::make_unique<FilePreferencesRepository>(directory / "preferences.json")
-        ));
+        );
+        UserPreferencesObservable broken(broken_store);
         assert(broken.HasLoadError() && broken.Snapshot().dnsFallsBack);
+        assert(broken_store->LoadError());
+        assert(broken.LoadError() && broken.LoadError()->reason == broken_store->LoadError());
+        broken.SetDNSFallback(false);
+        assert(!broken.HasLoadError() && !broken.LoadError() && !broken_store->LoadError());
 
         ConfigManager fixed(std::make_unique<FixedConfig>(), 7, Models::Platform::windows);
         assert(fixed.Refresh() && fixed.ActiveFlags().count(Models::ConfigFlag::appNotWorking));

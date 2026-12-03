@@ -5,7 +5,7 @@
 #pragma once
 #include "../../strings/Strings.h"
 #include <wx/wx.h>
-#include "../../business/models/AppError.h"
+#include "../../observables/AppError.h"
 
 namespace Passepartout {
 void PresentError(wxWindow *parent, const AppError &error, const wxString &title = {});
