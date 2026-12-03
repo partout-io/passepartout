@@ -33,7 +33,6 @@ public:
     std::exception_ptr reason;
 
     explicit ProfileException(Code code, std::exception_ptr reason = {});
-    const char *what() const noexcept override;
 };
 
 using ConfigBundle = std::map<Models::ConfigFlag::eConfigFlag, Models::ConfigBundleConfig>;

@@ -132,10 +132,6 @@ void Passepartout::Profiles::Sort(std::vector<Profile> &profiles) {
 
 Passepartout::ProfileException::ProfileException(Code value, std::exception_ptr cause) : code(value), reason(cause) {}
 
-const char *Passepartout::ProfileException::what() const noexcept {
-    return "Profile operation failed";
-}
-
 void Passepartout::Profiles::ValidateIdentity(const Profile &profile) {
     if (!IsSafeId(profile.id) || profile.name.empty())
         throw ProfileException(profile.name.empty() ? ProfileException::Code::EmptyName : ProfileException::Code::InvalidId);

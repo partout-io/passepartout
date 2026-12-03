@@ -19,7 +19,6 @@ public:
     std::size_t successful_imports = 0;
 
     explicit AppError(Models::AppErrorCode::eAppErrorCode code = Models::AppErrorCode::other);
-    const char *what() const noexcept override;
     bool IsCancellation() const;
     std::string DiagnosticCode() const;
     static AppError FromException(std::exception_ptr reason);

@@ -10,10 +10,6 @@
 namespace Passepartout {
 AppError::AppError(Models::AppErrorCode::eAppErrorCode value) : code{value} {}
 
-const char *AppError::what() const noexcept {
-    return "Application operation failed";
-}
-
 bool AppError::IsCancellation() const {
     return partout && partout->Code().value == Partout::Models::PartoutErrorCode::operationCancelled;
 }

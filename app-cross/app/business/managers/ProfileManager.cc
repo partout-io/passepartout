@@ -10,10 +10,6 @@ namespace Passepartout {
 ProfileManagerException::ProfileManagerException(Code value, std::string id)
     : code(value), profile_id(std::move(id)) {}
 
-const char *ProfileManagerException::what() const noexcept {
-    return "Profile not found";
-}
-
 ProfileManager::ProfileManager(std::unique_ptr<ProfileRepository> repository, ProfileImporter importer)
     : repository_(std::move(repository)), importer_(std::move(importer)) {}
 

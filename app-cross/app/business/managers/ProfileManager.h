@@ -21,7 +21,6 @@ public:
     std::string profile_id;
 
     ProfileManagerException(Code code, std::string profile_id);
-    const char *what() const noexcept override;
 };
 
 // Keep import/configuration conversion in Partout, including in tests.

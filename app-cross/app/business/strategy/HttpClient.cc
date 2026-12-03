@@ -6,8 +6,4 @@
 
 namespace Passepartout {
 HttpClientException::HttpClientException(Code value, std::exception_ptr cause) : code(value), reason(cause) {}
-
-const char *HttpClientException::what() const noexcept {
-    return "HTTP request failed";
-}
 }
