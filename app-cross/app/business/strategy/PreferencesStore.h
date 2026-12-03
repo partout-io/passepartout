@@ -22,7 +22,6 @@ private:
     std::unique_ptr<PreferencesRepository> repository_;
     mutable std::mutex mutex_;
     Models::AppPreferences preferences_;
-    bool load_error_ = false;
     std::exception_ptr load_failure_;
 };
 }

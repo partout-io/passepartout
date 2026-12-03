@@ -823,7 +823,7 @@ void TestTypedErrors(const std::filesystem::path &root) {
     Wait(session);
     auto state = session.profiles.Snapshot();
     assert(state.profiles.size() == 1 && state.passphrase_name == "encrypted");
-    assert(state.failure && state.failure->failures.size() == 2 && state.failure->successful_imports == 1);
+    assert(state.failure && state.failure->failures.size() == 2);
     assert(state.failure->failures.back().code.value == Models::AppErrorCode::timeout);
     session.profiles.ClearOperationError();
     session.profiles.SubmitPassphrase("wrong");

@@ -17,7 +17,6 @@ CreditsObservable::CreditsObservable(std::string resource, std::unique_ptr<HttpC
         Credits::Filter(credits_, platform);
         Credits::Sort(credits_);
     } catch (...) {
-        load_error_ = true;
         load_failure_ = AppError::FromCurrentException();
     }
 }
@@ -34,7 +33,7 @@ std::optional<AppError> CreditsObservable::LoadError() const {
 
 bool CreditsObservable::HasLoadError() const {
     MainThread::Assert();
-    return load_error_;
+    return load_failure_.has_value();
 }
 
 CreditsObservable::Content CreditsObservable::License(const std::string &url) const {

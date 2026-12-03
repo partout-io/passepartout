@@ -16,7 +16,6 @@ public:
     std::exception_ptr reason;
     std::optional<Partout::Models::ModuleType> module_type;
     std::vector<AppError> failures;
-    std::size_t successful_imports = 0;
 
     explicit AppError(Models::AppErrorCode::eAppErrorCode code = Models::AppErrorCode::other);
     bool IsCancellation() const;

@@ -11,7 +11,6 @@ PreferencesStore::PreferencesStore(std::unique_ptr<PreferencesRepository> reposi
     try {
         preferences_ = repository_->Fetch();
     } catch (...) {
-        load_error_ = true;
         load_failure_ = std::current_exception();
     }
 }
@@ -28,7 +27,7 @@ std::exception_ptr PreferencesStore::LoadError() const {
 
 bool PreferencesStore::HasLoadError() const {
     std::lock_guard lock(mutex_);
-    return load_error_;
+    return static_cast<bool>(load_failure_);
 }
 
 Models::AppPreferences PreferencesStore::Update(const std::function<void(Models::AppPreferences &)> &edit) {
@@ -37,7 +36,6 @@ Models::AppPreferences PreferencesStore::Update(const std::function<void(Models:
     edit(updated);
     repository_->Save(updated);
     preferences_ = updated;
-    load_error_ = false;
     load_failure_ = {};
     return updated;
 }

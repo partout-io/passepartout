@@ -25,6 +25,33 @@ std::optional<Passepartout::StringKey> OpenVPNConnectionKey(const std::optional<
         default: return {};
     }
 }
+
+Passepartout::StringKey WireGuardParsingKey(const Partout::Models::WireGuardErrorCode &code) {
+    using Code = Partout::Models::WireGuardErrorCode;
+    using Key = Passepartout::StringKey;
+    switch (code.value) {
+        case Code::emptyPeers: return Key::ErrorsWireguardEmptyPeers;
+        case Code::interfaceHasInvalidAddress: return Key::ErrorsWireguardInterfaceAddressInvalid;
+        case Code::interfaceHasInvalidDNS: return Key::ErrorsWireguardInterfaceDnsInvalid;
+        case Code::interfaceHasInvalidListenPort: return Key::ErrorsWireguardInterfaceListenPortInvalid;
+        case Code::interfaceHasInvalidMTU: return Key::ErrorsWireguardInterfaceMtuInvalid;
+        case Code::interfaceHasInvalidPrivateKey: return Key::ErrorsWireguardInterfacePrivateKeyInvalid;
+        case Code::interfaceHasNoPrivateKey: return Key::ErrorsWireguardInterfacePrivateKeyRequired;
+        case Code::interfaceHasUnrecognizedKey: return Key::ErrorsWireguardInterfaceUnrecognizedKey;
+        case Code::multipleEntriesForKey: return Key::ErrorsWireguardMultipleEntriesForKey;
+        case Code::multipleInterfaces: return Key::ErrorsWireguardMultipleInterfaces;
+        case Code::multiplePeersWithSamePublicKey: return Key::ErrorsWireguardPeerPublicKeyDuplicated;
+        case Code::noInterface: return Key::ErrorsWireguardNoInterface;
+        case Code::peerHasInvalidAllowedIP: return Key::ErrorsWireguardPeerAllowedIpsInvalid;
+        case Code::peerHasInvalidEndpoint: return Key::ErrorsWireguardPeerEndpointInvalid;
+        case Code::peerHasInvalidPersistentKeepAlive: return Key::ErrorsWireguardPeerPersistentKeepaliveInvalid;
+        case Code::peerHasInvalidPreSharedKey: return Key::ErrorsWireguardPeerPreSharedKeyInvalid;
+        case Code::peerHasInvalidPublicKey: return Key::ErrorsWireguardPeerPublicKeyInvalid;
+        case Code::peerHasNoPublicKey: return Key::ErrorsWireguardPeerPublicKeyRequired;
+        case Code::peerHasUnrecognizedKey: return Key::ErrorsWireguardPeerUnrecognizedKey;
+        default: return Key::ErrorsAppParsing;
+    }
+}
 }
 
 namespace Passepartout {
@@ -180,69 +207,7 @@ wxString Description(const AppError &error) {
                 if (native.RequiresPassphrase()) return Localized(StringKey::ErrorsAppOther);
             }
             if (const auto specific = native.WireGuardCode()) {
-                using WG = Partout::Models::WireGuardErrorCode;
-                StringKey key = StringKey::ErrorsAppParsing;
-                switch (specific->value) {
-                    case WG::emptyPeers:
-                        key = StringKey::ErrorsWireguardEmptyPeers;
-                        break;
-                    case WG::interfaceHasInvalidAddress:
-                        key = StringKey::ErrorsWireguardInterfaceAddressInvalid;
-                        break;
-                    case WG::interfaceHasInvalidDNS:
-                        key = StringKey::ErrorsWireguardInterfaceDnsInvalid;
-                        break;
-                    case WG::interfaceHasInvalidListenPort:
-                        key = StringKey::ErrorsWireguardInterfaceListenPortInvalid;
-                        break;
-                    case WG::interfaceHasInvalidMTU:
-                        key = StringKey::ErrorsWireguardInterfaceMtuInvalid;
-                        break;
-                    case WG::interfaceHasInvalidPrivateKey:
-                        key = StringKey::ErrorsWireguardInterfacePrivateKeyInvalid;
-                        break;
-                    case WG::interfaceHasNoPrivateKey:
-                        key = StringKey::ErrorsWireguardInterfacePrivateKeyRequired;
-                        break;
-                    case WG::interfaceHasUnrecognizedKey:
-                        key = StringKey::ErrorsWireguardInterfaceUnrecognizedKey;
-                        break;
-                    case WG::multipleEntriesForKey:
-                        key = StringKey::ErrorsWireguardMultipleEntriesForKey;
-                        break;
-                    case WG::multipleInterfaces:
-                        key = StringKey::ErrorsWireguardMultipleInterfaces;
-                        break;
-                    case WG::multiplePeersWithSamePublicKey:
-                        key = StringKey::ErrorsWireguardPeerPublicKeyDuplicated;
-                        break;
-                    case WG::noInterface:
-                        key = StringKey::ErrorsWireguardNoInterface;
-                        break;
-                    case WG::peerHasInvalidAllowedIP:
-                        key = StringKey::ErrorsWireguardPeerAllowedIpsInvalid;
-                        break;
-                    case WG::peerHasInvalidEndpoint:
-                        key = StringKey::ErrorsWireguardPeerEndpointInvalid;
-                        break;
-                    case WG::peerHasInvalidPersistentKeepAlive:
-                        key = StringKey::ErrorsWireguardPeerPersistentKeepaliveInvalid;
-                        break;
-                    case WG::peerHasInvalidPreSharedKey:
-                        key = StringKey::ErrorsWireguardPeerPreSharedKeyInvalid;
-                        break;
-                    case WG::peerHasInvalidPublicKey:
-                        key = StringKey::ErrorsWireguardPeerPublicKeyInvalid;
-                        break;
-                    case WG::peerHasNoPublicKey:
-                        key = StringKey::ErrorsWireguardPeerPublicKeyRequired;
-                        break;
-                    case WG::peerHasUnrecognizedKey:
-                        key = StringKey::ErrorsWireguardPeerUnrecognizedKey;
-                        break;
-                    default: break;
-                }
-                auto message = Localized(key);
+                auto message = Localized(WireGuardParsingKey(*specific));
                 // Only the catalog's explicit argument is presented; never the raw line or payload.
                 message.Replace("%@", info->arguments.empty() ? wxString("?") : wxString::FromUTF8(info->arguments.front()));
                 return message;

@@ -172,7 +172,6 @@ void ProfileObservable::ImportFiles(std::shared_ptr<const ConfigurationFiles> fi
             try {
                 source = files->Read(index);
                 manager_.ImportText(source->text, source->name);
-                ++batch.successful_imports;
             } catch (...) {
                 const auto error = AppError::FromCurrentException();
                 if (error.IsCancellation()) return;

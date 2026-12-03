@@ -32,7 +32,6 @@ public:
 private:
     MainThread delivery_;
     Models::Credits credits_{};
-    bool load_error_ = false;
     std::optional<AppError> load_failure_;
     std::unique_ptr<HttpClient> client_;
     std::map<std::string, Content> content_;
