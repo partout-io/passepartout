@@ -1,2 +1,1 @@
-* CI: Continue on review failure
-* Update bundle
+* Bump Partout
