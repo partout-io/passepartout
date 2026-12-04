@@ -1,1 +1,1 @@
-* Update to OpenSSL 3.6.5
+* Update to OpenSSL 3.5.10 (LTS)
