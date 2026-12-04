@@ -1,1 +1,1 @@
-* Bump Partout
+* Update to OpenSSL 3.6.5
