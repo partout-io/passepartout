@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "Models+Business.h"
-#include "partout.h"
+#include <partout.h>
 #include <algorithm>
 #include <type_traits>
 #include <cctype>

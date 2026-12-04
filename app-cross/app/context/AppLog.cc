@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "AppLog.h"
-#include "partout.h"
+#include <partout.h>
 #include <chrono>
 #include <iostream>
 #include <sstream>
