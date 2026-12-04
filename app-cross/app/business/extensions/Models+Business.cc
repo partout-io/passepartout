@@ -10,8 +10,6 @@
 #include <fstream>
 #include <stdexcept>
 #include <limits>
-#include <locale>
-#include <codecvt>
 #include <cmath>
 #ifdef _WIN32
 #include <windows.h>
@@ -28,29 +26,12 @@
 #include <iomanip>
 
 namespace {
-std::wstring LowerName(const std::string &name) {
-#ifdef _WIN32
-    if (name.empty()) return {};
-    const int wide_size = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, name.data(), static_cast<int>(name.size()), nullptr, 0);
-    if (!wide_size) throw std::runtime_error("Invalid UTF-8 name.");
-    std::wstring wide(wide_size, L'\0');
-    MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, name.data(), static_cast<int>(name.size()), wide.data(), wide_size);
-    if (wide.empty()) return wide;
-    const int size = LCMapStringEx(LOCALE_NAME_INVARIANT, LCMAP_LOWERCASE,
-        wide.data(), static_cast<int>(wide.size()), nullptr, 0, nullptr, nullptr, 0);
-    if (!size) throw std::runtime_error("Unable to order names.");
-    std::wstring lower(size, L'\0');
-    LCMapStringEx(LOCALE_NAME_INVARIANT, LCMAP_LOWERCASE,
-        wide.data(), static_cast<int>(wide.size()), lower.data(), size, nullptr, nullptr, 0);
-    return lower;
-#else
-    std::wstring_convert<std::codecvt_utf8<wchar_t>> converter;
-    auto wide = converter.from_bytes(name);
-    static const std::locale locale("");
-    const auto &facet = std::use_facet<std::ctype<wchar_t>>(locale);
-    if (!wide.empty()) facet.tolower(wide.data(), wide.data() + wide.size());
-    return wide;
-#endif
+std::string LowerName(std::string name) {
+    // Fold ASCII case without modifying UTF-8 multibyte sequences.
+    std::transform(name.begin(), name.end(), name.begin(), [](unsigned char c) {
+        return static_cast<char>(c >= 'A' && c <= 'Z' ? c + ('a' - 'A') : c);
+    });
+    return name;
 }
 
 double LastUpdate(const Passepartout::Profile &profile) {
