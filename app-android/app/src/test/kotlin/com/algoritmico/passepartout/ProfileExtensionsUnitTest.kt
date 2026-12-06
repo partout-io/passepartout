@@ -4,6 +4,7 @@
 
 package com.algoritmico.passepartout
 
+import com.algoritmico.passepartout.business.extensions.withoutUnimplementedFeatures
 import com.algoritmico.passepartout.business.models.InteractiveLogin
 import com.algoritmico.passepartout.business.strategy.FileProfileRepository
 import io.partout.extensions.interactiveModule
@@ -29,70 +30,78 @@ import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 
 class ProfileExtensionsUnitTest {
+    @Test
+    fun unimplementedModules_areRemovedFromConnectionCopyAndReported() {
+        val original = Json.decodeFromString<TaggedProfile>("""
+            {
+                "id":"profile", "name":"Imported", "activeModulesIds":["ip","dns","on-demand","vpn"],
+                "modules":[
+                    {"type":"IP","value":{"id":"ip"}},
+                    {"type":"DNS","value":{"id":"dns","protocolType":{"type":"cleartext"},"servers":[]}},
+                    {"type":"HTTPProxy","value":{"id":"proxy","bypassDomains":[]}},
+                    {"type":"OnDemand","value":{"id":"on-demand","policy":"any","withSSIDs":{},"withOtherNetworks":[]}},
+                    {"type":"OpenVPN","value":{"id":"vpn"}}
+                ]
+            }
+        """.trimIndent())
+        val denied = mutableListOf<String>()
+        val allowed = original.withoutUnimplementedFeatures { denied.add(it) }
+        assertEquals(listOf("IP", "DNS", "HTTPProxy", "OnDemand"), denied)
+        assertEquals(listOf(original.modules.last()), allowed.modules)
+        assertEquals(setOf("vpn"), allowed.activeModulesIds)
+        assertEquals(5, original.modules.size)
+        assertEquals(4, original.activeModulesIds.size)
+        assertEquals(allowed, allowed.withoutUnimplementedFeatures { throw AssertionError("Unexpected denial") })
+    }
+
+    @Test
+    fun unimplementedOTP_isClearedAndReportedWithoutChangingSavedCredentials() {
+        for (method in OpenVPNCredentialsOTPMethod.entries) {
+            val original = openVPNProfile(OpenVPNModule(
+                id = MODULE_ID,
+                credentials = OpenVPNCredentials(
+                    username = "user", password = "secret", otpMethod = method, otp = "123456"
+                )
+            ))
+            val denied = mutableListOf<String>()
+            val allowed = original.withoutUnimplementedFeatures { denied.add(it) }
+            val credentials = (allowed.modules.single() as TaggedModuleOpenVPN).value.credentials!!
+            assertEquals(OpenVPNCredentialsOTPMethod.none, credentials.otpMethod)
+            assertEquals("user", credentials.username)
+            assertEquals("secret", credentials.password)
+            assertEquals(if (method == OpenVPNCredentialsOTPMethod.none) "123456" else null, credentials.otp)
+            assertEquals(if (method == OpenVPNCredentialsOTPMethod.none) emptyList<String>() else listOf("OpenVPN OTP"), denied)
+            assertEquals(method, (original.modules.single() as TaggedModuleOpenVPN).value.credentials?.otpMethod)
+            assertEquals(original.activeModulesIds, allowed.activeModulesIds)
+        }
+    }
+
     @get:Rule
     val temporaryFolder = TemporaryFolder()
 
     @Test
-    fun interactiveLogin_clearsEachPromptAndPreservesPersistedOTPPassword() = runBlocking {
+    fun interactiveLogin_asksForPasswordAndPreservesSavedOTP() = runBlocking {
         for (method in OpenVPNCredentialsOTPMethod.entries) {
             val original = openVPNProfile(OpenVPNModule(
-                id = MODULE_ID,
-                requiresInteractiveCredentials = true,
-                credentials = OpenVPNCredentials(username = "user", password = "saved-secret", otpMethod = method)
+                id = MODULE_ID, requiresInteractiveCredentials = true,
+                credentials = OpenVPNCredentials("user", "old-password", method, "saved-otp")
             ))
-            val directory = temporaryFolder.newFolder(method.name)
-            val repository = FileProfileRepository("InteractiveLoginTest", directory)
-            repository.saveProfile(original)
-            val login = InteractiveLogin(repository.fetchProfiles().single())
+            val login = InteractiveLogin(original)
+            assertFalse(login.needsOTP)
             assertEquals("", login.password)
-            assertEquals("user", login.username)
-            login.password = "123456"
-            val prepared = login.connectionProfile().interactiveOpenVPNModule()
-            val expected = if (method == OpenVPNCredentialsOTPMethod.none) {
-                "123456"
-            } else {
-                "saved-secret"
-            }
-            assertEquals(expected, prepared?.credentials?.password)
-            assertEquals("saved-secret", original.interactiveOpenVPNModule()?.credentials?.password)
-            repository.saveProfile(login.connectionProfile())
-            // Reopen the actual app repository, as after an app restart.
-            val restored = FileProfileRepository("InteractiveLoginTest", directory).fetchProfiles().single()
-            assertEquals(login.connectionProfile(), restored)
-            val repeated = InteractiveLogin(restored)
-            assertEquals("", repeated.password)
-            assertEquals(method != OpenVPNCredentialsOTPMethod.none, repeated.needsOTP)
-            assertEquals("user", repeated.username)
-            repeated.password = "654321"
-            repository.saveProfile(repeated.connectionProfile())
-            val nextProfile = FileProfileRepository("InteractiveLoginTest", directory).fetchProfiles().single()
-            assertEquals("", InteractiveLogin(nextProfile).password)
-            val next = nextProfile.interactiveOpenVPNModule()?.credentials
-            assertEquals(method, next?.otpMethod)
-            assertEquals(if (repeated.needsOTP) "saved-secret" else "654321", next?.password)
-            assertEquals(if (repeated.needsOTP) "654321" else null, next?.otp)
-            assertEquals(if (repeated.needsOTP) "123456" else null, prepared?.credentials?.otp)
+            login.password = "new-password"
+            val directory = temporaryFolder.newFolder(method.name)
+            FileProfileRepository("Test", directory).saveProfile(login.connectionProfile())
+            val restored = FileProfileRepository("Test", directory).fetchProfiles().single()
+            val saved = restored.interactiveOpenVPNModule()!!.credentials!!
+            assertEquals(method, saved.otpMethod)
+            assertEquals("saved-otp", saved.otp)
+            assertEquals("new-password", saved.password)
+            assertEquals("old-password", original.interactiveOpenVPNModule()?.credentials?.password)
+            val connection = restored.withoutUnimplementedFeatures {}.interactiveOpenVPNModule()!!.credentials!!
+            assertEquals(OpenVPNCredentialsOTPMethod.none, connection.otpMethod)
+            assertEquals("new-password", connection.password)
         }
-    }
-
-    @Test
-    fun interactiveLogin_keepsEnteredOTPSeparateFromOriginal() {
-        val original = openVPNProfile(OpenVPNModule(
-            id = MODULE_ID,
-            requiresInteractiveCredentials = true,
-            credentials = OpenVPNCredentials(
-                username = "user", password = "secret", otpMethod = OpenVPNCredentialsOTPMethod.append
-            )
-        ))
-        val login = InteractiveLogin(original)
-        assertTrue(login.needsOTP)
-        assertEquals("", login.password)
-        login.password = "123456"
-        val prepared = login.connectionProfile().interactiveOpenVPNModule()
-        assertEquals("secret", prepared?.credentials?.password)
-        assertEquals("123456", prepared?.credentials?.otp)
-        assertEquals("secret", original.interactiveOpenVPNModule()?.credentials?.password)
-        assertEquals(OpenVPNCredentialsOTPMethod.append, original.interactiveOpenVPNModule()?.credentials?.otpMethod)
     }
 
     @Test

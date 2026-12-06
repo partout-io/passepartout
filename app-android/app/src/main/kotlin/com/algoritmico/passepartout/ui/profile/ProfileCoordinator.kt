@@ -3,6 +3,7 @@
 
 package com.algoritmico.passepartout.ui.profile
 
+import com.algoritmico.passepartout.business.extensions.isUnimplemented
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -45,7 +46,7 @@ fun ProfileCoordinator(editor: ProfileEditor, onDismiss: () -> Unit) {
     val content = editor.content.collectAsStateWithLifecycle().value
     val isSaving by profiles.editorSaving.collectAsStateWithLifecycle()
     val saveError by profiles.editorError.collectAsStateWithLifecycle()
-    val visibleModules = draft.modules.filterNot { it is TaggedModuleCustom }
+    val visibleModules = draft.modules.filterNot { it is TaggedModuleCustom || it.isUnimplemented }
 
     var selectedModuleIndex by rememberSaveable { mutableStateOf<Int?>(null) }
     var showsOpenVPNCredentials by rememberSaveable(selectedModuleIndex) { mutableStateOf(false) }

@@ -4,8 +4,13 @@
 
 package com.algoritmico.passepartout.business.extensions
 
+import io.partout.extensions.moduleId
+import io.partout.extensions.moduleType
 import io.partout.abi.PartoutException
 import io.partout.models.ModuleType
+import io.partout.models.OpenVPNCredentialsOTPMethod
+import io.partout.models.TaggedModule
+import io.partout.models.TaggedModuleOpenVPN
 import io.partout.models.OpenVPNErrorCode
 import io.partout.models.ParseErrorInfo
 import io.partout.models.PartoutErrorCode
@@ -49,3 +54,27 @@ val PartoutException.isOpenVPNPassphraseRequired: Boolean
                 OpenVPNErrorCode.unableToDecrypt.value
             )
     }
+
+val TaggedModule.isUnimplemented: Boolean
+    get() = when (moduleType) {
+        ModuleType.IP, ModuleType.OnDemand, ModuleType.DNS, ModuleType.HTTPProxy -> true
+        else -> false
+    }
+
+fun TaggedProfile.withoutUnimplementedFeatures(onDenied: (String) -> Unit): TaggedProfile {
+    // FIXME: ###, Restore unimplemented modules later
+    val (denied, allowed) = modules.partition { it.isUnimplemented }
+    denied.forEach { onDenied(it.moduleType.toString()) }
+    val allowedModules = allowed.map { module ->
+        val credentials = (module as? TaggedModuleOpenVPN)?.value?.credentials
+        // FIXME: ###, Restore OTP later
+        if (credentials != null && credentials.otpMethod != OpenVPNCredentialsOTPMethod.none) {
+            onDenied("OpenVPN OTP")
+            module.copy(value = module.value.copy(credentials = credentials.copy(
+                otpMethod = OpenVPNCredentialsOTPMethod.none,
+                otp = null
+            )))
+        } else module
+    }
+    return copy(modules = allowedModules, activeModulesIds = activeModulesIds - denied.mapNotNull { it.moduleId }.toSet())
+}

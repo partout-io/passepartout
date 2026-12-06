@@ -106,6 +106,7 @@ std::optional<InteractiveLogin> TunnelObservable::Connect(
         if (login) return login;
     }
     Post([this, profile = std::move(profile), credentials = std::move(credentials)] {
+        // Preserve the installed profile; the VPN plugin suppresses unimplemented features.
         tunnel_->Connect(profile, credentials);
     });
     return {};

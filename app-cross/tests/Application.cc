@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "MainThreadQueue.h"
+#include "../tunnel/UnimplementedFeatures.h"
 #include "ScopedLogSink.h"
 #include "business/strategy/ConfigurationFiles.h"
 #include "business/managers/ProfileManager.h"
@@ -42,6 +43,30 @@ Passepartout::Profile Example(std::string id = "test-id", std::string name = "Ex
     p.activeModulesIds.push_back("provider-id");
     return p;
 }
+
+// A file-backed stand-in for OS registration; connection applies the same
+// transformation as the Windows plugin after reopening the installed profile.
+class PersistedTunnel final : public Partout::TunnelStrategy {
+public:
+    Passepartout::FileProfileRepository installed;
+    Passepartout::FakeTunnelStrategy state;
+    Passepartout::Profile connection;
+    explicit PersistedTunnel(const std::filesystem::path &directory) : installed(directory) {}
+    std::vector<Partout::Models::TunnelSnapshot> Fetch() override { return state.Fetch(); }
+    void Save(const Passepartout::Profile &profile) override {
+        installed.Save(profile);
+        state.Save(profile);
+    }
+    void Connect(const std::string &id) override {
+        const auto original = installed.Fetch().at(0);
+        assert(original.id == id);
+        connection = Passepartout::Profiles::WithoutUnimplementedFeatures(original, [](const auto &) {});
+        state.Save(original);
+        state.Connect(id);
+    }
+    void Disconnect(const std::string &id) override { state.Disconnect(id); }
+    void Remove(const std::string &id) override { installed.Remove(id); state.Remove(id); }
+};
 
 template<typename Action>
 void Rejects(Action action) {
@@ -867,6 +892,64 @@ void TestTypedErrors(const std::filesystem::path &root) {
 }
 
 using namespace Passepartout;
+void CheckSuppressionPersistence(const std::filesystem::path &root) {
+    using namespace Passepartout;
+    using namespace Partout::Models;
+    auto original = Example("suppression", "Preserve settings");
+    original.modules.clear();
+    TaggedModuleIp ip{}; ip.value.id = "ip";
+    TaggedModuleDns dns{}; dns.value.id = "dns";
+    TaggedModuleHTTPProxy proxy{}; proxy.value.id = "proxy";
+    TaggedModuleOnDemand on_demand{}; on_demand.value.id = "on-demand";
+    on_demand.value.policy.value = OnDemandModulePolicy::including;
+    on_demand.value.withSSIDs = {{"Home", true}};
+    TaggedModuleOpenVpn vpn{}; vpn.value.id = "vpn";
+    vpn.value.credentials.emplace();
+    vpn.value.credentials->username = "user";
+    vpn.value.credentials->password = "base-password";
+    vpn.value.credentials->otpMethod.value = OpenVpnCredentialsOTPMethod::append;
+    vpn.value.credentials->otp = "123456";
+    original.modules = {ip, dns, proxy, on_demand, vpn};
+    original.activeModulesIds = {"ip", "dns", "proxy", "on-demand", "vpn"};
+    const auto directory = root / "suppression";
+    const auto saved = directory / "profiles";
+    const auto installed = directory / "installed";
+    FileProfileRepository(saved).Save(original);
+    const auto assert_persisted = [&] {
+        assert(FileProfileRepository(saved).Fetch() == std::vector<Profile>{original});
+        assert(FileProfileRepository(installed).Fetch() == std::vector<Profile>{original});
+    };
+    const auto assert_connection = [&](const PersistedTunnel &backend) {
+        const auto &connection = backend.connection;
+        assert(connection.modules.size() == 1);
+        assert(connection.activeModulesIds == std::vector<std::string>{"vpn"});
+        const auto &credentials = *std::get<TaggedModuleOpenVpn>(connection.modules.front()).value.credentials;
+        assert(credentials.otpMethod.value == OpenVpnCredentialsOTPMethod::none);
+        assert(!credentials.otp && credentials.password == "base-password");
+    };
+    {
+        auto strategy = std::make_unique<PersistedTunnel>(installed);
+        auto *backend = strategy.get();
+        Tests::ObservableFixture session(std::make_unique<FileProfileRepository>(saved),
+            [](const auto &, const auto &, const auto &) { return Example(); },
+            std::make_unique<Partout::Tunnel>(std::move(strategy)));
+        Wait(session);
+        session.tunnel.Connect(session.profile_manager.Find(original.id));
+        Wait(session);
+        assert(!session.tunnel.Snapshot().errors.failure);
+        assert_connection(*backend);
+        assert_persisted();
+        session.tunnel.Disconnect(original.id);
+        Wait(session);
+        assert_persisted();
+    }
+    // OS-driven restoration reads the installed file without another app Save.
+    PersistedTunnel restored(installed);
+    restored.Connect(original.id);
+    assert_connection(restored);
+    assert_persisted();
+}
+
 int main() {
     Passepartout::Tests::MainThreadQueue main_thread;
 #ifdef _MSC_VER
@@ -922,6 +1005,7 @@ int main() {
         ("passepartout-test-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     std::filesystem::create_directories(root);
     try {
+        CheckSuppressionPersistence(root);
         TestTypedErrors(root);
         TestProfileEvents(root);
         TestRemovalTargets(root);

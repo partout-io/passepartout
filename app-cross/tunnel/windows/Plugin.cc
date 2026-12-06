@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "PackageConstants.h"
+#include "../UnimplementedFeatures.h"
 #include "TunnelDefaults.h"
 #include "AppPreferences.h"
 #include <partout/Json.h>
@@ -175,7 +176,12 @@ struct ChannelSession {
     std::unique_ptr<Partout::VpnChannelRuntime> runtime;
 
     explicit ChannelSession(winrt::Windows::Networking::Vpn::VpnChannel const &value) : channel(value) {
-        const auto profile = ReadProfile(channel);
+        const auto profile = Passepartout::Profiles::WithoutUnimplementedFeatures(
+            Partout::Models::TaggedProfile::FromJson(Partout::Json::Parse(ReadProfile(channel))),
+            [&](const auto &type) {
+                Log(winrt::to_hstring("Ignoring unimplemented feature: " + type), channel);
+            }
+        ).ToJson().Encode();
         const auto values = winrt::Windows::Storage::ApplicationData::Current().LocalSettings().Values();
         // Before the first app preference write, use the tunnel's default behavior.
         Passepartout::Models::AppPreferences preferences{};

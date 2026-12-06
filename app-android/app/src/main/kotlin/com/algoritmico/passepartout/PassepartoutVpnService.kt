@@ -17,6 +17,7 @@ import com.algoritmico.passepartout.context.appConstants
 import com.algoritmico.passepartout.context.defaultAndroidConstants
 import com.algoritmico.passepartout.context.logPreamble
 import com.algoritmico.passepartout.vpn.VpnServiceNotificationController
+import com.algoritmico.passepartout.vpn.TunnelProfileWrapper
 import com.algoritmico.passepartout.vpn.VpnServiceStore
 import io.partout.PartoutVpnServiceRuntime
 import io.partout.vpn.VpnPolicy
@@ -53,7 +54,7 @@ class PassepartoutVpnService: VpnService() {
             logTag = logTag,
             jniLogTag = jniLogTag,
             service = this,
-            wrapper = androidConstants.newWrapper(),
+            wrapper = TunnelProfileWrapper(androidConstants.newWrapper(), logTag),
             engine = engine
         )
     }

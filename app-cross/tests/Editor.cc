@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "MainThreadQueue.h"
+#include "../tunnel/UnimplementedFeatures.h"
+#include <partout/extensions/ProfileExtensions.h>
 #include "business/strategy/FileProfileRepository.h"
 #include "business/strategy/FakeTunnelStrategy.h"
 #include "observables/ProfileEditor.h"
@@ -104,12 +106,23 @@ int main() {
     auto &otp_module = std::get<Partout::Models::TaggedModuleOpenVpn>(otp_profile.modules.front()).value;
     otp_module.credentials->otpMethod.value = Partout::Models::OpenVpnCredentialsOTPMethod::append;
     auto otp_login = Profiles::InteractiveLoginFor(otp_profile);
-    assert(otp_login && otp_login->needs_otp && !otp_login->CanSubmit());
+    assert(otp_login && !otp_login->needs_otp && otp_login->CanSubmit());
     assert(otp_login->credentials.password.empty());
     assert(otp_login->credentials.username == "before");
-    otp_login->credentials.password = "123456";
+    otp_login->credentials.password = "entered-password";
     assert(otp_login->CanSubmit());
     assert(otp_module.credentials->password == "old-secret");
+    const auto connection = Partout::Profile::PrepareInteractive(
+        Profiles::WithoutUnimplementedFeatures(otp_profile, [](const auto &) {}),
+        [&](bool needs_otp) {
+            assert(!needs_otp);
+            return otp_login->credentials;
+        }
+    );
+    assert(std::get<Partout::Models::TaggedModuleOpenVpn>(connection.modules.front()).value.credentials->password == "entered-password");
+    assert(otp_login->original == otp_profile);
+    assert(otp_module.credentials->otpMethod.value == Partout::Models::OpenVpnCredentialsOTPMethod::append);
+    assert(otp_module.credentials->otp == "preserved-otp");
     otp_module.requiresInteractiveCredentials = false;
     assert(!Profiles::InteractiveLoginFor(otp_profile));
     ProfileEditor editor(original);

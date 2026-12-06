@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "ProfileModuleList.h"
+#include "../../../tunnel/UnimplementedFeatures.h"
 #include "../extensions/Models+UI.h"
 #include "../../strings/Strings.h"
 #include "../theme/Theme.h"
@@ -42,7 +43,8 @@ ProfileModuleList::ProfileModuleList(wxWindow *parent, const ProfileEditor &edit
     const auto draft = editor.Snapshot().draft;
     for (std::size_t index = 0; index < draft.modules.size(); ++index) {
         const auto &module = draft.modules[index];
-        if (std::holds_alternative<Partout::Models::TaggedModuleCustom>(module)) continue;
+        if (std::holds_alternative<Partout::Models::TaggedModuleCustom>(module) ||
+            Profiles::IsUnimplementedModule(module)) continue;
         const bool enabled = std::visit([&](const auto &tagged) {
             if constexpr (std::is_same_v<std::decay_t<decltype(tagged)>, Partout::Models::TaggedModuleCustom>) {
                 return false;
