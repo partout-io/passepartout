@@ -72,12 +72,13 @@ public final class VersionChecker {
         } catch {
             pspLog(.app, .error, "Unable to check version: \(error)")
         }
+        let latestRelease = latestRelease
+        didChange.send(.new(.init(release: latestRelease)))
         guard let latestRelease else {
             pspLog(.app, .debug, "Version: current is latest version")
             return
         }
         pspLog(.app, .info, "Version: new version available at \(latestRelease.url)")
-        didChange.send(.new(.init(release: latestRelease)))
     }
 
     public func fetchChangelog(of build: String) async throws -> [ABI.ChangelogEntry] {

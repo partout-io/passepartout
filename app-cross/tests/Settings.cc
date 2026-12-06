@@ -384,9 +384,9 @@ int main() {
         version.Check(100000);
         assert(version_events.size() == 1);
         const auto &release_event = std::get<Models::VersionEventNew>(version_events.back());
-        assert(release_event.release.version.major == 1 && release_event.release.version.minor == 2 &&
-            release_event.release.version.patch == 3);
-        assert(release_event.release.url == "https://example.invalid/windows");
+        assert(release_event.release->version.major == 1 && release_event.release->version.minor == 2 &&
+            release_event.release->version.patch == 3);
+        assert(release_event.release->url == "https://example.invalid/windows");
         assert(stored == "1.2.3.4" && version.Snapshot().latest == stored);
         version.Check(101000);
         assert(releases->requests == 1);

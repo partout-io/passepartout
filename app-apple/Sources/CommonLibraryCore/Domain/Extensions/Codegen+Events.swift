@@ -99,11 +99,11 @@ extension ABI.ProfileEvent {
 
 extension ABI.VersionEvent {
     public struct New: ABI.EventProtocol {
-        public let release: ABI.VersionRelease
+        public let release: ABI.VersionRelease?
         public func encode(to encoder: Encoder) throws {
             var container = encoder.singleValueContainer()
             try container.encode(OpenAPIVersionEventNew(
-                release: release.toProto
+                release: release?.toProto
             ))
         }
     }

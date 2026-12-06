@@ -71,10 +71,11 @@ void VersionChecker::PublishRelease() {
     if (!state.latest) return;
     const auto version = Parse(*state.latest);
     Models::VersionEventNew event;
-    event.release.version.major = static_cast<std::int32_t>((*version)[0]);
-    event.release.version.minor = static_cast<std::int32_t>((*version)[1]);
-    event.release.version.patch = static_cast<std::int32_t>((*version)[2]);
-    event.release.url = state.download_url;
+    event.release.emplace();
+    event.release->version.major = static_cast<std::int32_t>((*version)[0]);
+    event.release->version.minor = static_cast<std::int32_t>((*version)[1]);
+    event.release->version.patch = static_cast<std::int32_t>((*version)[2]);
+    event.release->url = state.download_url;
     events.Emit(event);
 }
 

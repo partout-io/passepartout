@@ -1002,7 +1002,6 @@ components:
           type: string
       required:
       - type
-      - release
     VersionRelease:
       type: object
       additionalProperties: false

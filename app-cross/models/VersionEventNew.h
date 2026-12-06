@@ -21,6 +21,7 @@
 #include <partout/models/Helpers.h>
 #include "VersionRelease.h"
 #include <string>
+#include <optional>
 
 namespace Passepartout::Models
 {
@@ -28,7 +29,7 @@ namespace Passepartout::Models
 struct  VersionEventNew
 {
 
-    Passepartout::Models::VersionRelease release;
+    std::optional<Passepartout::Models::VersionRelease> release;
     std::string type = "VersionEventNew";
 
     bool operator==(const VersionEventNew& other) const;

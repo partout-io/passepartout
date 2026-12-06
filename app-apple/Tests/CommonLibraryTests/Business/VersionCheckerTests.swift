@@ -86,8 +86,34 @@ struct VersionCheckerTests {
         let event = try await receivedEvent
         switch event {
         case .new(let payload):
-            #expect(payload.release.version == ABI.SemanticVersion("4.10.20"))
-            #expect(payload.release.url == downloadURL)
+            #expect(payload.release?.version == ABI.SemanticVersion("4.10.20"))
+            #expect(payload.release?.url == downloadURL)
+        }
+    }
+
+    @Test
+    func clearsPreviouslyPublishedUpdate() async throws {
+        let strategy = MockStrategy()
+        let sut = VersionChecker(
+            preferences: AppPreferencesStore(),
+            strategy: strategy,
+            currentVersion: "1.2.3",
+            downloadURL: downloadURL
+        )
+        let first = sut.didChange.subscribe()
+        await sut.checkLatestRelease()
+        if case .new(let payload) = try await firstEvent(in: first) {
+            #expect(payload.release != nil)
+        }
+
+        for version in ["1.2.3", "1.0.0"] {
+            strategy.version = version
+            let next = sut.didChange.subscribe()
+            await sut.checkLatestRelease()
+            if case .new(let payload) = try await firstEvent(in: next) {
+                #expect(payload.release == nil)
+            }
+            #expect(sut.latestRelease == nil)
         }
     }
 
@@ -111,12 +137,13 @@ struct VersionCheckerTests {
 private final class MockStrategy: VersionCheckerStrategy, @unchecked Sendable {
     // Only allow once
     var didHitRateLimit = false
+    var version = "4.10.20"
 
     func latestVersion(since: Date) async throws -> ABI.SemanticVersion {
         if since > .distantPast {
             didHitRateLimit = true
         }
-        return ABI.SemanticVersion("4.10.20")!
+        return ABI.SemanticVersion(version)!
     }
 
     func fetchChangelog(of build: String) async throws -> [ABI.ChangelogEntry] {

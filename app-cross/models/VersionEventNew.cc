@@ -60,8 +60,8 @@ void to_json(nlohmann::json& j, const VersionEventNew& o)
 {
     if (o.type != "VersionEventNew") throw std::invalid_argument("Invalid constant field type in VersionEventNew");
     j = nlohmann::json::object();
-
-        j["release"] = o.release;
+    if (o.release.has_value())
+        j["release"] = o.release.value();
 
         j["type"] = o.type;
 
@@ -72,8 +72,12 @@ void from_json(const nlohmann::json& j, VersionEventNew& o)
     if (!j.is_object()) throw std::invalid_argument("Expected VersionEventNew object");
     if (j.at("type") != "VersionEventNew") throw std::invalid_argument("Invalid constant field type in VersionEventNew");
     VersionEventNew parsed{};
-    Partout::Models::ReadJsonValue(j.at("release"), parsed.release);
 
+    if (j.find("release") != j.end() && !j.at("release").is_null()) {
+        Passepartout::Models::VersionRelease temporary_release;
+        Partout::Models::ReadJsonValue(j.at("release"), temporary_release);
+        parsed.release = std::move(temporary_release);
+    }
     Partout::Models::ReadJsonValue(j.at("type"), parsed.type);
 
     o = std::move(parsed);
