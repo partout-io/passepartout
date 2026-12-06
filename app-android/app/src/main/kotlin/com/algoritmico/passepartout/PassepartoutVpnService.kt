@@ -7,7 +7,6 @@ package com.algoritmico.passepartout
 import android.content.Intent
 import android.net.VpnService
 import android.os.IBinder
-import com.algoritmico.passepartout.business.extensions.withoutUnimplementedFeatures
 import com.algoritmico.passepartout.business.extensions.JSON
 import com.algoritmico.passepartout.business.extensions.daemonFeatureFlags
 import com.algoritmico.passepartout.business.extensions.enabledFlags
@@ -18,6 +17,7 @@ import com.algoritmico.passepartout.context.appConstants
 import com.algoritmico.passepartout.context.defaultAndroidConstants
 import com.algoritmico.passepartout.context.logPreamble
 import com.algoritmico.passepartout.vpn.VpnServiceNotificationController
+import com.algoritmico.passepartout.vpn.TunnelProfileWrapper
 import com.algoritmico.passepartout.vpn.VpnServiceStore
 import io.partout.PartoutVpnServiceRuntime
 import io.partout.vpn.VpnPolicy
@@ -54,7 +54,7 @@ class PassepartoutVpnService: VpnService() {
             logTag = logTag,
             jniLogTag = jniLogTag,
             service = this,
-            wrapper = androidConstants.newWrapper(),
+            wrapper = TunnelProfileWrapper(androidConstants.newWrapper(), logTag),
             engine = engine
         )
     }
@@ -121,10 +121,9 @@ class PassepartoutVpnService: VpnService() {
 
         override suspend fun readLastProfile(): String {
             return runCatchingNonFatal {
-                val profile = JSON.decode<TaggedProfile>(store.readLastProfile())
-                JSON.encode(profile.withoutUnimplementedFeatures {
-                    AppLog.w(logTag, "Ignoring unimplemented feature: $it")
-                })
+                store.readLastProfile().also {
+                    JSON.decode<TaggedProfile>(it)
+                }
             }.onFailure {
                 notifications.restorationFailed()
             }.getOrThrow()
@@ -174,22 +173,7 @@ class PassepartoutVpnService: VpnService() {
             runtime.onRevoke()
             return START_NOT_STICKY
         }
-        val connectionIntent = intent?.let { Intent(it) }
-        val profileJSON = connectionIntent?.getStringExtra(PartoutVpnServiceRuntime.EXTRA_PROFILE_JSON)
-        if (!profileJSON.isNullOrBlank()) {
-            val allowedJSON = runCatchingNonFatal {
-                val profile = JSON.decode<TaggedProfile>(profileJSON)
-                JSON.encode(profile.withoutUnimplementedFeatures {
-                    AppLog.w(logTag, "Ignoring unimplemented feature: $it")
-                })
-            }.getOrElse {
-                AppLog.e(logTag, "Unable to prepare VPN profile", it)
-                stopSelf(startId)
-                return START_NOT_STICKY
-            }
-            connectionIntent.putExtra(PartoutVpnServiceRuntime.EXTRA_PROFILE_JSON, allowedJSON)
-        }
-        return runtime.onStartCommand(connectionIntent, flags, startId)
+        return runtime.onStartCommand(intent, flags, startId)
     }
 
     override fun onDestroy() {

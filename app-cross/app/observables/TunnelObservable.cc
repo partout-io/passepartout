@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "TunnelObservable.h"
-#include "../../tunnel/UnimplementedFeatures.h"
 #include "../context/AppLog.h"
 #include <algorithm>
 
@@ -107,10 +106,8 @@ std::optional<InteractiveLogin> TunnelObservable::Connect(
         if (login) return login;
     }
     Post([this, profile = std::move(profile), credentials = std::move(credentials)] {
-        const auto allowed = Profiles::WithoutUnimplementedFeatures(profile, [](const auto &type) {
-            AppLog::Write(AppLog::Level::info, AppLog::Category::tunnel, "Ignoring unimplemented feature: " + type);
-        });
-        tunnel_->Connect(allowed, credentials);
+        // Preserve the installed profile; the VPN plugin suppresses unimplemented features.
+        tunnel_->Connect(profile, credentials);
     });
     return {};
 }
