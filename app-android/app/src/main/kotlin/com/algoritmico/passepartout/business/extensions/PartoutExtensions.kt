@@ -67,6 +67,7 @@ fun TaggedProfile.withoutUnimplementedFeatures(onDenied: (String) -> Unit): Tagg
     denied.forEach { onDenied(it.moduleType.toString()) }
     val allowedModules = allowed.map { module ->
         val credentials = (module as? TaggedModuleOpenVPN)?.value?.credentials
+        // FIXME: ###, Restore OTP later
         if (credentials != null && credentials.otpMethod != OpenVPNCredentialsOTPMethod.none) {
             onDenied("OpenVPN OTP")
             module.copy(value = module.value.copy(credentials = credentials.copy(
