@@ -105,7 +105,7 @@ fun AppConfiguration.newVersionChecker(
             }
         ),
         currentVersion = bundle.versionNumber,
-        // FIXME: ### Replace androidPlayDownloadURL in constants.json with the production Google Play URL.
+        // FIXME: ###, Replace androidPlayDownloadURL in constants.json with the production Google Play URL.
         downloadURL = constants.websites.androidPlayDownloadURL,
         eventConstants = eventConstants
     )

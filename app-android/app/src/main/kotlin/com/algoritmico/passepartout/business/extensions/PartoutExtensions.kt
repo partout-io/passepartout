@@ -62,7 +62,7 @@ val TaggedModule.isUnimplemented: Boolean
     }
 
 fun TaggedProfile.withoutUnimplementedFeatures(onDenied: (String) -> Unit): TaggedProfile {
-    // FIXME: ###, Support unimplemented features later
+    // FIXME: ###, Restore unimplemented modules later
     val (denied, allowed) = modules.partition { it.isUnimplemented }
     denied.forEach { onDenied(it.moduleType.toString()) }
     val allowedModules = allowed.map { module ->
