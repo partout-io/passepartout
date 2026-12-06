@@ -70,7 +70,7 @@ AppContext::AppContext(
                     return Constants::ChangelogURL(github, build);
                 }
             ),
-            // FIXME: ### Set a platform download URL when available to enable update checks.
+            // FIXME: ### Set a platform download URL when available to show the Update button.
             std::string(),
             static_cast<std::int64_t>(constants.url.versionRateLimit),
             preferences.Snapshot().lastCheckedVersionTimestamp,

@@ -407,16 +407,25 @@ int main() {
         version.Check(400000);
         assert(version.Snapshot().latest == "2.0.0" && version_events.size() == 2);
 
-        {
+        for (const std::string destination : {"", "http://example.invalid/download", "https://example.invalid/download"}) {
             auto strategy = std::make_unique<FakeVersion>();
             auto *remote = strategy.get();
             auto checker = std::make_unique<VersionChecker>(
-                "1.0.0", std::move(strategy), "https://example.invalid/download", 0,
+                "1.0.0", std::move(strategy), destination, 0,
                 std::nullopt, std::nullopt, [](auto, auto) {}
             );
             auto *manager = checker.get();
             VersionObservable observable(std::move(checker));
+            assert(observable.Snapshot().available);
+            std::optional<Models::VersionRelease> published;
+            const auto subscription = manager->events.Subscribe([&](const Models::Event &event) {
+                published = std::get<Models::VersionEventNew>(event).release;
+            });
             manager->Check(100000);
+            assert(remote->requests == 1);
+            assert(published && published->url == destination);
+            assert(observable.Snapshot().release.download_url == destination);
+            manager->events.Unsubscribe(subscription);
             assert(observable.Snapshot().release.latest == "1.2.3.4");
             const auto check = [&] {
                 observable.Check();
@@ -451,7 +460,7 @@ int main() {
             VersionObservable changelog(std::make_unique<VersionChecker>("1.0.0.7", std::move(changelog_strategy),
                 "", 60, std::nullopt, std::nullopt, [](auto, auto) {})
             );
-            assert(!changelog.Snapshot().available);
+            assert(changelog.Snapshot().available);
             const auto wait_changelog = [&] {
                 const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
                 while (changelog.Snapshot().changelog.loading && std::chrono::steady_clock::now() < deadline) {

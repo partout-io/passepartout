@@ -76,7 +76,7 @@ SettingsCoordinator::SettingsCoordinator(wxWindow *parent, AppContext &context)
 void SettingsCoordinator::UpdateVersion() {
     const auto version = context_.version.Snapshot();
     wxString title;
-    if (version.release.latest) {
+    if (version.release.latest && !version.release.download_url.empty()) {
         title = Localized(StringKey::ViewsSettingsLinksUpdate);
         title.Replace("%@", wxString::FromUTF8(*version.release.latest));
     }
@@ -85,7 +85,10 @@ void SettingsCoordinator::UpdateVersion() {
 
 void SettingsCoordinator::SelectSection(SettingsSection section) {
     if (section == SettingsSection::Update) {
-        OpenURL(this, context_.version.Snapshot().release.download_url);
+        const auto release = context_.version.Snapshot().release;
+        if (release.latest && !release.download_url.empty()) {
+            OpenURL(this, release.download_url);
+        }
         return;
     }
     if (section == section_ && pages_->GetPageCount() != 0) return;

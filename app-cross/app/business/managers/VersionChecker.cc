@@ -33,7 +33,7 @@ VersionChecker::VersionChecker(std::string current, std::unique_ptr<VersionCheck
       rate_limit_seconds_(rate_limit_seconds), last_checked_(last_checked), cached_(std::move(cached)), save_(std::move(save)) {}
 
 bool VersionChecker::Available() const {
-    return strategy_ && destination_.compare(0, 8, "https://") == 0;
+    return strategy_ != nullptr;
 }
 
 VersionChecker::State VersionChecker::Snapshot() const {
