@@ -24,7 +24,7 @@ public:
 #else
         const bool can_override = false;
 #endif
-        Section(Localized(can_override ? StringKey::GlobalNounsAdvanced : StringKey::GlobalActionsAllow));
+        Section(can_override ? wxString() : Localized(StringKey::GlobalActionsAllow));
         for (const auto flag : PreferencesView::AdvancedFlags()) {
             const auto title = wxString::FromUTF8(flag.ToString());
             if (can_override) {
