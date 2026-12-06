@@ -219,6 +219,30 @@ int main() {
         assert(store->Fetch().lastCheckedVersionTimestamp == 1334);
         assert(!backend->value.dnsFallsBack);
         assert(backend->value.lastCheckedVersion == "2.0.0");
+        {
+            using Preference = UserPreferencesObservable::ConfigFlagPreference;
+            Models::ConfigFlag flag;
+            flag.value = Models::ConfigFlag::appNotWorking;
+            preferences.SetConfigFlagPreference(flag, Preference::Enable);
+            preferences.SetConfigFlagPreference(flag, Preference::Enable);
+            assert(backend->value.experimental.enabledConfigFlags == std::vector<Models::ConfigFlag>{flag});
+            preferences.SetConfigFlagAllowed(flag, false);
+            assert(backend->value.experimental.ignoredConfigFlags == std::vector<Models::ConfigFlag>{flag});
+            assert(backend->value.experimental.enabledConfigFlags.size() == 1);
+            preferences.SetConfigFlagAllowed(flag, true);
+            assert(backend->value.experimental.ignoredConfigFlags.empty());
+            preferences.SetConfigFlagPreference(flag, Preference::Disable);
+            assert(backend->value.experimental.enabledConfigFlags.empty());
+            assert(backend->value.experimental.ignoredConfigFlags.size() == 1);
+            backend->fails = true;
+            Fails([&] { preferences.SetConfigFlagPreference(flag, Preference::Remote); });
+            assert(preferences.Snapshot().experimental.ignoredConfigFlags.size() == 1);
+            backend->fails = false;
+            preferences.SetConfigFlagPreference(flag, Preference::Remote);
+            assert(backend->value.experimental.ignoredConfigFlags.empty());
+            assert(backend->value.experimental.enabledConfigFlags.empty());
+            assert(backend->value.lastCheckedVersion == "2.0.0" && !backend->value.dnsFallsBack);
+        }
         permitted = false;
         Fails([&] { preferences.SetLogsPrivateData(true); });
         assert(!preferences.Snapshot().logsPrivateData);
@@ -374,6 +398,24 @@ int main() {
         github.Cancel();
         assert(release_remote->canceled);
 
+        for (const auto &response : {"invalid JSON", "[]", "{}", R"({"name":null})", R"({"name":12})"}) {
+            auto client = std::make_unique<FakeHttp>();
+            auto *remote = client.get();
+            remote->response = response;
+            std::optional<std::string> saved = "9.0.0";
+            VersionChecker checker("1.0.0", std::make_unique<GitHubReleaseStrategy>(
+                std::move(client), "https://example.invalid/release", [](const auto &) { return ""; }
+            ), "", 60, {}, saved, [&](auto, auto value) { saved = value; });
+            remote->fails = true;
+            Fails([&] { checker.Check(100000); });
+            assert(saved && checker.Snapshot().latest);
+            remote->fails = false;
+            Fails([&] { checker.Check(100000); });
+            assert(!saved && !checker.Snapshot().latest);
+            checker.Check(100001);
+            assert(remote->requests == 2);
+        }
+
         auto strategy = std::make_unique<FakeVersion>();
         auto *releases = strategy.get();
         std::optional<std::string> stored;
@@ -384,9 +426,9 @@ int main() {
         version.Check(100000);
         assert(version_events.size() == 1);
         const auto &release_event = std::get<Models::VersionEventNew>(version_events.back());
-        assert(release_event.release.version.major == 1 && release_event.release.version.minor == 2 &&
-            release_event.release.version.patch == 3);
-        assert(release_event.release.url == "https://example.invalid/windows");
+        assert(release_event.release->version.major == 1 && release_event.release->version.minor == 2 &&
+            release_event.release->version.patch == 3);
+        assert(release_event.release->url == "https://example.invalid/windows");
         assert(stored == "1.2.3.4" && version.Snapshot().latest == stored);
         version.Check(101000);
         assert(releases->requests == 1);
@@ -407,19 +449,30 @@ int main() {
         version.Check(400000);
         assert(version.Snapshot().latest == "2.0.0" && version_events.size() == 2);
 
-        {
+        for (const std::string destination : {"", "http://example.invalid/download", "https://example.invalid/download"}) {
             auto strategy = std::make_unique<FakeVersion>();
             auto *remote = strategy.get();
             auto checker = std::make_unique<VersionChecker>(
-                "1.0.0", std::move(strategy), "https://example.invalid/download", 0,
+                "1.0.0", std::move(strategy), destination, 0,
                 std::nullopt, std::nullopt, [](auto, auto) {}
             );
             auto *manager = checker.get();
             VersionObservable observable(std::move(checker));
+            assert(observable.Snapshot().available);
+            std::optional<Models::VersionRelease> published;
+            const auto subscription = manager->events.Subscribe([&](const Models::Event &event) {
+                published = std::get<Models::VersionEventNew>(event).release;
+            });
             manager->Check(100000);
+            assert(remote->requests == 1);
+            assert(published && published->url == destination);
+            assert(observable.Snapshot().release.download_url == destination);
+            manager->events.Unsubscribe(subscription);
             assert(observable.Snapshot().release.latest == "1.2.3.4");
             const auto check = [&] {
+                const auto previous = observable.Snapshot().release.latest;
                 observable.Check();
+                assert(observable.Snapshot().release.latest == previous);
                 const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
                 while (observable.Snapshot().checking && std::chrono::steady_clock::now() < deadline) {
                     Passepartout::Tests::MainThreadQueue::Drain();
@@ -434,9 +487,15 @@ int main() {
             assert(check().release.latest == "2.0.0");
             remote->fails = true;
             const auto failed = check();
-            assert(failed.failure && !failed.release.latest);
+            assert(failed.failure && failed.release.latest == "2.0.0");
+            assert(failed.release.download_url == destination);
             remote->fails = false;
             assert(check().release.latest == "2.0.0");
+            remote->value = "not-a-release";
+            const auto malformed = check();
+            assert(malformed.failure && !malformed.release.latest);
+            remote->value = "3.0.0";
+            assert(check().release.latest == "3.0.0");
         }
 
         {
@@ -451,7 +510,7 @@ int main() {
             VersionObservable changelog(std::make_unique<VersionChecker>("1.0.0.7", std::move(changelog_strategy),
                 "", 60, std::nullopt, std::nullopt, [](auto, auto) {})
             );
-            assert(!changelog.Snapshot().available);
+            assert(changelog.Snapshot().available);
             const auto wait_changelog = [&] {
                 const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
                 while (changelog.Snapshot().changelog.loading && std::chrono::steady_clock::now() < deadline) {

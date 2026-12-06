@@ -14,13 +14,16 @@ GitHubReleaseStrategy::GitHubReleaseStrategy(std::unique_ptr<HttpClient> client,
     : client_(std::move(client)), release_url_(std::move(release_url)), changelog_url_(std::move(changelog_url)) {}
 
 std::string GitHubReleaseStrategy::LatestVersion() {
-    const auto release = Partout::Json::Parse(client_->Get(release_url_));
-    if (!release.IsObject()) throw std::runtime_error("Invalid release response.");
-    const auto name = release.Find("name");
-    if (!name || !name->IsString()) throw std::runtime_error("Invalid release response.");
-    // Apple and Android use the release name, not tag_name. VersionChecker
-    // validates and compares the version before exposing an update.
-    return name->Get<std::string>();
+    const auto data = client_->Get(release_url_);
+    try {
+        const auto release = Partout::Json::Parse(data);
+        if (!release.IsObject()) throw InvalidReleaseResponse();
+        const auto name = release.Find("name");
+        if (!name || !name->IsString()) throw InvalidReleaseResponse();
+        return name->Get<std::string>();
+    } catch (const Partout::Json::Error &) {
+        throw InvalidReleaseResponse();
+    }
 }
 
 std::vector<Models::ChangelogEntry> GitHubReleaseStrategy::FetchChangelog(const std::string &build) {

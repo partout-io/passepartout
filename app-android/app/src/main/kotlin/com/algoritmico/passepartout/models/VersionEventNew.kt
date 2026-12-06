@@ -41,7 +41,7 @@ import kotlinx.serialization.Contextual
 data class VersionEventNew (
 
     @SerialName(value = "release")
-    val release: VersionRelease
+    val release: VersionRelease? = null
 
 ) : Event() {
 

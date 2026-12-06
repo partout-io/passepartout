@@ -12,6 +12,7 @@ import com.algoritmico.passepartout.business.managers.VersionCheckerStrategy
 import com.algoritmico.passepartout.models.ChangelogEntry
 import com.algoritmico.passepartout.models.SemanticVersion
 import kotlinx.serialization.SerialName
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
 
 class GitHubReleaseStrategy(
@@ -30,7 +31,11 @@ class GitHubReleaseStrategy(
             }
         }
         val data = fetcher(releaseURL)
-        val json = JSON.decode<VersionJSON>(data.decodeToString())
+        val json = try {
+            JSON.decode<VersionJSON>(data.decodeToString())
+        } catch (error: SerializationException) {
+            throw VersionCheckerException.UnexpectedResponse
+        }
         val newVersion = json.name
         val semanticVersion = newVersion.toSemanticVersionOrNull()
         if (semanticVersion == null) {

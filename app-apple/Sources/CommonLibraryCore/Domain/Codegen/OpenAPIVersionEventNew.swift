@@ -13,9 +13,9 @@ public struct OpenAPIVersionEventNew: Sendable, Codable, Hashable {
         case versionEventNew = "VersionEventNew"
     }
     public let type: OpenAPIType = .versionEventNew
-    public var release: OpenAPIVersionRelease
+    public var release: OpenAPIVersionRelease?
 
-    public init(release: OpenAPIVersionRelease) {
+    public init(release: OpenAPIVersionRelease? = nil) {
         self.release = release
     }
 
@@ -29,7 +29,7 @@ public struct OpenAPIVersionEventNew: Sendable, Codable, Hashable {
     public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(type, forKey: .type)
-        try container.encode(release, forKey: .release)
+        try container.encodeIfPresent(release, forKey: .release)
     }
 }
 

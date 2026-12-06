@@ -33,7 +33,7 @@ VersionChecker::VersionChecker(std::string current, std::unique_ptr<VersionCheck
       rate_limit_seconds_(rate_limit_seconds), last_checked_(last_checked), cached_(std::move(cached)), save_(std::move(save)) {}
 
 bool VersionChecker::Available() const {
-    return strategy_ && destination_.compare(0, 8, "https://") == 0;
+    return strategy_ != nullptr;
 }
 
 VersionChecker::State VersionChecker::Snapshot() const {
@@ -56,7 +56,15 @@ void VersionChecker::Check(std::int64_t now) {
     }
     // Network failures leave the last successful result intact. Malformed
     // releases clear it, so a stale release is never offered as a fresh result.
-    const auto latest = strategy_->LatestVersion();
+    std::string latest;
+    try {
+        latest = strategy_->LatestVersion();
+    } catch (const InvalidReleaseResponse &) {
+        save_(now, std::nullopt);
+        last_checked_ = now;
+        cached_.reset();
+        throw;
+    }
     const auto parsed = Parse(latest);
     const std::optional<std::string> value = parsed ? std::optional(latest) : std::nullopt;
     save_(now, value);
@@ -71,10 +79,11 @@ void VersionChecker::PublishRelease() {
     if (!state.latest) return;
     const auto version = Parse(*state.latest);
     Models::VersionEventNew event;
-    event.release.version.major = static_cast<std::int32_t>((*version)[0]);
-    event.release.version.minor = static_cast<std::int32_t>((*version)[1]);
-    event.release.version.patch = static_cast<std::int32_t>((*version)[2]);
-    event.release.url = state.download_url;
+    event.release.emplace();
+    event.release->version.major = static_cast<std::int32_t>((*version)[0]);
+    event.release->version.minor = static_cast<std::int32_t>((*version)[1]);
+    event.release->version.patch = static_cast<std::int32_t>((*version)[2]);
+    event.release->url = state.download_url;
     events.Emit(event);
 }
 

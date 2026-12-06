@@ -5,9 +5,99 @@
 #include "PreferencesView.h"
 #include "../extensions/Models+UI.h"
 #include "../platform/Presentation.h"
+#include <algorithm>
 
 namespace Passepartout {
-PreferencesView::PreferencesView(wxWindow *parent, UserPreferencesObservable &preferences) : ThemeDetailView(parent, Presentation::Plain), preferences_(preferences), observer_([this] { UpdateContent(); }) {
+namespace {
+using Preference = UserPreferencesObservable::ConfigFlagPreference;
+
+bool Contains(const std::vector<Models::ConfigFlag> &flags, Models::ConfigFlag flag) {
+    return std::find(flags.begin(), flags.end(), flag) != flags.end();
+}
+
+class PreferencesAdvancedView final : public ThemeDetailView {
+public:
+    PreferencesAdvancedView(wxWindow *parent, UserPreferencesObservable &preferences, ConfigObservable &config)
+        : ThemeDetailView(parent), preferences_(preferences), config_(config), observer_([this] { UpdateContent(); }) {
+#ifndef NDEBUG
+        const bool can_override = true;
+#else
+        const bool can_override = false;
+#endif
+        Section(can_override ? wxString() : Localized(StringKey::GlobalActionsAllow));
+        for (const auto flag : PreferencesView::AdvancedFlags()) {
+            const auto title = wxString::FromUTF8(flag.ToString());
+            if (can_override) {
+                auto *picker = Picker(title, Status(flag), Choices(), Selection(flag));
+                picker->Bind(wxEVT_COMBOBOX, [this, flag, picker](wxCommandEvent &) {
+                    const auto selection = picker->GetSelection();
+                    if (selection == wxNOT_FOUND) return;
+                    Save([&] { preferences_.SetConfigFlagPreference(flag, static_cast<Preference>(selection)); });
+                });
+                pickers_.push_back({flag, picker});
+            } else {
+                auto *toggle = Toggle(title, Status(flag), false);
+                toggle->Bind(wxEVT_CHECKBOX, [this, flag, toggle](wxCommandEvent &) {
+                    Save([&] { preferences_.SetConfigFlagAllowed(flag, toggle->GetValue()); });
+                });
+                toggles_.push_back({flag, toggle});
+            }
+        }
+        Message(Localized(can_override ? StringKey::ViewsPreferencesAdvancedOverrideFooter : StringKey::ViewsPreferencesAdvancedRemoteFooter), TextStyle::Secondary);
+        observer_.Observe(preferences_.changes);
+        observer_.Observe(config_.changes);
+        UpdateContent();
+        Finish();
+    }
+private:
+    wxArrayString Choices() const {
+        return {Localized(StringKey::ViewsPreferencesAdvancedOverridePickerRemote),
+                Localized(StringKey::GlobalActionsEnable), Localized(StringKey::GlobalActionsDisable)};
+    }
+    int Selection(Models::ConfigFlag flag) const {
+        const auto preferences = preferences_.Snapshot().experimental;
+        if (Contains(preferences.ignoredConfigFlags, flag)) return 2;
+        return Contains(preferences.enabledConfigFlags, flag) ? 1 : 0;
+    }
+    wxString Status(Models::ConfigFlag flag) const {
+        return Localized(config_.Snapshot().flags.count(flag.value) ? StringKey::GlobalNounsEnabled : StringKey::GlobalNounsDisabled);
+    }
+    void Save(const std::function<void()> &edit) {
+        try { edit(); }
+        catch (...) {
+            UpdateContent();
+            PresentError(this, AppError::FromCurrentException());
+        }
+    }
+    void UpdateContent() {
+        const auto ignored = preferences_.Snapshot().experimental.ignoredConfigFlags;
+        for (const auto &[flag, toggle] : toggles_) {
+            toggle->SetValue(!Contains(ignored, flag));
+            SetToggleSupport(toggle, Status(flag));
+        }
+        for (const auto &[flag, picker] : pickers_) {
+            picker->SetSelection(Selection(flag));
+            SetPickerSupport(picker, Status(flag));
+        }
+        Layout();
+    }
+    UserPreferencesObservable &preferences_;
+    ConfigObservable &config_;
+    std::vector<std::pair<Models::ConfigFlag, wxCheckBox *>> toggles_;
+    std::vector<std::pair<Models::ConfigFlag, wxComboBox *>> pickers_;
+    StateObserver observer_;
+};
+}
+
+const std::vector<Models::ConfigFlag> &PreferencesView::AdvancedFlags() {
+    static const std::vector<Models::ConfigFlag> flags;
+    // static const std::vector<Models::ConfigFlag> flags{
+    //     {Models::ConfigFlag::appNotWorking}
+    // };
+    return flags;
+}
+
+PreferencesView::PreferencesView(wxWindow *parent, UserPreferencesObservable &preferences, ConfigObservable &config, SettingsPresentation present) : ThemeDetailView(parent, Presentation::Plain), preferences_(preferences), observer_([this] { UpdateContent(); }) {
     Section(Localized(StringKey::GlobalNounsGeneral));
     if (const auto error = preferences.LoadError()) Message(Errors::LocalizedMessage(*error));
     dns_ = Toggle(Localized(StringKey::ViewsPreferencesDnsFallsBack),
@@ -21,6 +111,13 @@ PreferencesView::PreferencesView(wxWindow *parent, UserPreferencesObservable &pr
             PresentError(this, AppError::FromCurrentException());
         }
     });
+    if (!AdvancedFlags().empty()) {
+        ContentLink(Localized(StringKey::GlobalNounsAdvanced), [present, &preferences, &config] {
+            present(Localized(StringKey::GlobalNounsAdvanced), [&](wxWindow *parent) {
+                return new PreferencesAdvancedView(parent, preferences, config);
+            });
+        });
+    }
     observer_.Observe(preferences_.changes);
     UpdateContent();
     Finish();

@@ -83,14 +83,14 @@ class VersionChecker(
             }.onFailure {
                 handleVersionCheckFailure(now, it)
             }.getOrElse {
-                latestRelease
+                if (it is VersionCheckerException.UnexpectedResponse) null else latestRelease
             }
             if (release == null) {
                 AppLog.d(logTag, "Version: current is latest version")
             } else {
                 AppLog.i(logTag, "Version: new version available at ${release.url}")
-                _events.emit(VersionEventNew(release = release))
             }
+            _events.emit(VersionEventNew(release = release))
         }.also {
             mutex.unlock()
         }.getOrThrow()

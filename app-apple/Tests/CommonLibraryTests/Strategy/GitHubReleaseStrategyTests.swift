@@ -7,6 +7,25 @@ import Testing
 
 @BusinessActor
 struct GitHubReleaseStrategyTests {
+    @Test(arguments: ["invalid JSON", "[]", "{}", #"{"name":null}"#, #"{"name":12}"#])
+    func malformedPayloadClearsCachedRelease(response: String) async throws {
+        var stored = ABI.AppPreferences.default()
+        stored.lastCheckedVersion = "9.0.0"
+        let preferences = AppPreferencesStore(stored)
+        let url = URL(string: "https://example.com/release")!
+        let strategy = GitHubReleaseStrategy(
+            releaseURL: url, changelogURL: { _ in url }, rateLimit: 0,
+            fetcher: { _, _ in Data(response.utf8) }
+        )
+        let checker = VersionChecker(preferences: preferences, strategy: strategy,
+                                     currentVersion: "1.0.0", downloadURL: url)
+        #expect(checker.latestRelease != nil)
+        await checker.checkLatestRelease()
+        #expect(checker.latestRelease == nil)
+        #expect(preferences[\.lastCheckedVersion] == nil)
+        #expect(preferences[\.lastCheckedVersionDate] != nil)
+    }
+
     @Test
     func usesCacheOnlyForReleaseAndParsesChangelog() async throws {
         let releaseURL = URL(string: "https://example.com/releases/latest")!

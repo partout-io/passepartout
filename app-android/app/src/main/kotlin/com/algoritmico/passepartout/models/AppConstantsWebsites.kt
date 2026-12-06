@@ -35,6 +35,7 @@ import kotlinx.serialization.Contextual
  * @param homeURL 
  * @param eulaURL 
  * @param appStoreDownloadURL 
+ * @param androidPlayDownloadURL Google Play download URL for Android.
  * @param macDownloadURL 
  * @param configTTL 
  * @param betaTTLFactor 
@@ -54,6 +55,10 @@ data class AppConstantsWebsites (
 
     @SerialName(value = "appStoreDownloadURL")
     val appStoreDownloadURL: kotlin.String,
+
+    /* Google Play download URL for Android. */
+    @SerialName(value = "androidPlayDownloadURL")
+    val androidPlayDownloadURL: kotlin.String,
 
     @SerialName(value = "macDownloadURL")
     val macDownloadURL: kotlin.String,

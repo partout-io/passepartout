@@ -211,6 +211,7 @@ private fun ConfigPreferencePickerRow(
 }
 
 internal val advancedFlags: List<ConfigFlag> = emptyList()
+// internal val advancedFlags: List<ConfigFlag> = listOf(ConfigFlag.appNotWorking)
 
 private enum class ConfigFlagPreference {
     Remote,
