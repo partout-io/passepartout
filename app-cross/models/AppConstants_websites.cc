@@ -48,7 +48,7 @@ bool AppConstants_websites::operator==(const AppConstants_websites& other) const
 {
     return
 
-    partoutURL == other.partoutURL && homeURL == other.homeURL && eulaURL == other.eulaURL && appStoreDownloadURL == other.appStoreDownloadURL && macDownloadURL == other.macDownloadURL && configTTL == other.configTTL && betaTTLFactor == other.betaTTLFactor;
+    partoutURL == other.partoutURL && homeURL == other.homeURL && eulaURL == other.eulaURL && appStoreDownloadURL == other.appStoreDownloadURL && androidPlayDownloadURL == other.androidPlayDownloadURL && macDownloadURL == other.macDownloadURL && configTTL == other.configTTL && betaTTLFactor == other.betaTTLFactor;
 }
 
 bool AppConstants_websites::operator!=(const AppConstants_websites& other) const
@@ -68,6 +68,8 @@ void to_json(nlohmann::json& j, const AppConstants_websites& o)
 
         j["appStoreDownloadURL"] = o.appStoreDownloadURL;
 
+        j["androidPlayDownloadURL"] = o.androidPlayDownloadURL;
+
         j["macDownloadURL"] = o.macDownloadURL;
 
         j["configTTL"] = o.configTTL;
@@ -86,6 +88,8 @@ void from_json(const nlohmann::json& j, AppConstants_websites& o)
     Partout::Models::ReadJsonValue(j.at("eulaURL"), parsed.eulaURL);
 
     Partout::Models::ReadJsonValue(j.at("appStoreDownloadURL"), parsed.appStoreDownloadURL);
+
+    Partout::Models::ReadJsonValue(j.at("androidPlayDownloadURL"), parsed.androidPlayDownloadURL);
 
     Partout::Models::ReadJsonValue(j.at("macDownloadURL"), parsed.macDownloadURL);
 

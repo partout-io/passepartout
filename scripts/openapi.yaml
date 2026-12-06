@@ -65,6 +65,10 @@ components:
             appStoreDownloadURL:
               type: string
               format: uri
+            androidPlayDownloadURL:
+              type: string
+              format: uri
+              description: Google Play download URL for Android.
             macDownloadURL:
               type: string
               format: uri
@@ -77,6 +81,7 @@ components:
           - homeURL
           - eulaURL
           - appStoreDownloadURL
+          - androidPlayDownloadURL
           - macDownloadURL
           - configTTL
           - betaTTLFactor

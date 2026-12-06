@@ -31,6 +31,7 @@ struct  AppConstants_websites
     std::string homeURL;
     std::string eulaURL;
     std::string appStoreDownloadURL;
+    std::string androidPlayDownloadURL;
     std::string macDownloadURL;
     double configTTL;
     double betaTTLFactor;

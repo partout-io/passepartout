@@ -11,6 +11,7 @@
         "homeURL": "https://partout.io/passepartout",
         "eulaURL": "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/",
         "appStoreDownloadURL": "https://apps.apple.com/us/app/passepartout-vpn-client/id1433648537?mt=8",
+        "androidPlayDownloadURL": "https://play.google.com/apps/internaltest/4701275901702724108",
         "macDownloadURL": "https://partout.io/passepartout/#app-mac",
         "configTTL": 3600.0,
         "betaTTLFactor": 0.1

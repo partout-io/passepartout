@@ -13,15 +13,18 @@ public struct OpenAPIAppConstantsWebsites: Sendable, Codable, Hashable {
     public var homeURL: URL
     public var eulaURL: URL
     public var appStoreDownloadURL: URL
+    /** Google Play download URL for Android. */
+    public var androidPlayDownloadURL: URL
     public var macDownloadURL: URL
     public var configTTL: Double
     public var betaTTLFactor: Double
 
-    public init(partoutURL: URL, homeURL: URL, eulaURL: URL, appStoreDownloadURL: URL, macDownloadURL: URL, configTTL: Double, betaTTLFactor: Double) {
+    public init(partoutURL: URL, homeURL: URL, eulaURL: URL, appStoreDownloadURL: URL, androidPlayDownloadURL: URL, macDownloadURL: URL, configTTL: Double, betaTTLFactor: Double) {
         self.partoutURL = partoutURL
         self.homeURL = homeURL
         self.eulaURL = eulaURL
         self.appStoreDownloadURL = appStoreDownloadURL
+        self.androidPlayDownloadURL = androidPlayDownloadURL
         self.macDownloadURL = macDownloadURL
         self.configTTL = configTTL
         self.betaTTLFactor = betaTTLFactor
@@ -32,6 +35,7 @@ public struct OpenAPIAppConstantsWebsites: Sendable, Codable, Hashable {
         case homeURL
         case eulaURL
         case appStoreDownloadURL
+        case androidPlayDownloadURL
         case macDownloadURL
         case configTTL
         case betaTTLFactor
@@ -45,6 +49,7 @@ public struct OpenAPIAppConstantsWebsites: Sendable, Codable, Hashable {
         try container.encode(homeURL, forKey: .homeURL)
         try container.encode(eulaURL, forKey: .eulaURL)
         try container.encode(appStoreDownloadURL, forKey: .appStoreDownloadURL)
+        try container.encode(androidPlayDownloadURL, forKey: .androidPlayDownloadURL)
         try container.encode(macDownloadURL, forKey: .macDownloadURL)
         try container.encode(configTTL, forKey: .configTTL)
         try container.encode(betaTTLFactor, forKey: .betaTTLFactor)
