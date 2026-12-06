@@ -4,6 +4,7 @@
 
 package com.algoritmico.passepartout
 
+import com.algoritmico.passepartout.business.extensions.withoutUnimplementedFeatures
 import com.algoritmico.passepartout.business.models.InteractiveLogin
 import com.algoritmico.passepartout.business.strategy.FileProfileRepository
 import io.partout.extensions.interactiveModule
@@ -29,6 +30,52 @@ import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 
 class ProfileExtensionsUnitTest {
+    @Test
+    fun unimplementedModules_areRemovedFromConnectionCopyAndReported() {
+        val original = Json.decodeFromString<TaggedProfile>("""
+            {
+                "id":"profile", "name":"Imported", "activeModulesIds":["ip","dns","on-demand","vpn"],
+                "modules":[
+                    {"type":"IP","value":{"id":"ip"}},
+                    {"type":"DNS","value":{"id":"dns","protocolType":{"type":"cleartext"},"servers":[]}},
+                    {"type":"HTTPProxy","value":{"id":"proxy","bypassDomains":[]}},
+                    {"type":"OnDemand","value":{"id":"on-demand","policy":"any","withSSIDs":{},"withOtherNetworks":[]}},
+                    {"type":"OpenVPN","value":{"id":"vpn"}}
+                ]
+            }
+        """.trimIndent())
+        val denied = mutableListOf<String>()
+        val allowed = original.withoutUnimplementedFeatures { denied.add(it) }
+        assertEquals(listOf("IP", "DNS", "HTTPProxy", "OnDemand"), denied)
+        assertEquals(listOf(original.modules.last()), allowed.modules)
+        assertEquals(setOf("vpn"), allowed.activeModulesIds)
+        assertEquals(5, original.modules.size)
+        assertEquals(4, original.activeModulesIds.size)
+        assertEquals(allowed, allowed.withoutUnimplementedFeatures { throw AssertionError("Unexpected denial") })
+    }
+
+    @Test
+    fun unimplementedOTP_isClearedAndReportedWithoutChangingSavedCredentials() {
+        for (method in OpenVPNCredentialsOTPMethod.entries) {
+            val original = openVPNProfile(OpenVPNModule(
+                id = MODULE_ID,
+                credentials = OpenVPNCredentials(
+                    username = "user", password = "secret", otpMethod = method, otp = "123456"
+                )
+            ))
+            val denied = mutableListOf<String>()
+            val allowed = original.withoutUnimplementedFeatures { denied.add(it) }
+            val credentials = (allowed.modules.single() as TaggedModuleOpenVPN).value.credentials!!
+            assertEquals(OpenVPNCredentialsOTPMethod.none, credentials.otpMethod)
+            assertEquals("user", credentials.username)
+            assertEquals("secret", credentials.password)
+            assertEquals(if (method == OpenVPNCredentialsOTPMethod.none) "123456" else null, credentials.otp)
+            assertEquals(if (method == OpenVPNCredentialsOTPMethod.none) emptyList<String>() else listOf("OpenVPN OTP"), denied)
+            assertEquals(method, (original.modules.single() as TaggedModuleOpenVPN).value.credentials?.otpMethod)
+            assertEquals(original.activeModulesIds, allowed.activeModulesIds)
+        }
+    }
+
     @get:Rule
     val temporaryFolder = TemporaryFolder()
 
