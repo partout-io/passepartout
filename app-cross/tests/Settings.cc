@@ -428,7 +428,9 @@ int main() {
             manager->events.Unsubscribe(subscription);
             assert(observable.Snapshot().release.latest == "1.2.3.4");
             const auto check = [&] {
+                const auto previous = observable.Snapshot().release.latest;
                 observable.Check();
+                assert(observable.Snapshot().release.latest == previous);
                 const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
                 while (observable.Snapshot().checking && std::chrono::steady_clock::now() < deadline) {
                     Passepartout::Tests::MainThreadQueue::Drain();
@@ -443,9 +445,15 @@ int main() {
             assert(check().release.latest == "2.0.0");
             remote->fails = true;
             const auto failed = check();
-            assert(failed.failure && !failed.release.latest);
+            assert(failed.failure && failed.release.latest == "2.0.0");
+            assert(failed.release.download_url == destination);
             remote->fails = false;
             assert(check().release.latest == "2.0.0");
+            remote->value = "not-a-release";
+            const auto malformed = check();
+            assert(malformed.failure && !malformed.release.latest);
+            remote->value = "3.0.0";
+            assert(check().release.latest == "3.0.0");
         }
 
         {

@@ -38,7 +38,6 @@ void VersionObservable::Check() {
     if (!state_.available || state_.checking) return;
     state_.checking = true;
     state_.failure.reset();
-    state_.release = {};
     changes.Emit();
     worker_.Post([this] {
         std::optional<AppError> failure;
@@ -50,7 +49,8 @@ void VersionObservable::Check() {
             failure = AppError::FromCurrentException();
             if (failure->IsCancellation()) failure.reset();
         }
-        delivery_.Post([this, failure] {
+        delivery_.Post([this, failure, release = checker_->Snapshot()] {
+            state_.release = release;
             state_.failure = failure;
             state_.checking = false;
             changes.Emit();

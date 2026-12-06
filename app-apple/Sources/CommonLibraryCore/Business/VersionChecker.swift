@@ -67,6 +67,7 @@ public final class VersionChecker {
             // Save the check date regardless because the service call succeeded
             preferences.overwrite {
                 $0.lastCheckedVersionDate = now
+                $0.lastCheckedVersion = nil
             }
             pspLog(.app, .error, "Unable to check version: \(ABI.AppError.unexpectedResponse)")
         } catch {

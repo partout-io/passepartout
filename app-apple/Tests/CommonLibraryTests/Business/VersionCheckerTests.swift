@@ -118,6 +118,47 @@ struct VersionCheckerTests {
     }
 
     @Test
+    func malformedResponseClearsCachedReleaseButTransientFailurePreservesIt() async throws {
+        let preferences = AppPreferencesStore()
+        let strategy = MockStrategy()
+        let sut = VersionChecker(
+            preferences: preferences,
+            strategy: strategy,
+            currentVersion: "1.2.3",
+            downloadURL: downloadURL
+        )
+        await sut.checkLatestRelease()
+        #expect(sut.latestRelease != nil)
+        let checkedDate = preferences[\.lastCheckedVersionDate]
+
+        strategy.error = VersionCheckerTestError.timeout
+        let failedEvents = sut.didChange.subscribe()
+        await sut.checkLatestRelease()
+        if case .new(let payload) = try await firstEvent(in: failedEvents) {
+            #expect(payload.release != nil)
+        }
+        #expect(preferences[\.lastCheckedVersion] == "4.10.20")
+        #expect(preferences[\.lastCheckedVersionDate] == checkedDate)
+
+        strategy.error = ABI.AppError.unexpectedResponse
+        let malformedEvents = sut.didChange.subscribe()
+        await sut.checkLatestRelease()
+        if case .new(let payload) = try await firstEvent(in: malformedEvents) {
+            #expect(payload.release == nil)
+        }
+        #expect(sut.latestRelease == nil)
+        #expect(preferences[\.lastCheckedVersion] == nil)
+        #expect(try #require(preferences[\.lastCheckedVersionDate]) >= #require(checkedDate))
+
+        strategy.error = ABI.AppError.rateLimit
+        let cachedEvents = sut.didChange.subscribe()
+        await sut.checkLatestRelease()
+        if case .new(let payload) = try await firstEvent(in: cachedEvents) {
+            #expect(payload.release == nil)
+        }
+    }
+
+    @Test
     func fetchChangelogDelegatesToStrategy() async throws {
         let sut = VersionChecker(
             preferences: AppPreferencesStore(),
@@ -138,8 +179,10 @@ private final class MockStrategy: VersionCheckerStrategy, @unchecked Sendable {
     // Only allow once
     var didHitRateLimit = false
     var version = "4.10.20"
+    var error: (any Error)?
 
     func latestVersion(since: Date) async throws -> ABI.SemanticVersion {
+        if let error { throw error }
         if since > .distantPast {
             didHitRateLimit = true
         }
