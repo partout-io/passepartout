@@ -93,6 +93,9 @@ private:
 
 const std::vector<Models::ConfigFlag> &PreferencesView::AdvancedFlags() {
     static const std::vector<Models::ConfigFlag> flags;
+    // static const std::vector<Models::ConfigFlag> flags{
+    //     {Models::ConfigFlag::appNotWorking}
+    // };
     return flags;
 }
 
