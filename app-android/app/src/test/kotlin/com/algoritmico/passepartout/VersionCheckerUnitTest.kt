@@ -7,6 +7,7 @@ package com.algoritmico.passepartout
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
+import com.algoritmico.passepartout.business.strategy.GitHubReleaseStrategy
 import com.algoritmico.passepartout.business.managers.VersionChecker
 import com.algoritmico.passepartout.business.managers.VersionCheckerException
 import com.algoritmico.passepartout.business.managers.VersionCheckerStrategy
@@ -23,10 +24,28 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.fail
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 class VersionCheckerUnitTest {
+    @Test
+    fun malformedPayloadIsClassifiedAsUnexpectedResponse() = runBlocking {
+        for (response in listOf("invalid JSON", "[]", "{}", "{\"name\":null}", "{\"name\":12}")) {
+            val strategy = GitHubReleaseStrategy(
+                logTag = "test", releaseURL = "https://example.invalid/release",
+                changelogURL = { "" }, rateLimit = 0.0,
+                fetcher = { response.toByteArray() }
+            )
+            try {
+                strategy.latestVersion(null)
+                fail("Expected malformed response rejection")
+            } catch (error: VersionCheckerException.UnexpectedResponse) {
+                // The manager regression test verifies this error clears the cache and UI.
+            }
+        }
+    }
+
     @Test
     fun clearsUpdateAfterEqualOlderOrMalformedRelease() = runBlocking {
         val previousBackend = AppLog.setBackend(NoOpAppLogBackend)

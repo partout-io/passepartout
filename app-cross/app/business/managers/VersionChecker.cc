@@ -56,7 +56,15 @@ void VersionChecker::Check(std::int64_t now) {
     }
     // Network failures leave the last successful result intact. Malformed
     // releases clear it, so a stale release is never offered as a fresh result.
-    const auto latest = strategy_->LatestVersion();
+    std::string latest;
+    try {
+        latest = strategy_->LatestVersion();
+    } catch (const InvalidReleaseResponse &) {
+        save_(now, std::nullopt);
+        last_checked_ = now;
+        cached_.reset();
+        throw;
+    }
     const auto parsed = Parse(latest);
     const std::optional<std::string> value = parsed ? std::optional(latest) : std::nullopt;
     save_(now, value);

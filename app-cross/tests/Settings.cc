@@ -374,6 +374,24 @@ int main() {
         github.Cancel();
         assert(release_remote->canceled);
 
+        for (const auto &response : {"invalid JSON", "[]", "{}", R"({"name":null})", R"({"name":12})"}) {
+            auto client = std::make_unique<FakeHttp>();
+            auto *remote = client.get();
+            remote->response = response;
+            std::optional<std::string> saved = "9.0.0";
+            VersionChecker checker("1.0.0", std::make_unique<GitHubReleaseStrategy>(
+                std::move(client), "https://example.invalid/release", [](const auto &) { return ""; }
+            ), "", 60, {}, saved, [&](auto, auto value) { saved = value; });
+            remote->fails = true;
+            Fails([&] { checker.Check(100000); });
+            assert(saved && checker.Snapshot().latest);
+            remote->fails = false;
+            Fails([&] { checker.Check(100000); });
+            assert(!saved && !checker.Snapshot().latest);
+            checker.Check(100001);
+            assert(remote->requests == 2);
+        }
+
         auto strategy = std::make_unique<FakeVersion>();
         auto *releases = strategy.get();
         std::optional<std::string> stored;

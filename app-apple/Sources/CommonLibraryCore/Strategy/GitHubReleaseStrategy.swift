@@ -35,7 +35,12 @@ public final class GitHubReleaseStrategy: VersionCheckerStrategy {
             }
         }
         let data = try await fetcher(releaseURL, true)
-        let json = try ABI.decode(VersionJSON.self, from: data)
+        let json: VersionJSON
+        do {
+            json = try ABI.decode(VersionJSON.self, from: data)
+        } catch is DecodingError {
+            throw ABI.AppError.unexpectedResponse
+        }
         let newVersion = json.name
         guard let semNew = ABI.SemanticVersion(newVersion) else {
             pspLog(.app, .error, "Version (GitHub): unparsable release name '\(newVersion)'")
