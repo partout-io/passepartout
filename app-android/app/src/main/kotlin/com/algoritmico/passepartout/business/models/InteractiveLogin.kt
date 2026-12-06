@@ -18,6 +18,7 @@ class InteractiveLogin(val original: TaggedProfile) {
     // val needsOTP = saved?.otpMethod?.let { it != OpenVPNCredentialsOTPMethod.none } ?: false
     val needsOTP = false
     var username: String = saved?.username.orEmpty()
+    // Empty prompt input, not the saved base password.
     var password: String = ""
 
     fun connectionProfile(): TaggedProfile {
@@ -28,6 +29,9 @@ class InteractiveLogin(val original: TaggedProfile) {
         //     otp = if (needsOTP) password else null
         // )
         val target = module ?: return original
+        // FIXME: ###, Retain the password
+        // When restoring append/encode OTP, keep saved.password and put the entered
+        // OTP in credentials.otp instead of persisting it as the base password.
         val credentials = saved?.copy(username = username, password = password)
             ?: OpenVPNCredentials(username, password, OpenVPNCredentialsOTPMethod.none)
         // Only update entered credentials; the tunnel wrapper suppresses OTP.

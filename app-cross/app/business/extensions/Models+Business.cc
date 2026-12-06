@@ -96,7 +96,10 @@ std::optional<Passepartout::InteractiveLogin> Passepartout::Profiles::Interactiv
             // login.needs_otp = saved->otpMethod.value != Partout::Models::OpenVpnCredentialsOTPMethod::none;
             login.needs_otp = false;
         }
-        // Start every password prompt empty; preserve the original OTP settings.
+        // Start every password prompt empty; login.original still holds the saved password.
+        // FIXME: ###, Retain the password
+        // When restoring append/encode OTP, use the saved base password from
+        // login.original; the prompt response must populate credentials.otp instead.
         return login;
     }
     return std::nullopt;

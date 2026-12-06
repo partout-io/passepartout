@@ -46,6 +46,9 @@ inline Partout::Models::TaggedProfile WithoutUnimplementedFeatures(
         auto &credentials = *vpn->value.credentials;
         if (credentials.otpMethod.value == Partout::Models::OpenVpnCredentialsOTPMethod::none) continue;
         on_denied("OpenVPN OTP");
+        // FIXME: ###, Retain the password
+        // When restoring append/encode OTP, let interactive preparation retain
+        // this saved base password and store the prompt response separately as OTP.
         credentials.otpMethod.value = Partout::Models::OpenVpnCredentialsOTPMethod::none;
         credentials.otp.reset();
     }
