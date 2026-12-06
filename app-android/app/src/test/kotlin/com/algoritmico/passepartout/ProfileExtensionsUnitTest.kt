@@ -80,66 +80,28 @@ class ProfileExtensionsUnitTest {
     val temporaryFolder = TemporaryFolder()
 
     @Test
-    fun interactiveLogin_clearsEachPromptAndPreservesPersistedOTPPassword() = runBlocking {
+    fun interactiveLogin_asksForPasswordAndPreservesSavedOTP() = runBlocking {
         for (method in OpenVPNCredentialsOTPMethod.entries) {
             val original = openVPNProfile(OpenVPNModule(
-                id = MODULE_ID,
-                requiresInteractiveCredentials = true,
-                credentials = OpenVPNCredentials(username = "user", password = "saved-secret", otpMethod = method)
+                id = MODULE_ID, requiresInteractiveCredentials = true,
+                credentials = OpenVPNCredentials("user", "old-password", method, "saved-otp")
             ))
-            val directory = temporaryFolder.newFolder(method.name)
-            val repository = FileProfileRepository("InteractiveLoginTest", directory)
-            repository.saveProfile(original)
-            val login = InteractiveLogin(repository.fetchProfiles().single())
+            val login = InteractiveLogin(original)
+            assertFalse(login.needsOTP)
             assertEquals("", login.password)
-            assertEquals("user", login.username)
-            login.password = "123456"
-            val prepared = login.connectionProfile().interactiveOpenVPNModule()
-            val expected = if (method == OpenVPNCredentialsOTPMethod.none) {
-                "123456"
-            } else {
-                "saved-secret"
-            }
-            assertEquals(expected, prepared?.credentials?.password)
-            assertEquals("saved-secret", original.interactiveOpenVPNModule()?.credentials?.password)
-            repository.saveProfile(login.connectionProfile())
-            // Reopen the actual app repository, as after an app restart.
-            val restored = FileProfileRepository("InteractiveLoginTest", directory).fetchProfiles().single()
-            assertEquals(login.connectionProfile(), restored)
-            val repeated = InteractiveLogin(restored)
-            assertEquals("", repeated.password)
-            assertEquals(method != OpenVPNCredentialsOTPMethod.none, repeated.needsOTP)
-            assertEquals("user", repeated.username)
-            repeated.password = "654321"
-            repository.saveProfile(repeated.connectionProfile())
-            val nextProfile = FileProfileRepository("InteractiveLoginTest", directory).fetchProfiles().single()
-            assertEquals("", InteractiveLogin(nextProfile).password)
-            val next = nextProfile.interactiveOpenVPNModule()?.credentials
-            assertEquals(method, next?.otpMethod)
-            assertEquals(if (repeated.needsOTP) "saved-secret" else "654321", next?.password)
-            assertEquals(if (repeated.needsOTP) "654321" else null, next?.otp)
-            assertEquals(if (repeated.needsOTP) "123456" else null, prepared?.credentials?.otp)
+            login.password = "new-password"
+            val directory = temporaryFolder.newFolder(method.name)
+            FileProfileRepository("Test", directory).saveProfile(login.connectionProfile())
+            val restored = FileProfileRepository("Test", directory).fetchProfiles().single()
+            val saved = restored.interactiveOpenVPNModule()!!.credentials!!
+            assertEquals(method, saved.otpMethod)
+            assertEquals("saved-otp", saved.otp)
+            assertEquals("new-password", saved.password)
+            assertEquals("old-password", original.interactiveOpenVPNModule()?.credentials?.password)
+            val connection = restored.withoutUnimplementedFeatures {}.interactiveOpenVPNModule()!!.credentials!!
+            assertEquals(OpenVPNCredentialsOTPMethod.none, connection.otpMethod)
+            assertEquals("new-password", connection.password)
         }
-    }
-
-    @Test
-    fun interactiveLogin_keepsEnteredOTPSeparateFromOriginal() {
-        val original = openVPNProfile(OpenVPNModule(
-            id = MODULE_ID,
-            requiresInteractiveCredentials = true,
-            credentials = OpenVPNCredentials(
-                username = "user", password = "secret", otpMethod = OpenVPNCredentialsOTPMethod.append
-            )
-        ))
-        val login = InteractiveLogin(original)
-        assertTrue(login.needsOTP)
-        assertEquals("", login.password)
-        login.password = "123456"
-        val prepared = login.connectionProfile().interactiveOpenVPNModule()
-        assertEquals("secret", prepared?.credentials?.password)
-        assertEquals("123456", prepared?.credentials?.otp)
-        assertEquals("secret", original.interactiveOpenVPNModule()?.credentials?.password)
-        assertEquals(OpenVPNCredentialsOTPMethod.append, original.interactiveOpenVPNModule()?.credentials?.otpMethod)
     }
 
     @Test

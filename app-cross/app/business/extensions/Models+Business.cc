@@ -91,9 +91,12 @@ std::optional<Passepartout::InteractiveLogin> Passepartout::Profiles::Interactiv
         login.original = profile;
         if (saved) {
             login.credentials.username = saved->username;
-            login.needs_otp = saved->otpMethod.value != Partout::Models::OpenVpnCredentialsOTPMethod::none;
+            // FIXME: ###, Support unimplemented features later
+            // Restore together with removing OTP suppression in the VPN plugin:
+            // login.needs_otp = saved->otpMethod.value != Partout::Models::OpenVpnCredentialsOTPMethod::none;
+            login.needs_otp = false;
         }
-        // Start every prompt empty; the original retains the base password for OTP.
+        // Start every password prompt empty; preserve the original OTP settings.
         return login;
     }
     return std::nullopt;

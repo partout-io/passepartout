@@ -63,14 +63,9 @@ val TaggedModule.isUnimplemented: Boolean
 
 fun TaggedProfile.withoutUnimplementedFeatures(onDenied: (String) -> Unit): TaggedProfile {
     // FIXME: ###, Support unimplemented features later
-    val deniedIds = modules.filter { it.isUnimplemented }.mapNotNull { it.moduleId }.toSet()
-    val allowedModules = modules.filter { module ->
-        val type = module.moduleType
-        if (module.isUnimplemented) {
-            onDenied(requireNotNull(type).value)
-            false
-        } else true
-    }.map { module ->
+    val (denied, allowed) = modules.partition { it.isUnimplemented }
+    denied.forEach { onDenied(it.moduleType.toString()) }
+    val allowedModules = allowed.map { module ->
         val credentials = (module as? TaggedModuleOpenVPN)?.value?.credentials
         if (credentials != null && credentials.otpMethod != OpenVPNCredentialsOTPMethod.none) {
             onDenied("OpenVPN OTP")
@@ -80,5 +75,5 @@ fun TaggedProfile.withoutUnimplementedFeatures(onDenied: (String) -> Unit): Tagg
             )))
         } else module
     }
-    return copy(modules = allowedModules, activeModulesIds = activeModulesIds - deniedIds)
+    return copy(modules = allowedModules, activeModulesIds = activeModulesIds - denied.mapNotNull { it.moduleId }.toSet())
 }
