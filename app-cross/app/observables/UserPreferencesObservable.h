@@ -22,6 +22,9 @@ public:
     Models::AppPreferences Snapshot() const;
     bool HasLoadError() const;
     std::optional<AppError> LoadError() const;
+    enum class ConfigFlagPreference { Remote, Enable, Disable };
+    void SetConfigFlagPreference(Models::ConfigFlag flag, ConfigFlagPreference preference);
+    void SetConfigFlagAllowed(Models::ConfigFlag flag, bool allowed);
     void SetDNSFallback(bool enabled);
     void SetLogsPrivateData(bool enabled);
     bool CanChangePrivateData() const;

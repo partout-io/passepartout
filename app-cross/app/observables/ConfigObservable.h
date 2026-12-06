@@ -11,6 +11,7 @@
 namespace Passepartout {
 class ConfigObservable final {
 public:
+    EventEmitter<> changes;
     struct State final {
         ConfigFlags flags;
         bool refreshing = false;

@@ -4,6 +4,7 @@
 
 #include "UserPreferencesObservable.h"
 #include <stdexcept>
+#include <algorithm>
 
 namespace Passepartout {
 UserPreferencesObservable::UserPreferencesObservable(
@@ -36,6 +37,25 @@ void UserPreferencesObservable::Update(std::function<void(Models::AppPreferences
     // Preserve write order while allowing observers to read the published state.
     if (apply_) apply_(updated);
     changes.Emit();
+}
+
+void UserPreferencesObservable::SetConfigFlagPreference(Models::ConfigFlag flag, ConfigFlagPreference preference) {
+    Update([=](auto &value) {
+        auto &enabled = value.experimental.enabledConfigFlags;
+        auto &ignored = value.experimental.ignoredConfigFlags;
+        enabled.erase(std::remove(enabled.begin(), enabled.end(), flag), enabled.end());
+        ignored.erase(std::remove(ignored.begin(), ignored.end(), flag), ignored.end());
+        if (preference == ConfigFlagPreference::Enable) enabled.push_back(flag);
+        if (preference == ConfigFlagPreference::Disable) ignored.push_back(flag);
+    });
+}
+
+void UserPreferencesObservable::SetConfigFlagAllowed(Models::ConfigFlag flag, bool allowed) {
+    Update([=](auto &value) {
+        auto &ignored = value.experimental.ignoredConfigFlags;
+        ignored.erase(std::remove(ignored.begin(), ignored.end(), flag), ignored.end());
+        if (!allowed) ignored.push_back(flag);
+    });
 }
 
 void UserPreferencesObservable::SetDNSFallback(bool enabled) {

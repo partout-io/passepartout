@@ -219,6 +219,30 @@ int main() {
         assert(store->Fetch().lastCheckedVersionTimestamp == 1334);
         assert(!backend->value.dnsFallsBack);
         assert(backend->value.lastCheckedVersion == "2.0.0");
+        {
+            using Preference = UserPreferencesObservable::ConfigFlagPreference;
+            Models::ConfigFlag flag;
+            flag.value = Models::ConfigFlag::appNotWorking;
+            preferences.SetConfigFlagPreference(flag, Preference::Enable);
+            preferences.SetConfigFlagPreference(flag, Preference::Enable);
+            assert(backend->value.experimental.enabledConfigFlags == std::vector<Models::ConfigFlag>{flag});
+            preferences.SetConfigFlagAllowed(flag, false);
+            assert(backend->value.experimental.ignoredConfigFlags == std::vector<Models::ConfigFlag>{flag});
+            assert(backend->value.experimental.enabledConfigFlags.size() == 1);
+            preferences.SetConfigFlagAllowed(flag, true);
+            assert(backend->value.experimental.ignoredConfigFlags.empty());
+            preferences.SetConfigFlagPreference(flag, Preference::Disable);
+            assert(backend->value.experimental.enabledConfigFlags.empty());
+            assert(backend->value.experimental.ignoredConfigFlags.size() == 1);
+            backend->fails = true;
+            Fails([&] { preferences.SetConfigFlagPreference(flag, Preference::Remote); });
+            assert(preferences.Snapshot().experimental.ignoredConfigFlags.size() == 1);
+            backend->fails = false;
+            preferences.SetConfigFlagPreference(flag, Preference::Remote);
+            assert(backend->value.experimental.ignoredConfigFlags.empty());
+            assert(backend->value.experimental.enabledConfigFlags.empty());
+            assert(backend->value.lastCheckedVersion == "2.0.0" && !backend->value.dnsFallsBack);
+        }
         permitted = false;
         Fails([&] { preferences.SetLogsPrivateData(true); });
         assert(!preferences.Snapshot().logsPrivateData);

@@ -13,6 +13,7 @@ ConfigObservable::ConfigObservable(std::unique_ptr<ConfigManager> manager)
         if (!std::holds_alternative<Models::ConfigEventRefresh>(event)) return;
         delivery_.Post([this, flags = manager_->ActiveFlags()] {
             state_.flags = flags;
+            changes.Emit();
         });
     });
     state_.flags = manager_->ActiveFlags();

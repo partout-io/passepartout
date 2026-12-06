@@ -101,7 +101,7 @@ void SettingsCoordinator::SelectSection(SettingsSection section) {
     };
     switch (section) {
         case SettingsSection::Preferences:
-            ShowSection(new PreferencesView(pages_, context_.preferences),
+            ShowSection(new PreferencesView(pages_, context_.preferences, context_.config, present),
                 Localized(StringKey::GlobalNounsPreferences)
             );
             break;
