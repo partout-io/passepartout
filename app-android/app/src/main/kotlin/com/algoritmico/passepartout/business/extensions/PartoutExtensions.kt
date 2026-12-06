@@ -9,6 +9,7 @@ import io.partout.extensions.moduleType
 import io.partout.abi.PartoutException
 import io.partout.models.ModuleType
 import io.partout.models.OpenVPNCredentialsOTPMethod
+import io.partout.models.TaggedModule
 import io.partout.models.TaggedModuleOpenVPN
 import io.partout.models.OpenVPNErrorCode
 import io.partout.models.ParseErrorInfo
@@ -54,13 +55,18 @@ val PartoutException.isOpenVPNPassphraseRequired: Boolean
             )
     }
 
+val TaggedModule.isUnimplemented: Boolean
+    get() = when (moduleType) {
+        ModuleType.IP, ModuleType.OnDemand, ModuleType.DNS, ModuleType.HTTPProxy -> true
+        else -> false
+    }
+
 fun TaggedProfile.withoutUnimplementedFeatures(onDenied: (String) -> Unit): TaggedProfile {
     // FIXME: ###, Support unimplemented features later
-    val deniedTypes = setOf(ModuleType.IP, ModuleType.OnDemand, ModuleType.DNS, ModuleType.HTTPProxy)
-    val deniedIds = modules.filter { it.moduleType in deniedTypes }.mapNotNull { it.moduleId }.toSet()
+    val deniedIds = modules.filter { it.isUnimplemented }.mapNotNull { it.moduleId }.toSet()
     val allowedModules = modules.filter { module ->
         val type = module.moduleType
-        if (type in deniedTypes) {
+        if (module.isUnimplemented) {
             onDenied(requireNotNull(type).value)
             false
         } else true

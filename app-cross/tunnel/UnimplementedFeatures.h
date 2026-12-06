@@ -10,6 +10,19 @@
 
 namespace Passepartout::Profiles {
 
+template<typename T>
+inline constexpr bool IsUnimplementedModuleType =
+    std::is_same_v<T, Partout::Models::TaggedModuleIp> ||
+    std::is_same_v<T, Partout::Models::TaggedModuleOnDemand> ||
+    std::is_same_v<T, Partout::Models::TaggedModuleDns> ||
+    std::is_same_v<T, Partout::Models::TaggedModuleHTTPProxy>;
+
+inline bool IsUnimplementedModule(const Partout::Models::TaggedModule &module) {
+    return std::visit([](const auto &tagged) {
+        return IsUnimplementedModuleType<std::decay_t<decltype(tagged)>>;
+    }, module);
+}
+
 inline Partout::Models::TaggedProfile WithoutUnimplementedFeatures(
     const Partout::Models::TaggedProfile &profile, const std::function<void(const std::string &)> &on_denied
 ) {
@@ -18,10 +31,7 @@ inline Partout::Models::TaggedProfile WithoutUnimplementedFeatures(
     result.modules.erase(std::remove_if(result.modules.begin(), result.modules.end(), [&](const auto &module) {
         return std::visit([&](const auto &tagged) {
             using T = std::decay_t<decltype(tagged)>;
-            if constexpr (std::is_same_v<T, Partout::Models::TaggedModuleIp> ||
-                          std::is_same_v<T, Partout::Models::TaggedModuleOnDemand> ||
-                          std::is_same_v<T, Partout::Models::TaggedModuleDns> ||
-                          std::is_same_v<T, Partout::Models::TaggedModuleHTTPProxy>) {
+            if constexpr (IsUnimplementedModuleType<T>) {
                 on_denied(tagged.type);
                 auto &ids = result.activeModulesIds;
                 ids.erase(std::remove(ids.begin(), ids.end(), tagged.value.id), ids.end());
