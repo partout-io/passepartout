@@ -217,6 +217,32 @@ void ThemeDetailView::Finish() {
     if (presentation_ != Presentation::Centered) FitInside();
 }
 
+wxComboBox *ThemeDetailView::Picker(const wxString &title, const wxString &support,
+    const wxArrayString &choices, int selection) {
+    auto *row = new wxBoxSizer(wxHORIZONTAL);
+    auto *captions = new wxBoxSizer(wxVERTICAL);
+    captions->Add(WrappingText(title), 0, wxEXPAND);
+    auto *subtitle = WrappingText(support);
+    Theme::SecondaryText(subtitle);
+    captions->Add(subtitle, 0, wxEXPAND | wxTOP,
+        Theme::Spacing(this, Theme::Space::SectionContent));
+    row->Add(captions, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT,
+        Theme::Spacing(this, Theme::Space::Columns));
+    auto *control = new wxComboBox(content_parent_, wxID_ANY, {},
+        wxDefaultPosition, wxDefaultSize, choices, wxCB_READONLY);
+    control->SetName(title);
+    control->SetSelection(selection);
+    control_support_[control] = subtitle;
+    row->Add(control, 0, wxALIGN_CENTER_VERTICAL);
+    section_->Add(row, SectionRowFlags());
+    form_rows_ = nullptr;
+    return control;
+}
+
+void ThemeDetailView::SetPickerSupport(wxComboBox *picker, const wxString &support) {
+    SetControlSupport(picker, support);
+}
+
 wxCheckBox *ThemeDetailView::Toggle(const wxString &title, const wxString &support, bool checked) {
     auto *row = new wxBoxSizer(wxHORIZONTAL);
     auto *captions = new wxBoxSizer(wxVERTICAL);
@@ -232,15 +258,19 @@ wxCheckBox *ThemeDetailView::Toggle(const wxString &title, const wxString &suppo
     auto *control = new wxCheckBox(content_parent_, wxID_ANY, {});
     control->SetName(title);
     control->SetValue(checked);
-    if (subtitle) toggle_support_[control] = subtitle;
+    if (subtitle) control_support_[control] = subtitle;
     row->Add(control, 0, wxALIGN_CENTER_VERTICAL);
     section_->Add(row, SectionRowFlags());
     return control;
 }
 
 void ThemeDetailView::SetToggleSupport(wxCheckBox *toggle, const wxString &support) {
-    const auto found = toggle_support_.find(toggle);
-    if (found == toggle_support_.end()) return;
+    SetControlSupport(toggle, support);
+}
+
+void ThemeDetailView::SetControlSupport(wxWindow *control, const wxString &support) {
+    const auto found = control_support_.find(control);
+    if (found == control_support_.end()) return;
     for (auto &entry : wrapped_) {
         if (entry.label != found->second || entry.text == support) continue;
         entry.text = support;

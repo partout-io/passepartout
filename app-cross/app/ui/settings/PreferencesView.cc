@@ -5,7 +5,6 @@
 #include "PreferencesView.h"
 #include "../extensions/Models+UI.h"
 #include "../platform/Presentation.h"
-#include <wx/choicdlg.h>
 #include <algorithm>
 
 namespace Passepartout {
@@ -29,16 +28,15 @@ public:
         for (const auto flag : PreferencesView::AdvancedFlags()) {
             const auto title = wxString::FromUTF8(flag.ToString());
             if (can_override) {
-                auto *button = ButtonRow(title, [this, flag, title] {
-                    const auto choices = Choices();
-                    wxSingleChoiceDialog dialog(this, title, Localized(StringKey::GlobalNounsAdvanced), choices);
-                    dialog.SetSelection(Selection(flag));
-                    if (dialog.ShowModal() != wxID_OK) return;
-                    Save([&] { preferences_.SetConfigFlagPreference(flag, static_cast<Preference>(dialog.GetSelection())); });
+                auto *picker = Picker(title, Status(flag), Choices(), Selection(flag));
+                picker->Bind(wxEVT_COMBOBOX, [this, flag, picker](wxCommandEvent &) {
+                    const auto selection = picker->GetSelection();
+                    if (selection == wxNOT_FOUND) return;
+                    Save([&] { preferences_.SetConfigFlagPreference(flag, static_cast<Preference>(selection)); });
                 });
-                pickers_.push_back({flag, button});
+                pickers_.push_back({flag, picker});
             } else {
-                auto *toggle = Toggle(title, {}, false);
+                auto *toggle = Toggle(title, Status(flag), false);
                 toggle->Bind(wxEVT_CHECKBOX, [this, flag, toggle](wxCommandEvent &) {
                     Save([&] { preferences_.SetConfigFlagAllowed(flag, toggle->GetValue()); });
                 });
@@ -77,16 +75,16 @@ private:
             toggle->SetValue(!Contains(ignored, flag));
             SetToggleSupport(toggle, Status(flag));
         }
-        const auto choices = Choices();
-        for (const auto &[flag, button] : pickers_) {
-            button->SetLabel(wxString::FromUTF8(flag.ToString()) + ": " + choices[Selection(flag)] + " (" + Status(flag) + ")");
+        for (const auto &[flag, picker] : pickers_) {
+            picker->SetSelection(Selection(flag));
+            SetPickerSupport(picker, Status(flag));
         }
         Layout();
     }
     UserPreferencesObservable &preferences_;
     ConfigObservable &config_;
     std::vector<std::pair<Models::ConfigFlag, wxCheckBox *>> toggles_;
-    std::vector<std::pair<Models::ConfigFlag, wxButton *>> pickers_;
+    std::vector<std::pair<Models::ConfigFlag, wxComboBox *>> pickers_;
     StateObserver observer_;
 };
 }

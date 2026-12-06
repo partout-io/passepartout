@@ -5,6 +5,7 @@
 #pragma once
 #include "Theme.h"
 #include <wx/scrolwin.h>
+#include <wx/combobox.h>
 #include <functional>
 #include <vector>
 #include <map>
@@ -26,6 +27,8 @@ public:
     wxButton *ButtonRow(const wxString &title, std::function<void()> action,
                         const wxString &explanation = {});
     wxTextCtrl *TextField(const wxString &title, const wxString &value, long style = 0);
+    wxComboBox *Picker(const wxString &title, const wxString &support, const wxArrayString &choices, int selection);
+    void SetPickerSupport(wxComboBox *picker, const wxString &support);
     wxCheckBox *Toggle(const wxString &title, const wxString &support, bool checked);
     void SetToggleSupport(wxCheckBox *toggle, const wxString &support);
     wxCheckBox *CopiableToggle(const wxString &value, bool checked);
@@ -36,6 +39,7 @@ public:
 protected:
     bool IsForm() const { return presentation_ == Presentation::Form; }
 private:
+    void SetControlSupport(wxWindow *control, const wxString &support);
     wxStaticText *WrappingText(const wxString &text);
     void Rewrap();
     struct WrappedLabel {
@@ -44,7 +48,7 @@ private:
         int width = -1;
     };
     std::vector<WrappedLabel> wrapped_;
-    std::map<wxCheckBox *, wxStaticText *> toggle_support_;
+    std::map<wxWindow *, wxStaticText *> control_support_;
     std::vector<std::vector<wxButton *>> button_groups_{1};
     bool wrap_pending_ = false;
     wxSizerFlags SectionRowFlags(bool expand = true);
