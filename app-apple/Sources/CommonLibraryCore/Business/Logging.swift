@@ -96,10 +96,10 @@ extension PartoutLogger {
         messageFormatter: PrintFunction? = nil
     ) -> PartoutLogger {
         PartoutLogger(
-            backend: localURL.map { pspLogBackend ?? MemoryLoggingBackend(url: $0, options: parameters.options.fromProto) },
+            backend: localURL.map { pspLogBackend ?? MemoryLoggingBackend(url: $0, options: parameters.options) },
             maxLevel: pspLogLevel(
                 extensiveLogging: preferences[\.extensiveLogging],
-                defaultLevel: parameters.options.maxDebugLogLevel
+                defaultLevel: parameters.options.maxLevel
             ),
             logsPrivateData: preferences[\.logsPrivateData],
             willPrint: messageFormatter ?? { $1 }
@@ -107,7 +107,7 @@ extension PartoutLogger {
     }
 
     fileprivate func logPreamble(versionString: String, parameters: ABI.AppConstants.Log) {
-        let level = parameters.options.maxDebugLogLevel
+        let level = parameters.options.maxLevel
         appendLog(level, message: "")
         appendLog(level, message: "--- BEGIN ---")
         appendLog(level, message: "")

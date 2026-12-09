@@ -25,7 +25,7 @@ package com.algoritmico.passepartout.models
 
 import com.algoritmico.passepartout.models.AppConstantsLogFilenames
 import com.algoritmico.passepartout.models.AppConstantsLogFormatter
-import com.algoritmico.passepartout.models.LocalLoggerOptions
+import io.partout.models.LogOptions
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
@@ -53,8 +53,8 @@ data class AppConstantsLog (
     @SerialName(value = "sinceLast")
     val sinceLast: kotlin.Double,
 
-    @SerialName(value = "options")
-    val options: LocalLoggerOptions,
+    @Contextual @SerialName(value = "options")
+    val options: LogOptions,
 
     @SerialName(value = "filenames")
     val filenames: AppConstantsLogFilenames

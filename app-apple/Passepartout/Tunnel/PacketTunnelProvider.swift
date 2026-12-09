@@ -53,7 +53,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
         // Register once with the loaded preferences, before decoding the profile.
         pspLogBackend = try NativeLoggingBackend(
             url: appConfiguration.urlForTunnelLog,
-            options: appConfiguration.constants.log.options.fromProto,
+            options: appConfiguration.constants.log.options,
             privateData: preferences[\.logsPrivateData]
         )
         pspLogRegister(

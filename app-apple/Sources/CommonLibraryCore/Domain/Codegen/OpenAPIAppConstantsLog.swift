@@ -12,10 +12,10 @@ public struct OpenAPIAppConstantsLog: Sendable, Codable, Hashable {
     public var tag: String
     public var formatter: OpenAPIAppConstantsLogFormatter
     public var sinceLast: Double
-    public var options: OpenAPILocalLoggerOptions
+    public var options: LogOptions
     public var filenames: OpenAPIAppConstantsLogFilenames
 
-    public init(tag: String, formatter: OpenAPIAppConstantsLogFormatter, sinceLast: Double, options: OpenAPILocalLoggerOptions, filenames: OpenAPIAppConstantsLogFilenames) {
+    public init(tag: String, formatter: OpenAPIAppConstantsLogFormatter, sinceLast: Double, options: LogOptions, filenames: OpenAPIAppConstantsLogFilenames) {
         self.tag = tag
         self.formatter = formatter
         self.sinceLast = sinceLast

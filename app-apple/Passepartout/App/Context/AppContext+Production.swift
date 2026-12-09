@@ -36,7 +36,7 @@ extension AppContext {
         do {
             pspLogBackend = try NativeLoggingBackend(
                 url: appConfiguration.urlForAppLog,
-                options: appConfiguration.constants.log.options.fromProto,
+                options: appConfiguration.constants.log.options,
                 privateData: preferences[\.logsPrivateData]
             )
         } catch {
@@ -218,7 +218,7 @@ extension AppContext {
 
         let logFormatter = appConfiguration.makeLogFormatter()
         let logging = TunnelObservable.Logging(
-            maxDebugLogLevel: appConfiguration.constants.log.options.maxDebugLogLevel,
+            maxDebugLogLevel: appConfiguration.constants.log.options.maxLevel,
             sinceLast: appConfiguration.constants.log.sinceLast,
             formatter: logFormatter
         )

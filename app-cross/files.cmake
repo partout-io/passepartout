@@ -132,8 +132,6 @@ set(MODEL_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/models/IAPEventStatus.cc"
     "${CMAKE_CURRENT_LIST_DIR}/models/Issue.cc"
     "${CMAKE_CURRENT_LIST_DIR}/models/IssueAttachment.cc"
-    "${CMAKE_CURRENT_LIST_DIR}/models/LocalLoggerOptions.cc"
-    "${CMAKE_CURRENT_LIST_DIR}/models/LocalLoggerOptionsMaxLevel.cc"
     "${CMAKE_CURRENT_LIST_DIR}/models/MixedEventShouldReconnect.cc"
     "${CMAKE_CURRENT_LIST_DIR}/models/OriginalPurchase.cc"
     "${CMAKE_CURRENT_LIST_DIR}/models/Platform.cc"

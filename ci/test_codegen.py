@@ -37,7 +37,7 @@ def main():
         source = tmp / 'schema.yaml'
         source.write_text(schema)
         for lang, checked_in in roots.items():
-            opts = ['--language', lang, '--external', 'ConnectionStatus,ModuleType,TaggedProfile']
+            opts = ['--language', lang, '--external', 'ConnectionStatus,LogOptions,ModuleType,TaggedProfile']
             if lang == 'swift':
                 opts += ['--swift-prefix', 'OpenAPI']
             else:
@@ -79,7 +79,7 @@ def main():
             package = 'Passepartout.Models' if lang == 'cpp' else 'com.algoritmico.passepartout.models'
             wrapper_target = tmp / (lang + '-wrapper')
             command = [str(PARTOUT_ROOT / 'scripts/gen-models.sh'), str(source), lang, str(wrapper_target), package,
-                       'ConnectionStatus,ModuleType,TaggedProfile']
+                       'ConnectionStatus,LogOptions,ModuleType,TaggedProfile']
             if lang == 'swift':
                 command += ['OpenAPI']
             run(*command, cwd=tmp, env={**os.environ, 'PATH': str(banned) + os.pathsep + os.environ['PATH']})

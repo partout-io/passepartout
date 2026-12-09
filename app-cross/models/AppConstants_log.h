@@ -21,7 +21,7 @@
 #include <partout/models/Helpers.h>
 #include <string>
 #include "AppConstants_log_formatter.h"
-#include "LocalLoggerOptions.h"
+#include <partout/models/LogOptions.h>
 #include "AppConstants_log_filenames.h"
 
 namespace Passepartout::Models
@@ -33,7 +33,7 @@ struct  AppConstants_log
     std::string tag;
     Passepartout::Models::AppConstants_log_formatter formatter;
     double sinceLast;
-    Passepartout::Models::LocalLoggerOptions options;
+    Partout::Models::LogOptions options;
     Passepartout::Models::AppConstants_log_filenames filenames;
 
     bool operator==(const AppConstants_log& other) const;

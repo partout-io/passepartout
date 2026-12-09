@@ -117,7 +117,7 @@ public final class AppContext {
             guard self != nil else { return }
             let level = pspLogLevel(
                 extensiveLogging: preferences[\.extensiveLogging],
-                defaultLevel: appConfiguration.constants.log.options.maxDebugLogLevel
+                defaultLevel: appConfiguration.constants.log.options.maxLevel
             )
             PartoutLogger.update(maxLevel: level)
         }
