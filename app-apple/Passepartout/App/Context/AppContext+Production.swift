@@ -38,14 +38,7 @@ extension AppContext {
             with: appConfiguration,
             preferences: preferences,
             localURL: appConfiguration.urlForAppLog,
-            backendFactory: { url, options, privateData in
-                do {
-                    return try NativeLoggingBackend(url: url, options: options, privateData: privateData)
-                } catch {
-                    NSLog("Unable to initialize native logging: \(error)")
-                    return MemoryLoggingBackend(url: url, options: options, privateData: privateData)
-                }
-            }
+            backendFactory: { NativeLoggingBackend(url: $0, options: $1, privateData: $2) }
         )
         pspLog(.app, .notice, "Partout \(PartoutRuntime.version)")
 

@@ -51,12 +51,12 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
         }())
 
         // Register once with the loaded preferences, before decoding the profile.
-        try pspLogRegister(
+        pspLogRegister(
             for: .tunnel,
             with: appConfiguration,
             preferences: preferences,
             localURL: appConfiguration.urlForTunnelLog,
-            backendFactory: { try NativeLoggingBackend(url: $0, options: $1, privateData: $2) }
+            backendFactory: { NativeLoggingBackend(url: $0, options: $1, privateData: $2) }
         )
         pspLog(.app, .notice, "Partout version: \(PartoutRuntime.version)")
         pspLog(.app, .notice, "Partout version (Swift): \(PartoutCore.version)")

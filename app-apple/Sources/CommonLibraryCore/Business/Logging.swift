@@ -82,9 +82,9 @@ public func pspLogRegister(
     with appConfiguration: ABI.AppConfiguration,
     preferences: AppPreferencesStore,
     localURL: URL?,
-    backendFactory: (URL, LogOptions, Bool) throws -> any LoggingBackend
-) rethrows -> PartoutLoggerContext {
-    let logger = try PartoutLogger.logger(
+    backendFactory: (URL, LogOptions, Bool) -> any LoggingBackend
+) -> PartoutLoggerContext {
+    let logger = PartoutLogger.logger(
         preferences: preferences,
         parameters: appConfiguration.constants.log,
         localURL: localURL,
@@ -107,8 +107,8 @@ extension PartoutLogger {
         parameters: ABI.AppConstants.Log,
         localURL: URL?,
         target: LoggingTarget,
-        backendFactory: (URL, LogOptions, Bool) throws -> any LoggingBackend
-    ) rethrows -> PartoutLogger {
+        backendFactory: (URL, LogOptions, Bool) -> any LoggingBackend
+    ) -> PartoutLogger {
         var options = parameters.options
         options.format = target == .tunnel ? parameters.format.tunnel : parameters.format.app
         options.maxLevel = pspLogLevel(
@@ -117,7 +117,7 @@ extension PartoutLogger {
         )
         let privateData = preferences[\.logsPrivateData]
         return PartoutLogger(
-            backend: try localURL.map { try backendFactory($0, options, privateData) },
+            backend: localURL.map { backendFactory($0, options, privateData) },
             maxLevel: options.maxLevel,
             logsPrivateData: privateData
         )
