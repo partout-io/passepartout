@@ -27,7 +27,7 @@ extension ABI.Issue {
 
     static func withMetadata(_ metadata: Metadata) async -> ABI.Issue {
         let parameters = metadata.appConfiguration.constants.log
-        let appLog = pspLogCurrent(parameters)
+        let appLog = pspLogLiveFormatted(parameters)
             .joined(separator: "\n")
             .data(using: .utf8)
 

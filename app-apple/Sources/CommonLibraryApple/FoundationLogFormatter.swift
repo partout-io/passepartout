@@ -20,7 +20,7 @@ public final class FoundationLogFormatter: LogFormatter {
     }
 }
 
-public func pspLogCurrent(_ parameters: ABI.AppConstants.Log) -> [String] {
+public func pspLogLiveFormatted(_ parameters: ABI.AppConstants.Log) -> [String] {
     let formatter = FoundationLogFormatter(
         dateFormat: parameters.formatter.timestamp,
         messageFormat: parameters.formatter.message
