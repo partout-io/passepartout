@@ -160,7 +160,7 @@ private extension AppContext {
         PartoutLogger.update(logsPrivateData: preferences[\.logsPrivateData])
         if !preferences[\.logsPrivateData] {
             do {
-                try LoggingFiles.reset(at: appConfiguration.urlForTunnelLog)
+                try PartoutLogger.reset(at: appConfiguration.urlForTunnelLog)
             } catch {
                 pspLog(.app, .error, "Unable to reset tunnel log: \(error)")
             }

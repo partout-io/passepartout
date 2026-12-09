@@ -37,7 +37,7 @@ public func pspLogFlush() {
 }
 
 public func pspLogEntriesAvailable(at url: URL) -> [ABI.LogEntry] {
-    LoggingFiles
+    PartoutLogger
         .availableLogs(at: url)
         .sorted {
             $0.key > $1.key
@@ -48,7 +48,7 @@ public func pspLogEntriesAvailable(at url: URL) -> [ABI.LogEntry] {
 }
 
 public func pspLogEntriesPurge(at url: URL) {
-    LoggingFiles
+    PartoutLogger
         .purgeLogs(at: url)
 }
 
