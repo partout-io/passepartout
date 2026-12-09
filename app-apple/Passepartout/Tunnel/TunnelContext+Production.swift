@@ -170,7 +170,6 @@ private extension TunnelContext {
                 logsSnapshots: false
             ),
             defaults: defaults,
-            logsPrivateData: preferences[\.logsPrivateData],
             cacheDir: cachesURL.path(),
             minDataCountDelta: appConfiguration.constants.tunnel.minDataCountDelta,
             cryptoBackend: CryptoBackend(rawValue: preferences[\.cryptoBackend]),

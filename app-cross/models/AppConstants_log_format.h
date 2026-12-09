@@ -10,13 +10,13 @@
 * Do not edit the class manually.
 */
 /*
- * AppConstants_log_formatter.h
+ * AppConstants_log_format.h
  *
- *
+ * Log formats for the app and tunnel.
  */
 
-#ifndef AppConstants_log_formatter_H_
-#define AppConstants_log_formatter_H_
+#ifndef AppConstants_log_format_H_
+#define AppConstants_log_format_H_
 
 #include <partout/models/Helpers.h>
 #include <string>
@@ -24,14 +24,14 @@
 namespace Passepartout::Models
 {
 
-struct  AppConstants_log_formatter
+struct  AppConstants_log_format
 {
 
-    std::string timestamp;
-    std::string message;
+    std::string app;
+    std::string tunnel;
 
-    bool operator==(const AppConstants_log_formatter& other) const;
-    bool operator!=(const AppConstants_log_formatter& other) const;
+    bool operator==(const AppConstants_log_format& other) const;
+    bool operator!=(const AppConstants_log_format& other) const;
 
     /// <summary>
     /// Validate the current data in the model. Throws a ValidationException on failure.
@@ -51,12 +51,12 @@ struct  AppConstants_log_formatter
     bool Validate(std::stringstream& msg, const std::string& pathPrefix) const;
 
     ::Partout::Json ToJson() const;
-    static AppConstants_log_formatter FromJson(const ::Partout::Json& j);
+    static AppConstants_log_format FromJson(const ::Partout::Json& j);
 };
 
- void to_json(nlohmann::json& j, const AppConstants_log_formatter& o);
- void from_json(const nlohmann::json& j, AppConstants_log_formatter& o);
+ void to_json(nlohmann::json& j, const AppConstants_log_format& o);
+ void from_json(const nlohmann::json& j, AppConstants_log_format& o);
 
 } // namespace Passepartout::Models
 
-#endif /* AppConstants_log_formatter_H_ */
+#endif /* AppConstants_log_format_H_ */

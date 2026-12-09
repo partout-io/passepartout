@@ -197,16 +197,17 @@ components:
           properties:
             tag:
               type: string
-            formatter:
+            format:
+              description: Log formats for the app and tunnel.
               type: object
               properties:
-                timestamp:
+                app:
                   type: string
-                message:
+                tunnel:
                   type: string
               required:
-              - timestamp
-              - message
+              - app
+              - tunnel
             sinceLast:
               type: number
             options:
@@ -223,7 +224,7 @@ components:
               - tunnel
           required:
           - tag
-          - formatter
+          - format
           - sinceLast
           - options
           - filenames

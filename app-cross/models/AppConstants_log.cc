@@ -48,7 +48,7 @@ bool AppConstants_log::operator==(const AppConstants_log& other) const
 {
     return
 
-    tag == other.tag && formatter == other.formatter && sinceLast == other.sinceLast && options == other.options && filenames == other.filenames;
+    tag == other.tag && format == other.format && sinceLast == other.sinceLast && options == other.options && filenames == other.filenames;
 }
 
 bool AppConstants_log::operator!=(const AppConstants_log& other) const
@@ -62,7 +62,7 @@ void to_json(nlohmann::json& j, const AppConstants_log& o)
 
         j["tag"] = o.tag;
 
-        j["formatter"] = o.formatter;
+        j["format"] = o.format;
 
         j["sinceLast"] = o.sinceLast;
 
@@ -77,7 +77,7 @@ void from_json(const nlohmann::json& j, AppConstants_log& o)
     AppConstants_log parsed{};
     Partout::Models::ReadJsonValue(j.at("tag"), parsed.tag);
 
-    Partout::Models::ReadJsonValue(j.at("formatter"), parsed.formatter);
+    Partout::Models::ReadJsonValue(j.at("format"), parsed.format);
 
     Partout::Models::ReadJsonValue(j.at("sinceLast"), parsed.sinceLast);
 

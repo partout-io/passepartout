@@ -45,6 +45,10 @@ public func pspLogLive(sinceLast: TimeInterval) -> [LogLine] {
     return logger.backend?.live(sinceLast: sinceLast, maxLevel: logger.maxLevel) ?? []
 }
 
+public func pspLogLiveFormatted(_ parameters: ABI.AppConstants.Log) -> [String] {
+    pspLogLive(sinceLast: parameters.sinceLast).map(\.message)
+}
+
 public func pspLogFlush() {
     PartoutLogger.default.backend?.flush()
 }
@@ -84,7 +88,7 @@ public func pspLogRegister(
         preferences: preferences,
         parameters: appConfiguration.constants.log,
         localURL: localURL,
-        messageFormatter: target == .tunnel ? tunnelLogMessage : nil,
+        target: target,
         backendFactory: backendFactory
     )
     PartoutLogger.register(logger)
@@ -95,12 +99,6 @@ public func pspLogRegister(
     return .global
 }
 
-/// Format profile context consistently for Swift and native records.
-func tunnelLogMessage(_ context: PartoutLoggerContext, _ message: String) -> String {
-    let prefix = "[\(context.profileId?.uuidString.prefix(8) ?? "GLOBAL")]"
-    return "\(prefix) \(message)"
-}
-
 // MARK: - Helpers
 
 extension PartoutLogger {
@@ -108,10 +106,11 @@ extension PartoutLogger {
         preferences: AppPreferencesStore,
         parameters: ABI.AppConstants.Log,
         localURL: URL?,
-        messageFormatter: PrintFunction? = nil,
+        target: LoggingTarget,
         backendFactory: (URL, LogOptions, Bool) throws -> any LoggingBackend
     ) rethrows -> PartoutLogger {
         var options = parameters.options
+        options.format = target == .tunnel ? parameters.format.tunnel : parameters.format.app
         options.maxLevel = pspLogLevel(
             extensiveLogging: preferences[\.extensiveLogging],
             defaultLevel: options.maxLevel
@@ -120,8 +119,7 @@ extension PartoutLogger {
         return PartoutLogger(
             backend: try localURL.map { try backendFactory($0, options, privateData) },
             maxLevel: options.maxLevel,
-            logsPrivateData: privateData,
-            willPrint: messageFormatter ?? { $1 }
+            logsPrivateData: privateData
         )
     }
 

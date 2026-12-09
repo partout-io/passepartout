@@ -215,11 +215,9 @@ extension AppContext {
             }
         )
 
-        let logFormatter = appConfiguration.makeLogFormatter()
         let logging = TunnelObservable.Logging(
             maxDebugLogLevel: appConfiguration.constants.log.options.maxLevel,
-            sinceLast: appConfiguration.constants.log.sinceLast,
-            formatter: logFormatter
+            sinceLast: appConfiguration.constants.log.sinceLast
         )
         let tunnelObservable = TunnelObservable(
             tunnel: tunnel,

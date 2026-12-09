@@ -7,15 +7,6 @@ import Partout
 import Testing
 
 struct LoggingTests {
-    @Test
-    func givenLogContext_whenFormatting_thenUsesOnlyItsProfileIdentity() {
-        #expect(tunnelLogMessage(.global, "Initialized") == "[GLOBAL] Initialized")
-        let context = PartoutLoggerContext(Profile.ID(uuidString: "abcdef12-1111-1111-1111-111111111111")!)
-        #expect(tunnelLogMessage(context, "Connected") == "[ABCDEF12] Connected")
-        // Message text cannot impersonate record context.
-        #expect(tunnelLogMessage(.global, "[ABCDEF12] Connected") == "[GLOBAL] [ABCDEF12] Connected")
-    }
-
     @Test(arguments: [false, true])
     func givenPreferences_whenConfigureLogging_thenFactoryReceivesResolvedSettings(extensiveLogging: Bool) {
         var preferences = ABI.AppPreferences.default()
@@ -28,17 +19,19 @@ struct LoggingTests {
             preferences: AppPreferencesStore(preferences),
             parameters: .init(
                 tag: "tests",
-                formatter: .init(timestamp: "", message: ""),
+                format: .init(app: "%t - %m", tunnel: "%t - %c %m"),
                 sinceLast: 0,
-                options: .init(
+                options: .withDefaults(
                     maxLevel: .info,
                     maxSize: 0,
-                    maxBufferedLines: 0
+                    maxHistoryLines: 0
                 ),
                 filenames: .init(app: "", tunnel: "")
             ),
             localURL: url,
+            target: .app,
             backendFactory: { url, options, privateData in
+                #expect(options.format == "%t - %m")
                 receivedOptions = options
                 receivedPrivateData = privateData
                 return MemoryLoggingBackend(url: url, options: options, privateData: privateData)
@@ -49,7 +42,7 @@ struct LoggingTests {
         #expect(receivedPrivateData == true)
         #expect(receivedOptions?.maxLevel == (extensiveLogging ? .debug : .info))
         #expect(receivedOptions?.maxSize == 0)
-        #expect(receivedOptions?.maxBufferedLines == 0)
+        #expect(receivedOptions?.maxHistoryLines == 0)
         #expect(sut.maxLevel == receivedOptions?.maxLevel)
         #expect(sut.backend?.url == url)
     }

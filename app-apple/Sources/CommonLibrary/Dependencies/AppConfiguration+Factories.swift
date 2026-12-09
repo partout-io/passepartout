@@ -129,13 +129,6 @@ extension ABI.AppConfiguration {
         }
     }
 
-    public func makeLogFormatter() -> LogFormatter {
-        FoundationLogFormatter(
-            dateFormat: constants.log.formatter.timestamp,
-            messageFormat: constants.log.formatter.message
-        )
-    }
-
     public func makeNETunnelStrategy(
         _ ctx: PartoutLoggerContext,
         coder: NEProtocolCoder,

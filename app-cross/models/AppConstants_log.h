@@ -20,7 +20,7 @@
 
 #include <partout/models/Helpers.h>
 #include <string>
-#include "AppConstants_log_formatter.h"
+#include "AppConstants_log_format.h"
 #include <partout/models/LogOptions.h>
 #include "AppConstants_log_filenames.h"
 
@@ -31,7 +31,7 @@ struct  AppConstants_log
 {
 
     std::string tag;
-    Passepartout::Models::AppConstants_log_formatter formatter;
+    Passepartout::Models::AppConstants_log_format format;
     double sinceLast;
     Partout::Models::LogOptions options;
     Passepartout::Models::AppConstants_log_filenames filenames;

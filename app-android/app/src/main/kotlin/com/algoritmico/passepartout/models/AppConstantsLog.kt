@@ -24,7 +24,7 @@
 package com.algoritmico.passepartout.models
 
 import com.algoritmico.passepartout.models.AppConstantsLogFilenames
-import com.algoritmico.passepartout.models.AppConstantsLogFormatter
+import com.algoritmico.passepartout.models.AppConstantsLogFormat
 import io.partout.models.LogOptions
 
 import kotlinx.serialization.Serializable
@@ -35,7 +35,7 @@ import kotlinx.serialization.Contextual
  * 
  *
  * @param tag 
- * @param formatter 
+ * @param format Log formats for the app and tunnel.
  * @param sinceLast 
  * @param options 
  * @param filenames 
@@ -47,8 +47,9 @@ data class AppConstantsLog (
     @SerialName(value = "tag")
     val tag: kotlin.String,
 
-    @SerialName(value = "formatter")
-    val formatter: AppConstantsLogFormatter,
+    /* Log formats for the app and tunnel. */
+    @SerialName(value = "format")
+    val format: AppConstantsLogFormat,
 
     @SerialName(value = "sinceLast")
     val sinceLast: kotlin.Double,
