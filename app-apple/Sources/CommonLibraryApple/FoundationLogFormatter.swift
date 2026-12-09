@@ -19,3 +19,13 @@ public final class FoundationLogFormatter: LogFormatter {
         return String(format: messageFormat, formattedTimestamp, message)
     }
 }
+
+public func pspLogCurrent(_ parameters: ABI.AppConstants.Log) -> [String] {
+    let logger = PartoutLogger.default
+    let formatter = FoundationLogFormatter(
+        dateFormat: parameters.formatter.timestamp,
+        messageFormat: parameters.formatter.message
+    )
+    let lines = logger.backend?.live(sinceLast: parameters.sinceLast, maxLevel: logger.maxLevel) ?? []
+    return lines.map(formatter.localMapper)
+}

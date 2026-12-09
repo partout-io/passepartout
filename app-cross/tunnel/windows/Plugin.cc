@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0
 
+#include <partout.h>
 #include "PackageConstants.h"
 #include "../UnimplementedFeatures.h"
 #include "TunnelDefaults.h"
@@ -143,7 +144,8 @@ std::string ReadProfile(winrt::Windows::Networking::Vpn::VpnChannel const &chann
     }
 }
 
-void LogNative(void *, const char *profile_id, int, const char *message) noexcept {
+void LogNative(void *, int, const partout_log_context *log_context, const char *message) noexcept {
+    const char *profile_id = log_context ? log_context->profile_id : nullptr;
     try {
         if (!message) return;
         const auto text = profile_id && logs_private_data.load() ?
@@ -193,7 +195,7 @@ struct ChannelSession {
                 Partout::Json::Parse(winrt::to_string(encoded_preferences))
             );
         }
-        Partout::Runtime::InitializationOptions init{};
+        Partout::Runtime::LogOptions init{};
         init.logger_fn = LogNative;
         init.log_level = Partout::Runtime::LogLevel::Debug;
         init.logs_private_data = preferences.logsPrivateData;

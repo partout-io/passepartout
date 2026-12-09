@@ -152,17 +152,6 @@ private extension TunnelContext {
             throw error
         }
 
-        // Replace the bootstrap logger with the profile-aware logger configured
-        // from the preferences loaded by the tunnel provider.
-        let logFormatter = appConfiguration.makeLogFormatter()
-        _ = pspLogRegister(
-            for: .tunnelProfile(profile.id),
-            with: appConfiguration,
-            preferences: preferences,
-            localURL: appConfiguration.urlForTunnelLog,
-            localMapper: logFormatter.localMapper
-        )
-
         // Clean up residual Swift/Zig mismatches
         var builder = profile.builder()
         builder.modules = try builder.modules.map {
@@ -185,8 +174,7 @@ private extension TunnelContext {
             cacheDir: cachesURL.path(),
             minDataCountDelta: appConfiguration.constants.tunnel.minDataCountDelta,
             cryptoBackend: CryptoBackend(rawValue: preferences[\.cryptoBackend]),
-            featureFlags: preferences.enabledFlags().daemonFeatureFlags,
-            logger: logger
+            featureFlags: preferences.enabledFlags().daemonFeatureFlags
         )
 
         return ProductionRuntime(
@@ -214,15 +202,4 @@ private struct TaggedProfileCoder: ProfileCoder {
     }
 }
 
-private nonisolated func logger(
-    _ ctx: UnsafeMutableRawPointer?,
-    _ profileId: UnsafePointer<CChar>?,
-    _ level: Int32,
-    _ message: UnsafePointer<CChar>?
-) {
-    guard let level = DebugLog.Level(rawValue: Int(level)),
-          let message else { return }
-    let profileId = profileId.flatMap { Profile.ID(uuidString: String(cString: $0)) }
-    pp_log_id(profileId, .core, level, String(cString: message))
-}
 #endif

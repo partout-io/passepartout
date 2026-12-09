@@ -14,7 +14,7 @@ extension ErrorHandler {
                 ABI.AppError($0).localizedDescription(style: .errorHandler)
             },
             beforeAlert: {
-                let detail = $0.debugDescription(withSensitiveData: PartoutLogger.default.logsModules)
+                let detail = $0.debugDescription(withSensitiveData: PartoutLogger.default.logsPrivateData)
                 pspLog(.app, .error, "Error handler being presented: \(detail)")
             }
         )

@@ -65,12 +65,12 @@ extension ABI.VersionRelease: OpenAPIEncodable {
 // MARK: - Decodable
 
 extension OpenAPILocalLoggerOptions: OpenAPIDecodable {
-    public var maxDebugLogLevel: DebugLog.Level {
-        DebugLog.Level(rawValue: maxLevel.rawValue) ?? .info
+    public var maxDebugLogLevel: LogLevel {
+        LogLevel(rawValue: maxLevel.rawValue) ?? .info
     }
 
-    public var fromProto: LocalLogger.Options {
-        LocalLogger.Options(
+    public var fromProto: LoggingOptions {
+        LoggingOptions(
             maxLevel: maxDebugLogLevel,
             maxSize: UInt64(maxSize),
             maxBufferedLines: maxBufferedLines,

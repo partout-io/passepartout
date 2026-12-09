@@ -12,9 +12,8 @@ struct AppErrorLoggingTests {
     func descriptionsFollowPrivateDataPreference(logsPrivateData: Bool) {
         let previous = PartoutLogger.default
         defer { PartoutLogger.register(previous) }
-        var logger = PartoutLogger.Builder()
-        logger.logsModules = logsPrivateData
-        PartoutLogger.register(logger.build())
+        let logger = PartoutLogger(logsPrivateData: logsPrivateData)
+        PartoutLogger.register(logger)
 
         let credentials = OpenVPN.Credentials(username: "private-user", password: "private-password", otpMethod: .none)
         let builder = OpenVPNModule.Builder(credentials: credentials)

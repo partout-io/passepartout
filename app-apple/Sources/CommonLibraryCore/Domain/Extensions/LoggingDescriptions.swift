@@ -6,7 +6,7 @@ import Partout
 
 extension ABI.AppProfileHeader: CustomStringConvertible {
     public var description: String {
-        if PartoutLogger.default.logsModules, let json = try? ABI.encodeJSON(self) {
+        if PartoutLogger.default.logsPrivateData, let json = try? ABI.encodeJSON(self) {
             return json
         }
         return "ProfileHeader(id=\(id), modules=\(moduleTypes.map(\.rawValue)), sharing=\(sharingFlags.map(\.rawValue).sorted()), features=\(requiredFeatures.map(\.rawValue).sorted()))"
@@ -15,7 +15,7 @@ extension ABI.AppProfileHeader: CustomStringConvertible {
 
 extension OpenAPIAppProfileHeader: CustomStringConvertible {
     public var description: String {
-        if PartoutLogger.default.logsModules, let json = try? ABI.encodeJSON(self) {
+        if PartoutLogger.default.logsPrivateData, let json = try? ABI.encodeJSON(self) {
             return json
         }
         return "ProfileHeader(id=\(id), modules=\(moduleTypes.map(\.rawValue)), sharing=\(sharingFlags.map(\.rawValue).sorted()), features=\(requiredFeatures.map(\.rawValue).sorted()))"
@@ -24,7 +24,7 @@ extension OpenAPIAppProfileHeader: CustomStringConvertible {
 
 extension ABI.AppTunnelInfo: CustomStringConvertible {
     public var description: String {
-        if PartoutLogger.default.logsModules, let json = try? ABI.encodeJSON(self) {
+        if PartoutLogger.default.logsPrivateData, let json = try? ABI.encodeJSON(self) {
             return json
         }
         return "TunnelInfo(id=\(id), status=\(status.rawValue), onDemand=\(onDemand), lastError=\(lastErrorCode ?? "none"))"
@@ -41,7 +41,7 @@ extension ABI.ProfileSharingFlag: CustomStringConvertible {
 
 extension ABI.ProfileEvent: CustomStringConvertible {
     public var description: String {
-        if PartoutLogger.default.logsModules, let json = try? ABI.encodeJSON(self) {
+        if PartoutLogger.default.logsPrivateData, let json = try? ABI.encodeJSON(self) {
             return json
         }
         return switch self {
@@ -59,7 +59,7 @@ extension ABI.ProfileEvent: CustomStringConvertible {
 
 extension ABI.ConfigEvent: CustomStringConvertible {
     public var description: String {
-        if PartoutLogger.default.logsModules, let json = try? ABI.encodeJSON(self) {
+        if PartoutLogger.default.logsPrivateData, let json = try? ABI.encodeJSON(self) {
             return json
         }
         return switch self {
@@ -70,7 +70,7 @@ extension ABI.ConfigEvent: CustomStringConvertible {
 
 extension ConfigBundle: CustomStringConvertible {
     public var description: String {
-        if PartoutLogger.default.logsModules, let json = try? ABI.encodeJSON(self) {
+        if PartoutLogger.default.logsPrivateData, let json = try? ABI.encodeJSON(self) {
             return json
         }
         return "ConfigBundle(flags=\(map.keys.map(\.rawValue).sorted()), dataEntries=\(map.values.filter { $0.data != nil }.count))"
@@ -79,7 +79,7 @@ extension ConfigBundle: CustomStringConvertible {
 
 extension OpenAPIConfigBundleConfig: CustomStringConvertible {
     public var description: String {
-        if PartoutLogger.default.logsModules, let json = try? ABI.encodeJSON(self) {
+        if PartoutLogger.default.logsPrivateData, let json = try? ABI.encodeJSON(self) {
             return json
         }
         return "Config(rate=\(rate), minBuild=\(minBuild.map(String.init) ?? "none"), hasData=\(data != nil))"

@@ -12,9 +12,8 @@ extension AppErrorLoggingTests {
         func profileDescriptionsFollowPrivacy(logsPrivateData: Bool) {
             let previous = PartoutLogger.default
             defer { PartoutLogger.register(previous) }
-            var logger = PartoutLogger.Builder()
-            logger.logsModules = logsPrivateData
-            PartoutLogger.register(logger.build())
+            let logger = PartoutLogger(logsPrivateData: logsPrivateData)
+            PartoutLogger.register(logger)
             let header = ABI.AppProfileHeader(
                 id: UUID(), name: "private-name", moduleTypes: [.OpenVPN],
                 primaryModuleType: .OpenVPN, secondaryModuleTypes: [],
@@ -43,9 +42,8 @@ extension AppErrorLoggingTests {
         func configDescriptionsFollowPrivacy(logsPrivateData: Bool) {
             let previous = PartoutLogger.default
             defer { PartoutLogger.register(previous) }
-            var logger = PartoutLogger.Builder()
-            logger.logsModules = logsPrivateData
-            PartoutLogger.register(logger.build())
+            let logger = PartoutLogger(logsPrivateData: logsPrivateData)
+            PartoutLogger.register(logger)
             let config = OpenAPIConfigBundleConfig(rate: 100, data: .object(["token": .string("private-token")]))
             let flag = ABI.ConfigFlag.allCases[0]
             let bundle = ConfigBundle(map: [flag: config])

@@ -25,24 +25,9 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
             distributionTarget: distributionTarget,
             buildTarget: .tunnel
         )
-        let logFormatter = appConfiguration.makeLogFormatter()
-
-        // Register essential logger ASAP because the profile context
-        // can only be defined after decoding the profile. We would
-        // in fact miss profile decoding errors. Re-register the
-        // profile-aware context later.
-        _ = pspLogRegister(
-            for: .tunnelGlobal,
-            with: appConfiguration,
-            preferences: AppPreferencesStore(),
-            localURL: appConfiguration.urlForTunnelLog,
-            localMapper: logFormatter.localMapper
-        )
-        pspLog(.app, .notice, "Partout version: \(PartoutRuntime.version)")
-        pspLog(.app, .notice, "Partout version (Swift): \(PartoutCore.version)")
-
         // The app may propagate its local preferences on manual start
         let isInteractive = options?[TunnelObservable.Options.isManualKey] == true as NSNumber
+        var invalidStartPreferences = false
         let startPreferences: ABI.AppPreferences? = {
             guard let encodedPreferences = options?[TunnelObservable.Options.appPreferences] as? Data else {
                 return nil
@@ -50,7 +35,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
             do {
                 return try ABI.decode(ABI.AppPreferences.self, from: encodedPreferences)
             } catch {
-                pspLog(.app, .error, "Unable to decode startTunnel() preferences")
+                invalidStartPreferences = true
                 return nil
             }
         }()
@@ -65,9 +50,22 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
             return persistedPreferences
         }())
 
-        // A new redacted session must not inherit sensitive buffered or persisted lines.
-        if !preferences[\.logsPrivateData] {
-            try PartoutLogger.default.resetLog()
+        // Register once with the loaded preferences, before decoding the profile.
+        pspLogBackend = try NativeLoggingBackend(
+            url: appConfiguration.urlForTunnelLog,
+            options: appConfiguration.constants.log.options.fromProto,
+            privateData: preferences[\.logsPrivateData]
+        )
+        pspLogRegister(
+            for: .tunnel,
+            with: appConfiguration,
+            preferences: preferences,
+            localURL: appConfiguration.urlForTunnelLog
+        )
+        pspLog(.app, .notice, "Partout version: \(PartoutRuntime.version)")
+        pspLog(.app, .notice, "Partout version (Swift): \(PartoutCore.version)")
+        if invalidStartPreferences {
+            pspLog(.app, .error, "Unable to decode startTunnel() preferences")
         }
 
         let preferenceSource = startPreferences == nil ? "persisted" : "app start"

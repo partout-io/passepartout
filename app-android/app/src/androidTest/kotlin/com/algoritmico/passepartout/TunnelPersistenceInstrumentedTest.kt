@@ -76,7 +76,7 @@ class TunnelPersistenceInstrumentedTest {
                             started.complete(args!![0] as String)
                             0
                         }
-                        "partoutInit", "partoutDaemonStop", "partoutDaemonHold" -> null
+                        "partoutLogInit", "partoutDaemonStop", "partoutDaemonHold" -> null
                         else -> error("Unexpected native call: ${call.name}")
                     }
                 } as PartoutWrapperProtocol

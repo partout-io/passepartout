@@ -20,9 +20,7 @@ struct LoggingTests {
     func givenPrivateDataPreference_whenConfigureLogging_thenEnablesSensitiveValues() {
         var preferences = ABI.AppPreferences.default()
         preferences.logsPrivateData = true
-        var sut = PartoutLogger.Builder()
-
-        sut.configureLogging(
+        let sut = PartoutLogger.logger(
             preferences: AppPreferencesStore(preferences),
             parameters: .init(
                 tag: "tests",
@@ -35,12 +33,9 @@ struct LoggingTests {
                 ),
                 filenames: .init(app: "", tunnel: "")
             ),
-            localURL: nil,
-            localMapper: nil
+            localURL: nil
         )
 
-        #expect(sut.logsAddresses)
-        #expect(sut.logsModules)
-        #expect(!sut.logsRawBytes)
+        #expect(sut.logsPrivateData)
     }
 }

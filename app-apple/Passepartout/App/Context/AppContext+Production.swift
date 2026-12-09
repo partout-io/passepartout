@@ -33,13 +33,20 @@ extension AppContext {
             UserDefaultsAppPreferences(defaults: defaults)
         )
 
-        let logFormatter = appConfiguration.makeLogFormatter()
+        do {
+            pspLogBackend = try NativeLoggingBackend(
+                url: appConfiguration.urlForAppLog,
+                options: appConfiguration.constants.log.options.fromProto,
+                privateData: preferences[\.logsPrivateData]
+            )
+        } catch {
+            NSLog("Unable to initialize native logging: \(error)")
+        }
         let ctx = pspLogRegister(
             for: .app,
             with: appConfiguration,
             preferences: preferences,
-            localURL: appConfiguration.urlForAppLog,
-            localMapper: logFormatter.localMapper
+            localURL: appConfiguration.urlForAppLog
         )
         pspLog(.app, .notice, "Partout \(PartoutRuntime.version)")
 
@@ -209,6 +216,7 @@ extension AppContext {
             }
         )
 
+        let logFormatter = appConfiguration.makeLogFormatter()
         let logging = TunnelObservable.Logging(
             maxDebugLogLevel: appConfiguration.constants.log.options.maxDebugLogLevel,
             sinceLast: appConfiguration.constants.log.sinceLast,
