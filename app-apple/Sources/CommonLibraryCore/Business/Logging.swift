@@ -32,6 +32,23 @@ public func pspLogLevel(
     extensiveLogging ? .debug : defaultLevel
 }
 
+public var pspLogsPrivateData: Bool {
+    PartoutLogger.default.logsPrivateData
+}
+
+public func pspLogUpdate(maxLevel: LogLevel? = nil, logsPrivateData: Bool? = nil) {
+    PartoutLogger.update(maxLevel: maxLevel, logsPrivateData: logsPrivateData)
+}
+
+public func pspLogReset(at url: URL) throws {
+    try PartoutLogger.reset(at: url)
+}
+
+public func pspLogLive(sinceLast: TimeInterval) -> [LogLine] {
+    let logger = PartoutLogger.default
+    return logger.backend?.live(sinceLast: sinceLast, maxLevel: logger.maxLevel) ?? []
+}
+
 public func pspLogFlush() {
     PartoutLogger.default.backend?.flush()
 }

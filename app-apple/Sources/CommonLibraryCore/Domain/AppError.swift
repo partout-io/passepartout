@@ -180,7 +180,7 @@ extension ABI.AppError {
 extension ABI.AppError: CustomDebugStringConvertible {
     public var debugDescription: String {
         let prefix = "AppError.\(code.rawValue)"
-        let withSensitiveData = PartoutLogger.default.logsPrivateData
+        let withSensitiveData = pspLogsPrivateData
         switch self {
         case .malformedModule(let module, let reason):
             let description = LoggableModule(module).debugDescription(withSensitiveData: withSensitiveData)
