@@ -70,7 +70,7 @@ class AppContext(
         )
         val preferences = userPreferencesObservable.currentPreferences
         AppLog.i(logTag, "Preferences: $preferences")
-        library.partoutInit(androidConstants.tags.partoutApp, preferences.logsPrivateData)
+        library.partoutLogInit(androidConstants.tags.partoutApp, preferences.logsPrivateData)
 
         // Static app configuration
         val bundle = applicationContext.appBundle()

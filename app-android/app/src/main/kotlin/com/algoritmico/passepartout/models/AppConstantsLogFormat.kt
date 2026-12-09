@@ -29,20 +29,20 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
 
 /**
- * 
+ * Log formats for the app and tunnel.
  *
- * @param timestamp 
- * @param message 
+ * @param app 
+ * @param tunnel 
  */
 @Serializable
 
-data class AppConstantsLogFormatter (
+data class AppConstantsLogFormat (
 
-    @SerialName(value = "timestamp")
-    val timestamp: kotlin.String,
+    @SerialName(value = "app")
+    val app: kotlin.String,
 
-    @SerialName(value = "message")
-    val message: kotlin.String
+    @SerialName(value = "tunnel")
+    val tunnel: kotlin.String
 
 ) {
 

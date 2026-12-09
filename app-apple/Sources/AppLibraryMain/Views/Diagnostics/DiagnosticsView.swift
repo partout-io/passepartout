@@ -29,9 +29,6 @@ struct DiagnosticsView: View {
     var availableTunnelLogs: (() async -> [ABI.LogEntry])?
 
     @State
-    private var logsPrivateData = false
-
-    @State
     private var tunnelLogs: [ABI.LogEntry] = []
 
     @State

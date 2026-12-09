@@ -21,7 +21,7 @@ extension AppContext {
             with: appConfiguration,
             preferences: .init(),
             localURL: nil,
-            localMapper: \.message
+            backendFactory: { MemoryLoggingBackend(url: $0, options: $1, privateData: $2) }
         )
 
         let iapManager = IAPManager(

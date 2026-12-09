@@ -454,12 +454,9 @@
 "web_uploader.title" = "Wyślij do Apple TV";
 "views.tv.profiles.import_local" = "Importuj profil";
 "views.tv.connection_profiles.web_import_description" = "Udostępnij profil przez iCloud lub wybierz „Importuj profil”, aby wyświetlić kod QR. Zeskanuj go za pomocą Passepartout na iPhonie, iPadzie lub Macu, aby wysłać profil do tego telewizora, albo użyj przeglądarki internetowej, aby przesłać plik konfiguracji.";
-
 "android.search.title" = "Szukaj";
 "android.search.clear" = "Wyczyść wyszukiwanie";
 "android.vpn.settings" = "Ustawienia VPN";
 "android.vpn.restore_failed" = "Nie można przywrócić połączenia VPN";
 "android.vpn.restore_help" = "Otwórz Passepartout, aby skonfigurować prawidłowy profil. Jeśli połączenia bez VPN są blokowane, użyj ustawień VPN systemu Android, aby zarządzać zawsze aktywną siecią VPN.";
-
 "android.vpn.delete_blocked" = "Przed usunięciem profili zarządzaj zawsze aktywną siecią VPN w ustawieniach VPN systemu Android.";
-

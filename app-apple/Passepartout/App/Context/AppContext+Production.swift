@@ -33,13 +33,12 @@ extension AppContext {
             UserDefaultsAppPreferences(defaults: defaults)
         )
 
-        let logFormatter = appConfiguration.makeLogFormatter()
         let ctx = pspLogRegister(
             for: .app,
             with: appConfiguration,
             preferences: preferences,
             localURL: appConfiguration.urlForAppLog,
-            localMapper: logFormatter.localMapper
+            backendFactory: { NativeLoggingBackend(url: $0, options: $1, privateData: $2) }
         )
         pspLog(.app, .notice, "Partout \(PartoutRuntime.version)")
 
@@ -210,9 +209,8 @@ extension AppContext {
         )
 
         let logging = TunnelObservable.Logging(
-            maxDebugLogLevel: appConfiguration.constants.log.options.maxDebugLogLevel,
-            sinceLast: appConfiguration.constants.log.sinceLast,
-            formatter: logFormatter
+            maxDebugLogLevel: appConfiguration.constants.log.options.maxLevel,
+            sinceLast: appConfiguration.constants.log.sinceLast
         )
         let tunnelObservable = TunnelObservable(
             tunnel: tunnel,

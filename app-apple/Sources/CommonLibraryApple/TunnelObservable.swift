@@ -7,14 +7,12 @@
 @MainActor @Observable
 public final class TunnelObservable {
     public struct Logging {
-        public let maxDebugLogLevel: DebugLog.Level
+        public let maxDebugLogLevel: LogLevel
         public let sinceLast: Double
-        public let formatter: LogFormatter?
 
-        public init(maxDebugLogLevel: DebugLog.Level, sinceLast: Double, formatter: LogFormatter?) {
+        public init(maxDebugLogLevel: LogLevel, sinceLast: Double) {
             self.maxDebugLogLevel = maxDebugLogLevel
             self.sinceLast = sinceLast
-            self.formatter = formatter
         }
     }
 
@@ -100,7 +98,7 @@ extension TunnelObservable {
             var formatted: [String] = []
             for line in lines {
                 guard !Task.isCancelled else { return [] }
-                formatted.append(logging.formatter?.formattedLog(timestamp: line.timestamp, message: line.message) ?? line.message)
+                formatted.append(line.message)
             }
             return formatted
         } ?? []
@@ -122,7 +120,7 @@ extension TunnelObservable {
         guard !Task.isCancelled else { return [] }
         switch output {
         case .debugLog(let log):
-            return log.lines.map {
+            return log.map {
                 ABI.LogLine(timestamp: $0.timestamp, message: $0.message)
             }
         default:

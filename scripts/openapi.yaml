@@ -197,20 +197,21 @@ components:
           properties:
             tag:
               type: string
-            formatter:
+            format:
+              description: Log formats for the app and tunnel.
               type: object
               properties:
-                timestamp:
+                app:
                   type: string
-                message:
+                tunnel:
                   type: string
               required:
-              - timestamp
-              - message
+              - app
+              - tunnel
             sinceLast:
               type: number
             options:
-              "$ref": "#/components/schemas/LocalLoggerOptions"
+              "$ref": "#/components/schemas/LogOptions"
             filenames:
               type: object
               properties:
@@ -223,7 +224,7 @@ components:
               - tunnel
           required:
           - tag
-          - formatter
+          - format
           - sinceLast
           - options
           - filenames
@@ -769,40 +770,8 @@ components:
       required:
       - filename
       - content
-    LocalLoggerOptions:
+    LogOptions:
       type: object
-      properties:
-        maxLevel:
-          "$ref": "#/components/schemas/LocalLoggerOptions.MaxLevel"
-        maxSize:
-          type: integer
-          description: Maximum size in bytes
-        maxBufferedLines:
-          type: integer
-        maxAge:
-          type:
-          - number
-          - 'null'
-          description: Optional maximum age in seconds
-      required:
-      - maxLevel
-      - maxSize
-      - maxBufferedLines
-    LocalLoggerOptions.MaxLevel:
-      type: integer
-      x-enum-varnames:
-      - fault
-      - error
-      - notice
-      - info
-      - debug
-      enum:
-      - 0
-      - 1
-      - 2
-      - 3
-      - 4
-      description: DebugLog.Level (0=fault, 1=error, 2=notice, 3=info, 4=debug)
     MixedEventShouldReconnect:
       type: object
       additionalProperties: false

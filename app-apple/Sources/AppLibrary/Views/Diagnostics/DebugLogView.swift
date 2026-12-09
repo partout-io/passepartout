@@ -60,7 +60,7 @@ extension DebugLogView {
         content: @escaping ([String]) -> Content
     ) {
         self.init {
-            pspLogCurrent(parameters)
+            pspLogLiveFormatted(parameters)
         } content: {
             content($0)
         }

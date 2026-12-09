@@ -4,8 +4,6 @@
 
 import Partout
 
-public let pspLogFileStrategy = LocalLogger.FileStrategy()
-
 public func pspLog(
     _ category: ABI.AppLogCategory,
     _ level: ABI.AppLogLevel,
@@ -25,25 +23,38 @@ public func pspLog(
 
 public func pspLogLevel(
     extensiveLogging: Bool,
-    defaultLevel: DebugLog.Level
-) -> DebugLog.Level {
+    defaultLevel: LogLevel
+) -> LogLevel {
     extensiveLogging ? .debug : defaultLevel
 }
 
-public func pspLogCurrent(_ parameters: ABI.AppConstants.Log) -> [String] {
+public var pspLogsPrivateData: Bool {
+    PartoutLogger.default.logsPrivateData
+}
+
+public func pspLogUpdate(maxLevel: LogLevel? = nil, logsPrivateData: Bool? = nil) {
+    PartoutLogger.update(maxLevel: maxLevel, logsPrivateData: logsPrivateData)
+}
+
+public func pspLogReset(at url: URL) throws {
+    try PartoutLogger.reset(at: url)
+}
+
+public func pspLogLive(sinceLast: TimeInterval) -> [LogLine] {
     let logger = PartoutLogger.default
-    return logger.currentLog(
-        sinceLast: parameters.sinceLast,
-        maxLevel: logger.maxLevel
-    )
+    return logger.backend?.live(sinceLast: sinceLast, maxLevel: logger.maxLevel) ?? []
+}
+
+public func pspLogLiveFormatted(_ parameters: ABI.AppConstants.Log) -> [String] {
+    pspLogLive(sinceLast: parameters.sinceLast).map(\.message)
 }
 
 public func pspLogFlush() {
-    PartoutLogger.default.flushLog()
+    PartoutLogger.default.backend?.flush()
 }
 
 public func pspLogEntriesAvailable(at url: URL) -> [ABI.LogEntry] {
-    pspLogFileStrategy
+    PartoutLogger
         .availableLogs(at: url)
         .sorted {
             $0.key > $1.key
@@ -54,7 +65,7 @@ public func pspLogEntriesAvailable(at url: URL) -> [ABI.LogEntry] {
 }
 
 public func pspLogEntriesPurge(at url: URL) {
-    pspLogFileStrategy
+    PartoutLogger
         .purgeLogs(at: url)
 }
 
@@ -62,12 +73,8 @@ public func pspLogEntriesPurge(at url: URL) {
 
 public enum LoggingTarget {
     case app
-    case tunnelGlobal
-    case tunnelProfile(Profile.ID)
+    case tunnel
 }
-
-nonisolated(unsafe)
-private var isDefaultLoggerRegistered = false
 
 @discardableResult
 public func pspLogRegister(
@@ -75,91 +82,49 @@ public func pspLogRegister(
     with appConfiguration: ABI.AppConfiguration,
     preferences: AppPreferencesStore,
     localURL: URL?,
-    localMapper: (@Sendable (DebugLog.Line) -> String)?
+    backendFactory: (URL, LogOptions, Bool) -> any LoggingBackend
 ) -> PartoutLoggerContext {
-    switch target {
-    case .app:
-        let replacing = isDefaultLoggerRegistered
-        isDefaultLoggerRegistered = true
-        let logger = PartoutLogger.logger(
-            preferences: preferences,
-            parameters: appConfiguration.constants.log,
-            localURL: localURL,
-            localMapper: localMapper
-        )
-        PartoutLogger.register(logger, preservingLog: !replacing || preferences[\.logsPrivateData])
-        if replacing, !preferences[\.logsPrivateData] {
-            do {
-                try logger.resetLog()
-            } catch {
-                pspLog(.app, .error, "Unable to reset current log: \(error)")
-            }
-        }
-        logger.logPreamble(
-            versionString: appConfiguration.bundle.versionString,
-            parameters: appConfiguration.constants.log
-        )
-        return .global
-    case .tunnelGlobal:
-        isDefaultLoggerRegistered = false
-        let logger = PartoutLogger.logger(
-            preferences: preferences,
-            parameters: appConfiguration.constants.log,
-            localURL: localURL,
-            localMapper: localMapper,
-            messageFormatter: tunnelLogMessage
-        )
-        PartoutLogger.register(logger)
-        logger.logPreamble(
-            versionString: appConfiguration.bundle.versionString,
-            parameters: appConfiguration.constants.log
-        )
-        return .global
-    case .tunnelProfile(let profileId):
-        if !isDefaultLoggerRegistered {
-            isDefaultLoggerRegistered = true
-            let logger = PartoutLogger.logger(
-                preferences: preferences,
-                parameters: appConfiguration.constants.log,
-                localURL: localURL,
-                localMapper: localMapper,
-                messageFormatter: tunnelLogMessage
-            )
-            PartoutLogger.register(logger)
-        }
-        return PartoutLoggerContext(profileId)
-    }
-}
-
-/// Format profile context consistently for Swift and native records.
-func tunnelLogMessage(_ context: PartoutLoggerContext, _ message: String) -> String {
-    let prefix = "[\(context.profileId?.uuidString.prefix(8) ?? "GLOBAL")]"
-    return "\(prefix) \(message)"
+    let logger = PartoutLogger.logger(
+        preferences: preferences,
+        parameters: appConfiguration.constants.log,
+        localURL: localURL,
+        target: target,
+        backendFactory: backendFactory
+    )
+    PartoutLogger.register(logger)
+    logger.logPreamble(
+        versionString: appConfiguration.bundle.versionString,
+        parameters: appConfiguration.constants.log
+    )
+    return .global
 }
 
 // MARK: - Helpers
 
-private extension PartoutLogger {
+extension PartoutLogger {
     static func logger(
         preferences: AppPreferencesStore,
         parameters: ABI.AppConstants.Log,
         localURL: URL?,
-        localMapper: (@Sendable (DebugLog.Line) -> String)?,
-        messageFormatter: PartoutLogger.PrintFunction? = nil
+        target: LoggingTarget,
+        backendFactory: (URL, LogOptions, Bool) -> any LoggingBackend
     ) -> PartoutLogger {
-        var builder = PartoutLogger.Builder()
-        builder.configureLogging(
-            preferences: preferences,
-            parameters: parameters,
-            localURL: localURL,
-            localMapper: localMapper
+        var options = parameters.options
+        options.format = target == .tunnel ? parameters.format.tunnel : parameters.format.app
+        options.maxLevel = pspLogLevel(
+            extensiveLogging: preferences[\.extensiveLogging],
+            defaultLevel: options.maxLevel
         )
-        if let messageFormatter { builder.willPrint = messageFormatter }
-        return builder.build()
+        let privateData = preferences[\.logsPrivateData]
+        return PartoutLogger(
+            backend: localURL.map { backendFactory($0, options, privateData) },
+            maxLevel: options.maxLevel,
+            logsPrivateData: privateData
+        )
     }
 
-    func logPreamble(versionString: String, parameters: ABI.AppConstants.Log) {
-        let level = parameters.options.maxDebugLogLevel
+    fileprivate func logPreamble(versionString: String, parameters: ABI.AppConstants.Log) {
+        let level = parameters.options.maxLevel
         appendLog(level, message: "")
         appendLog(level, message: "--- BEGIN ---")
         appendLog(level, message: "")
@@ -172,51 +137,8 @@ private extension PartoutLogger {
         }
         appendLog(level, message: "")
 
-        if let localLoggerURL {
-            pspLog(.app, .debug, "Log to: \(localLoggerURL)")
-        }
-    }
-}
-
-extension PartoutLogger.Builder {
-    mutating func configureLogging(
-        preferences: AppPreferencesStore,
-        parameters: ABI.AppConstants.Log,
-        localURL: URL?,
-        localMapper: (@Sendable (DebugLog.Line) -> String)?
-    ) {
-        assertsMissingLoggingCategory = true
-        let list = LoggerCategory.allCases
-            + ABI.AppLogCategory.allCases.map(\.partoutCategory)
-        setDefaultDestination(for: list, tag: parameters.tag)
-
-        var newOptions = parameters.options
-        maxLevel = pspLogLevel(
-            extensiveLogging: preferences[\.extensiveLogging],
-            defaultLevel: newOptions.maxDebugLogLevel
-        )
-        newOptions.maxLevel = .init(rawValue: maxLevel.rawValue) ?? newOptions.maxLevel
-        if let localURL, let localMapper {
-            setLocalLogger(
-                url: localURL,
-                options: newOptions.fromProto,
-                mapper: localMapper
-            )
-        }
-        if preferences[\.logsPrivateData] {
-            logsAddresses = true
-            logsModules = true
-            logsRawBytes = false
-        }
-    }
-
-    mutating func setDefaultDestination(for categories: [LoggerCategory], tag: String) {
-        categories.forEach {
-#if canImport(Darwin)
-            setDestination(OSLogDestination($0), for: [$0])
-#else
-            setDestination(SimpleLogDestination(tag: tag), for: [$0])
-#endif
+        if let url = backend?.url {
+            pspLog(.app, .debug, "Log to: \(url)")
         }
     }
 }
@@ -230,7 +152,7 @@ private extension ABI.AppLogCategory {
 }
 
 private extension ABI.AppLogLevel {
-    var partoutLevel: DebugLog.Level {
+    var partoutLevel: LogLevel {
         switch self {
         case .debug: .debug
         case .info: .info

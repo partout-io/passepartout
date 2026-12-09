@@ -37,7 +37,7 @@ if [[ $update_golden == 1 ]]; then
 fi
 scripts/build.sh "$@"
 input="$root_dir/scripts/openapi.yaml"
-external=ConnectionStatus,ModuleType,TaggedProfile
+external=ConnectionStatus,LogOptions,ModuleType,TaggedProfile
 if [[ "$mode" == all || "$mode" == swift ]]; then
     generate_model_files "$input" swift \
         "$root_dir/app-apple/Sources/CommonLibraryCore/Domain/Codegen" \

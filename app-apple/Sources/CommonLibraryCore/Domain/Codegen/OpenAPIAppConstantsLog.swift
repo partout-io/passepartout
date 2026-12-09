@@ -10,14 +10,15 @@ import Partout
 public struct OpenAPIAppConstantsLog: Sendable, Codable, Hashable {
 
     public var tag: String
-    public var formatter: OpenAPIAppConstantsLogFormatter
+    /** Log formats for the app and tunnel. */
+    public var format: OpenAPIAppConstantsLogFormat
     public var sinceLast: Double
-    public var options: OpenAPILocalLoggerOptions
+    public var options: LogOptions
     public var filenames: OpenAPIAppConstantsLogFilenames
 
-    public init(tag: String, formatter: OpenAPIAppConstantsLogFormatter, sinceLast: Double, options: OpenAPILocalLoggerOptions, filenames: OpenAPIAppConstantsLogFilenames) {
+    public init(tag: String, format: OpenAPIAppConstantsLogFormat, sinceLast: Double, options: LogOptions, filenames: OpenAPIAppConstantsLogFilenames) {
         self.tag = tag
-        self.formatter = formatter
+        self.format = format
         self.sinceLast = sinceLast
         self.options = options
         self.filenames = filenames
@@ -25,7 +26,7 @@ public struct OpenAPIAppConstantsLog: Sendable, Codable, Hashable {
 
     public enum CodingKeys: String, CodingKey, CaseIterable {
         case tag
-        case formatter
+        case format
         case sinceLast
         case options
         case filenames
@@ -36,7 +37,7 @@ public struct OpenAPIAppConstantsLog: Sendable, Codable, Hashable {
     public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(tag, forKey: .tag)
-        try container.encode(formatter, forKey: .formatter)
+        try container.encode(format, forKey: .format)
         try container.encode(sinceLast, forKey: .sinceLast)
         try container.encode(options, forKey: .options)
         try container.encode(filenames, forKey: .filenames)

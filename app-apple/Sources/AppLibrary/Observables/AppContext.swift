@@ -114,12 +114,12 @@ public final class AppContext {
         }
 
         userPreferences.onLogLevelChange = { [weak self] in
-            guard let self else { return }
+            guard self != nil else { return }
             let level = pspLogLevel(
                 extensiveLogging: preferences[\.extensiveLogging],
-                defaultLevel: appConfiguration.constants.log.options.maxDebugLogLevel
+                defaultLevel: appConfiguration.constants.log.options.maxLevel
             )
-            PartoutLogger.setMaxLevel(level)
+            pspLogUpdate(maxLevel: level)
         }
 
         observeManagerEvents()
@@ -157,16 +157,10 @@ extension AppContext {
 
 private extension AppContext {
     func onLogPrivacyChange() {
-        pspLogRegister(
-            for: .app,
-            with: appConfiguration,
-            preferences: preferences,
-            localURL: appConfiguration.urlForAppLog,
-            localMapper: appConfiguration.makeLogFormatter().localMapper
-        )
+        pspLogUpdate(logsPrivateData: preferences[\.logsPrivateData])
         if !preferences[\.logsPrivateData] {
             do {
-                try pspLogFileStrategy.reset(at: appConfiguration.urlForTunnelLog)
+                try pspLogReset(at: appConfiguration.urlForTunnelLog)
             } catch {
                 pspLog(.app, .error, "Unable to reset tunnel log: \(error)")
             }

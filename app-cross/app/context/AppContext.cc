@@ -91,11 +91,11 @@ AppContext::AppContext(
         // Initialize native logging once from stored preferences, before starting work.
         const bool logs_private_data = preferences.Snapshot().logsPrivateData;
         AppLog::SetPrivateData(logs_private_data);
-        Partout::Runtime::InitializationOptions init{};
+        Partout::Runtime::LogOptions init{};
         init.log_level = Partout::Runtime::LogLevel::Debug;
         init.logs_private_data = logs_private_data;
         init.logger_fn = AppLog::PartoutMessage;
-        Partout::Runtime::Initialize(init);
+        Partout::Runtime::InitializeLog(init);
         preferences.OnChange([previous = logs_private_data](const auto &value) mutable {
             if (previous == value.logsPrivateData) return;
             AppLog::SetPrivateData(value.logsPrivateData);

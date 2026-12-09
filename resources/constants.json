@@ -73,14 +73,17 @@
         "tag": "PassepartoutABI",
         "sinceLast": 86400.0,
         "options": {
+            "format": "%m",
             "maxLevel": 3,
             "maxSize": 500000,
-            "maxBufferedLines": 5000,
-            "maxAge": 86400.0
+            "maxHistoryLines": 5000,
+            "maxAge": 86400,
+            "maxPendingBytes": 262144,
+            "maxHistoryBytes": 262144
         },
-        "formatter": {
-            "timestamp": "HH:mm:ss",
-            "message": "%@ - %@"
+        "format": {
+            "app": "%t - %m",
+            "tunnel": "%t - %c %m"
         },
         "filenames": {
             "app": "app.txt",

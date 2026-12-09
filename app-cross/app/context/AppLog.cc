@@ -91,7 +91,8 @@ Sink SetSink(Sink replacement) {
     return std::exchange(sink, std::move(replacement));
 }
 
-void PartoutMessage(void *, const char *profile_id, int level, const char *message) noexcept {
+void PartoutMessage(void *, int level, const partout_log_context *log_context, const char *message) noexcept {
+    const char *profile_id = log_context ? log_context->profile_id : nullptr;
     if (!message) return;
     try {
         const auto text = profile_id && runtime.includes_private_data.load()
