@@ -14,7 +14,7 @@ struct ErrorHandlerLoggingTests {
     func alertLogFollowsPreferenceWhileUIDetailRemainsAvailable(logsPrivateData: Bool) throws {
         let previous = PartoutLogger.default
         defer { PartoutLogger.register(previous) }
-        let backend = MemoryLoggingBackend()
+        let backend = MemoryLoggingBackend(privateData: logsPrivateData)
         let logger = PartoutLogger(backend: backend, logsPrivateData: logsPrivateData)
         PartoutLogger.register(logger)
 

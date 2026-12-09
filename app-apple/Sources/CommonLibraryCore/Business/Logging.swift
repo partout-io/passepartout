@@ -4,10 +4,6 @@
 
 import Partout
 
-/// Set once at production startup, before registering the logger.
-nonisolated(unsafe)
-public var pspLogBackend: (any LoggingBackend)?
-
 public func pspLog(
     _ category: ABI.AppLogCategory,
     _ level: ABI.AppLogLevel,
@@ -81,13 +77,15 @@ public func pspLogRegister(
     for target: LoggingTarget,
     with appConfiguration: ABI.AppConfiguration,
     preferences: AppPreferencesStore,
-    localURL: URL?
-) -> PartoutLoggerContext {
-    let logger = PartoutLogger.logger(
+    localURL: URL?,
+    backendFactory: (URL, LogOptions, Bool) throws -> any LoggingBackend
+) rethrows -> PartoutLoggerContext {
+    let logger = try PartoutLogger.logger(
         preferences: preferences,
         parameters: appConfiguration.constants.log,
         localURL: localURL,
-        messageFormatter: target == .tunnel ? tunnelLogMessage : nil
+        messageFormatter: target == .tunnel ? tunnelLogMessage : nil,
+        backendFactory: backendFactory
     )
     PartoutLogger.register(logger)
     logger.logPreamble(
@@ -110,15 +108,19 @@ extension PartoutLogger {
         preferences: AppPreferencesStore,
         parameters: ABI.AppConstants.Log,
         localURL: URL?,
-        messageFormatter: PrintFunction? = nil
-    ) -> PartoutLogger {
-        PartoutLogger(
-            backend: localURL.map { pspLogBackend ?? MemoryLoggingBackend(url: $0, options: parameters.options) },
-            maxLevel: pspLogLevel(
-                extensiveLogging: preferences[\.extensiveLogging],
-                defaultLevel: parameters.options.maxLevel
-            ),
-            logsPrivateData: preferences[\.logsPrivateData],
+        messageFormatter: PrintFunction? = nil,
+        backendFactory: (URL, LogOptions, Bool) throws -> any LoggingBackend
+    ) rethrows -> PartoutLogger {
+        var options = parameters.options
+        options.maxLevel = pspLogLevel(
+            extensiveLogging: preferences[\.extensiveLogging],
+            defaultLevel: options.maxLevel
+        )
+        let privateData = preferences[\.logsPrivateData]
+        return PartoutLogger(
+            backend: try localURL.map { try backendFactory($0, options, privateData) },
+            maxLevel: options.maxLevel,
+            logsPrivateData: privateData,
             willPrint: messageFormatter ?? { $1 }
         )
     }
