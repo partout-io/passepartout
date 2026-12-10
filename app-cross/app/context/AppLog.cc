@@ -23,6 +23,10 @@ const char *CategoryName(Passepartout::AppLog::Category category) {
 }
 
 namespace Passepartout::AppLog {
+std::filesystem::path File(const std::filesystem::path &data_root, const std::string &filename) {
+    return data_root / "logs" / filename;
+}
+
 void Configure(const std::filesystem::path &file, const Partout::Models::LogOptions &options, bool private_data) noexcept {
     try {
         Partout::Log::Configure(file, options, private_data);

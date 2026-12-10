@@ -17,6 +17,7 @@ using Sink = std::function<void(Level, Category, const std::string &)>;
 Sink SetSink(Sink sink);
 void Append(Level level, Category category, const std::string &message) noexcept;
 std::string Live(bool include_private_data = true);
+std::filesystem::path File(const std::filesystem::path &data_root, const std::string &filename);
 void Configure(const std::filesystem::path &file, const Partout::Models::LogOptions &options, bool private_data) noexcept;
 void Update(Partout::Models::LogLevel level, bool private_data) noexcept;
 void Flush() noexcept;

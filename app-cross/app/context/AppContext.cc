@@ -94,8 +94,10 @@ AppContext::AppContext(
         auto log_options = constants.log.options;
         log_options.format = constants.log.format.app;
         log_options.maxLevel = log_level(preferences.Snapshot());
-        AppLog::Configure(data_root / "logs" / constants.log.filenames.app,
-                          log_options, preferences.Snapshot().logsPrivateData);
+        AppLog::Configure(
+            AppLog::File(data_root, constants.log.filenames.app),
+            log_options, preferences.Snapshot().logsPrivateData
+        );
         preferences.OnChange([log_level](const auto &value) {
             AppLog::Update(log_level(value), value.logsPrivateData);
         });
