@@ -6,6 +6,8 @@
 import Partout
 import Testing
 
+// These tests exercise descriptions that read the shared logging preferences.
+@Suite(.serialized)
 struct LoggingTests {
     @Test(arguments: [false, true])
     func givenPreferences_whenConfigureLogging_thenFactoryReceivesResolvedSettings(extensiveLogging: Bool) {
@@ -15,7 +17,7 @@ struct LoggingTests {
         var receivedOptions: LogOptions?
         var receivedPrivateData: Bool?
         let url = URL(fileURLWithPath: "unused")
-        let sut = PartoutLogger.logger(
+        PartoutLogger.configure(
             preferences: AppPreferencesStore(preferences),
             parameters: .init(
                 tag: "tests",
@@ -30,20 +32,16 @@ struct LoggingTests {
             ),
             localURL: url,
             target: .app,
-            backendFactory: { url, options, privateData in
+            configure: { _, options, privateData in
                 #expect(options.format == "%t - %m")
                 receivedOptions = options
                 receivedPrivateData = privateData
-                return MemoryLoggingBackend(url: url, options: options, privateData: privateData)
             }
         )
 
-        #expect(sut.logsPrivateData)
         #expect(receivedPrivateData == true)
         #expect(receivedOptions?.maxLevel == (extensiveLogging ? .debug : .info))
         #expect(receivedOptions?.maxSize == 0)
         #expect(receivedOptions?.maxHistoryLines == 0)
-        #expect(sut.maxLevel == receivedOptions?.maxLevel)
-        #expect(sut.backend?.url == url)
     }
 }

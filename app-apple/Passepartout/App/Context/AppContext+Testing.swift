@@ -21,7 +21,7 @@ extension AppContext {
             with: appConfiguration,
             preferences: .init(),
             localURL: nil,
-            backendFactory: { MemoryLoggingBackend(url: $0, options: $1, privateData: $2) }
+            configure: { _, _, _ in }
         )
 
         let iapManager = IAPManager(
@@ -59,7 +59,6 @@ extension AppContext {
             extensionInstaller: nil
         )
         let tunnel = PartoutTunnel(
-            .global,
             strategy: FakeTunnelStrategy(),
             environmentFactory: { @Sendable _ in
                 SharedTunnelEnvironment(profileId: nil)

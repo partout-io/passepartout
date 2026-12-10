@@ -95,7 +95,7 @@ extension ABI.AppConfiguration {
     }
 
     public func makeKeychainAndNECoder(
-        _ ctx: PartoutLoggerContext,
+        _ ctx: LogContext,
         bundleIdentifier: String,
         coder: ProfileCoder
     ) -> (keychain: Keychain, neCoder: NEProtocolCoder) {
@@ -130,13 +130,11 @@ extension ABI.AppConfiguration {
     }
 
     public func makeNETunnelStrategy(
-        _ ctx: PartoutLoggerContext,
         coder: NEProtocolCoder,
         source: AsyncStream<ProfilesEvent>
     ) -> NETunnelStrategy {
         let bundleIdentifier = bundle.bundleString(for: .tunnelId)
         return NETunnelStrategy(
-            ctx,
             bundleIdentifier: bundleIdentifier,
             source: source,
             coder: coder,
