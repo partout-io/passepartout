@@ -1,1 +1,1 @@
-* Partout: Standardize include
+* Simplify Swift logger (#2021)
