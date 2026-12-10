@@ -664,35 +664,42 @@ int main() {
             Tests::ScopedLogSink outer([&](AppLog::Level, AppLog::Category, const std::string &) {
                 ++calls;
             });
-            AppLog::Write(AppLog::Level::info, AppLog::Category::core, "outer");
+            AppLog::Append(AppLog::Level::info, AppLog::Category::core, "outer");
             try {
                 Tests::ScopedLogSink inner([](AppLog::Level, AppLog::Category, const std::string &) {
                     throw std::runtime_error("Sink failure");
                 });
-                AppLog::Write(AppLog::Level::info, AppLog::Category::core, "must not throw");
+                AppLog::Append(AppLog::Level::info, AppLog::Category::core, "must not throw");
                 throw std::runtime_error("Unwind sink scope");
             } catch (const std::runtime_error &) {}
-            AppLog::Write(AppLog::Level::info, AppLog::Category::core, "restored");
+            AppLog::Append(AppLog::Level::info, AppLog::Category::core, "restored");
             assert(calls == 2);
             std::vector<std::thread> writers;
             for (int i = 0; i < 4; ++i) {
                 writers.emplace_back([] {
                     for (int j = 0; j < 100; ++j) {
-                        AppLog::Write(AppLog::Level::debug, AppLog::Category::core, "concurrent");
+                        AppLog::Append(AppLog::Level::debug, AppLog::Category::core, "concurrent");
                     }
                 });
             }
             for (auto &writer : writers) writer.join();
             assert(calls == 402);
         }
-        // Leaving the override restores the default runtime buffer sink.
-        AppLog::SetPrivateData(false);
-        AppLog::Write(AppLog::Level::info, AppLog::Category::core, "public marker");
-        AppLog::SetPrivateData(true);
-        AppLog::Write(AppLog::Level::info, AppLog::Category::core, "private marker");
-        AppLog::SetPrivateData(false);
-        assert(AppLog::RuntimeLog().find("private marker") != std::string::npos);
-        assert(AppLog::RuntimeLog(false).find("private marker") == std::string::npos);
+        // Leaving the override restores native logging.
+        AppLog::Configure(directory / "app.log", Partout::Log::DefaultOptions(), false);
+        AppLog::Append(AppLog::Level::debug, AppLog::Category::core, "debug history marker");
+        AppLog::Update({Partout::Models::LogLevel::info}, false);
+        assert(AppLog::Live().find("debug history marker") == std::string::npos);
+        AppLog::Update({Partout::Models::LogLevel::debug}, false);
+        assert(AppLog::Live().find("debug history marker") != std::string::npos);
+        AppLog::Update({Partout::Models::LogLevel::debug}, false);
+        AppLog::Append(AppLog::Level::info, AppLog::Category::core, "public marker");
+        AppLog::Update({Partout::Models::LogLevel::debug}, true);
+        AppLog::Append(AppLog::Level::info, AppLog::Category::core, "private marker");
+        AppLog::Update({Partout::Models::LogLevel::debug}, false);
+        assert(AppLog::Live().find("private marker") == std::string::npos);
+        AppLog::Append(AppLog::Level::info, AppLog::Category::core, "public marker");
+        assert(AppLog::Live(false).find("private marker") == std::string::npos);
         Models::Issue issue;
         issue.comment = "café 日本語 $osLine";
         issue.osLine = "Test OS";

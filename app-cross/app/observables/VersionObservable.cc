@@ -72,7 +72,7 @@ void VersionObservable::LoadChangelog(std::string build) {
         try {
             result.entries = checker_->FetchChangelog(build);
         } catch (...) {
-            AppLog::Write(AppLog::Level::error, AppLog::Category::core, "Unable to load changelog for build " + build);
+            AppLog::Append(AppLog::Level::error, AppLog::Category::core, "Unable to load changelog for build " + build);
             result.failure = AppError::FromCurrentException();
             if (result.failure->IsCancellation()) result.failure.reset();
         }

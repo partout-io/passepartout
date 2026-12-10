@@ -5,4 +5,5 @@
 #pragma once
 namespace Passepartout {
 inline constexpr const char DNSFallbackServers[] = R"Servers(@PASSEPARTOUT_DNS_FALLBACK_JSON@)Servers";
+inline constexpr const char TunnelLogSettings[] = R"Log(@PASSEPARTOUT_TUNNEL_LOG_JSON@)Log";
 }

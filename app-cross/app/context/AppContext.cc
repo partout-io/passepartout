@@ -88,23 +88,21 @@ AppContext::AppContext(
         return ReportIssue(recipient, issue);
     }) {
     try {
-        // Initialize native logging once from stored preferences, before starting work.
-        const bool logs_private_data = preferences.Snapshot().logsPrivateData;
-        AppLog::SetPrivateData(logs_private_data);
-        Partout::Runtime::LogOptions init{};
-        init.log_level = Partout::Runtime::LogLevel::Debug;
-        init.logs_private_data = logs_private_data;
-        init.logger_fn = AppLog::PartoutMessage;
-        Partout::Runtime::InitializeLog(init);
-        preferences.OnChange([previous = logs_private_data](const auto &value) mutable {
-            if (previous == value.logsPrivateData) return;
-            AppLog::SetPrivateData(value.logsPrivateData);
-            previous = value.logsPrivateData;
+        const auto log_level = [default_level = constants.log.options.maxLevel](const auto &value) {
+            return value.extensiveLogging ? Partout::Models::LogLevel{Partout::Models::LogLevel::debug} : default_level;
+        };
+        auto log_options = constants.log.options;
+        log_options.format = constants.log.format.app;
+        log_options.maxLevel = log_level(preferences.Snapshot());
+        AppLog::Configure(data_root / "logs" / constants.log.filenames.app,
+                          log_options, preferences.Snapshot().logsPrivateData);
+        preferences.OnChange([log_level](const auto &value) {
+            AppLog::Update(log_level(value), value.logsPrivateData);
         });
         tunnel.Refresh();
         profiles.Load();
         config.Refresh();
-        AppLog::Write(
+        AppLog::Append(
             AppLog::Level::info,
             AppLog::Category::core,
             demo ? "Application mode: demo (FakeTunnel)" : "Application mode: normal (Partout::Tunnel)"
@@ -123,4 +121,5 @@ AppContext::~AppContext() {
     profiles.Cancel();
     tunnel.Cancel();
     executor_.Join();
+    AppLog::Flush();
 }

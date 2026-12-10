@@ -18,7 +18,7 @@ DiagnosticsObservable::DiagnosticsObservable(IssueHandoff handoff) : handoff_(st
 
 std::string DiagnosticsObservable::ApplicationLog() const {
     MainThread::Assert();
-    return AppLog::RuntimeLog();
+    return AppLog::Live();
 }
 
 std::optional<std::string> DiagnosticsObservable::TunnelLog() const {
@@ -36,7 +36,7 @@ bool DiagnosticsObservable::Report(const std::string &comment, const CrossConsta
     issue.comment = comment;
     issue.appLine = app.name + " " + app.version_number + " (" + std::to_string(app.build_number) + ")";
     issue.osLine = IssuePlatform;
-    const auto runtime_log = AppLog::RuntimeLog(false);
+    const auto runtime_log = AppLog::Live(false);
     if (!runtime_log.empty()) {
         issue.attachments.push_back({app_log_filename, runtime_log});
     }
