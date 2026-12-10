@@ -137,12 +137,6 @@ struct ChannelSession {
     std::unique_ptr<Partout::VpnChannelRuntime> runtime;
 
     explicit ChannelSession(winrt::Windows::Networking::Vpn::VpnChannel const &value) : channel(value) {
-        const auto profile = Passepartout::Profiles::WithoutUnimplementedFeatures(
-            Partout::Models::TaggedProfile::FromJson(Partout::Json::Parse(ReadProfile(channel))),
-            [](const auto &type) {
-                Partout::Log::AppendInfo("Ignoring unimplemented feature: %s", type.c_str());
-            }
-        ).ToJson().Encode();
         const auto values = winrt::Windows::Storage::ApplicationData::Current().LocalSettings().Values();
         // Before the first app preference write, use the tunnel's default behavior.
         Passepartout::Models::AppPreferences preferences{};
@@ -165,6 +159,14 @@ struct ChannelSession {
         } catch (...) {
             // File logging must not prevent the tunnel from starting.
         }
+        LogPartoutModulePath();
+        Partout::Log::AppendInfo("VPN connect requested");
+        const auto profile = Passepartout::Profiles::WithoutUnimplementedFeatures(
+            Partout::Models::TaggedProfile::FromJson(Partout::Json::Parse(ReadProfile(channel))),
+            [](const auto &type) {
+                Partout::Log::AppendInfo("Ignoring unimplemented feature: %s", type.c_str());
+            }
+        ).ToJson().Encode();
         const auto temporary = winrt::to_string(winrt::Windows::Storage::ApplicationData::Current().TemporaryFolder().Path());
         Partout::Runtime::DaemonOptions options{};
         options.cache_dir = temporary;
@@ -197,7 +199,6 @@ struct VpnPlugin : winrt::implements<VpnPlugin, winrt::Windows::Networking::Vpn:
     explicit VpnPlugin(std::shared_ptr<PluginState> state) : state_(std::move(state)) {}
 
     void Connect(winrt::Windows::Networking::Vpn::VpnChannel const &channel) {
-        Partout::Log::AppendInfo("VPN connect requested");
         std::shared_ptr<ChannelSession> session;
         {
             std::scoped_lock lock(state_->mutex);
@@ -287,8 +288,6 @@ struct VpnBackgroundTask : winrt::implements<VpnBackgroundTask, winrt::Windows::
     void Run(winrt::Windows::ApplicationModel::Background::IBackgroundTaskInstance const &task) {
         const auto deferral = task.GetDeferral();
         try {
-            static std::once_flag module_path_logged;
-            std::call_once(module_path_logged, LogPartoutModulePath);
             static const auto state = std::make_shared<PluginState>();
             const auto plugin = winrt::make_self<VpnPlugin>(state);
             const auto cancellation = task.Canceled(winrt::auto_revoke, [plugin](auto const &, auto) {
