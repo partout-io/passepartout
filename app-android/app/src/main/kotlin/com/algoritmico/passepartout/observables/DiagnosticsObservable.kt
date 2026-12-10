@@ -80,11 +80,11 @@ class DiagnosticsObservable(
             comment = comment,
             appLine = "${appConfiguration.bundle.displayName} ${appConfiguration.bundle.versionString} [${appConfiguration.bundle.distributionTarget}]",
             purchasedProducts = emptyList(),
-            attachments = listOfNotNull(
-                appLog.await(),
-                tunnelLog.await(),
-                exitReasons.await()
-            ),
+            attachments = if (AppLog.logsPrivateData) {
+                listOfNotNull(exitReasons.await())
+            } else {
+                listOfNotNull(appLog.await(), tunnelLog.await(), exitReasons.await())
+            },
             osLine = systemInformation.osLine,
             deviceLine = systemInformation.deviceLine
         )
