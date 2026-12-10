@@ -171,7 +171,6 @@ private struct Harness {
         profileManager.enableRemoteImporting(isRemoteImportingEnabled)
 
         let tunnel = PartoutTunnel(
-            .global,
             strategy: FakeTunnelStrategy(),
             environmentFactory: { @Sendable _ in
                 SharedTunnelEnvironment(profileId: nil)

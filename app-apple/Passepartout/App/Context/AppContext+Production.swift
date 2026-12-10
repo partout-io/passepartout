@@ -33,12 +33,12 @@ extension AppContext {
             UserDefaultsAppPreferences(defaults: defaults)
         )
 
-        let ctx = pspLogRegister(
+        pspLogRegister(
             for: .app,
             with: appConfiguration,
             preferences: preferences,
             localURL: appConfiguration.urlForAppLog,
-            backendFactory: { NativeLoggingBackend(url: $0, options: $1, privateData: $2) }
+            configure: { PartoutLoggingBackend.configure(url: $0, options: $1, privateData: $2, resetOnStart: false) }
         )
         pspLog(.app, .notice, "Partout \(PartoutRuntime.version)")
 
@@ -138,7 +138,7 @@ extension AppContext {
         let backupProfileRepository: ProfileRepository? = nil
 #else
         let codingPair = appConfiguration.makeKeychainAndNECoder(
-            ctx,
+            .global,
             bundleIdentifier: bundleIdentifier,
             coder: appImportExport
         )
@@ -175,7 +175,6 @@ extension AppContext {
             label: appConfiguration.makeKeychainTitle()
         )
         let tunnelStrategy = appConfiguration.makeNETunnelStrategy(
-            ctx,
             coder: codingPair.neCoder,
             source: mainProfileRepository.eventsPublisher
         )
@@ -200,7 +199,6 @@ extension AppContext {
             mirrorsRemoteRepository: false
         )
         let tunnel = PartoutTunnel(
-            ctx,
             strategy: tunnelStrategy,
             refreshInterval: Int(appConfiguration.constants.tunnel.refreshInterval * 1000.0),
             environmentFactory: { @Sendable in

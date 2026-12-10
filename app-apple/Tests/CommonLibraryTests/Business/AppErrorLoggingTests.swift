@@ -6,15 +6,13 @@ import CommonLibraryCore
 import Partout
 import Testing
 
-@Suite(.serialized)
-struct AppErrorLoggingTests {
+extension LoggingTests {
     @Test(arguments: [false, true])
     func descriptionsFollowPrivateDataPreference(logsPrivateData: Bool) {
-        let previous = PartoutLogger.default
-        defer { PartoutLogger.register(previous) }
-        let logger = PartoutLogger(logsPrivateData: logsPrivateData)
-        PartoutLogger.register(logger)
-
+        let logger = PartoutLogger.shared
+        let previousSettings = logger.settings
+        defer { logger.settings = previousSettings }
+        logger.settings = (.debug, logsPrivateData)
         let credentials = OpenVPN.Credentials(username: "private-user", password: "private-password", otpMethod: .none)
         let builder = OpenVPNModule.Builder(credentials: credentials)
         let module = OpenVPNModule(id: builder.id, credentials: credentials)

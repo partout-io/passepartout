@@ -56,7 +56,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Sendable {
             with: appConfiguration,
             preferences: preferences,
             localURL: appConfiguration.urlForTunnelLog,
-            backendFactory: { NativeLoggingBackend(url: $0, options: $1, privateData: $2) }
+            configure: { PartoutLoggingBackend.configure(url: $0, options: $1, privateData: $2) }
         )
         pspLog(.app, .notice, "Partout version: \(PartoutRuntime.version)")
         pspLog(.app, .notice, "Partout version (Swift): \(PartoutCore.version)")

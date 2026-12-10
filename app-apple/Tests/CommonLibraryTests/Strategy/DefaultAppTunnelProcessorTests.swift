@@ -16,7 +16,6 @@ struct DefaultAppTunnelProcessorTests {
         let processor = makeProcessor(repository: repository)
         let tunnel = TunnelObservable(
             tunnel: PartoutTunnel(
-                .global,
                 strategy: FakeTunnelStrategy(delay: 0),
                 environmentFactory: { @Sendable _ in SharedTunnelEnvironment(profileId: nil) }
             ),

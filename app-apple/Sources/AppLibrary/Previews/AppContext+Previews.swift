@@ -37,7 +37,6 @@ extension AppContext {
             return ProfileManager(profiles: profiles)
         }()
         let tunnel = PartoutTunnel(
-            .global,
             strategy: FakeTunnelStrategy(),
             refreshInterval: 10000,
             environmentFactory: { @Sendable _ in
