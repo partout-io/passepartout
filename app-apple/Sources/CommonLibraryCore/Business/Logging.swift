@@ -29,19 +29,19 @@ public func pspLogLevel(
 }
 
 public var pspLogsPrivateData: Bool {
-    PartoutLogger.shared.logsPrivateData
+    PartoutLog.shared.logsPrivateData
 }
 
 public func pspLogUpdate(maxLevel: LogLevel? = nil, logsPrivateData: Bool? = nil) {
-    PartoutLogger.shared.update(maxLevel, logsPrivateData)
+    PartoutLog.shared.update(maxLevel, logsPrivateData)
 }
 
 public func pspLogReset(at url: URL) throws {
-    try PartoutLogger.reset(at: url)
+    try PartoutLog.reset(at: url)
 }
 
 public func pspLogLive(sinceLast: TimeInterval) -> [LogLine] {
-    PartoutLogger.shared.live(sinceLast, PartoutLogger.shared.maxLevel)
+    PartoutLog.shared.live(sinceLast, PartoutLog.shared.maxLevel)
 }
 
 public func pspLogLiveFormatted(_ parameters: ABI.AppConstants.Log) -> [String] {
@@ -49,11 +49,11 @@ public func pspLogLiveFormatted(_ parameters: ABI.AppConstants.Log) -> [String] 
 }
 
 public func pspLogFlush() {
-    PartoutLogger.shared.flush()
+    PartoutLog.shared.flush()
 }
 
 public func pspLogEntriesAvailable(at url: URL) -> [ABI.LogEntry] {
-    PartoutLogger
+    PartoutLog
         .availableLogs(at: url)
         .sorted {
             $0.key > $1.key
@@ -64,7 +64,7 @@ public func pspLogEntriesAvailable(at url: URL) -> [ABI.LogEntry] {
 }
 
 public func pspLogEntriesPurge(at url: URL) {
-    PartoutLogger
+    PartoutLog
         .purgeLogs(at: url)
 }
 
@@ -82,14 +82,14 @@ public func pspLogRegister(
     localURL: URL?,
     configure: (URL, LogOptions, Bool) -> Void
 ) {
-    PartoutLogger.configure(
+    PartoutLog.configure(
         preferences: preferences,
         parameters: appConfiguration.constants.log,
         localURL: localURL,
         target: target,
         configure: configure
     )
-    PartoutLogger.shared.logPreamble(
+    PartoutLog.shared.logPreamble(
         versionString: appConfiguration.bundle.versionString,
         parameters: appConfiguration.constants.log
     )
@@ -100,7 +100,7 @@ public func pspLogRegister(
 
 // MARK: - Helpers
 
-extension PartoutLogger {
+extension PartoutLog {
     static func configure(
         preferences: AppPreferencesStore,
         parameters: ABI.AppConstants.Log,
@@ -120,17 +120,17 @@ extension PartoutLogger {
 
     fileprivate func logPreamble(versionString: String, parameters: ABI.AppConstants.Log) {
         let level = parameters.options.maxLevel
-        appendLog(level, message: "")
-        appendLog(level, message: "--- BEGIN ---")
-        appendLog(level, message: "")
+        append(level, message: "")
+        append(level, message: "--- BEGIN ---")
+        append(level, message: "")
 
         let systemInfo = SystemInformation()
-        appendLog(level, message: "App: \(versionString)")
-        appendLog(level, message: "OS: \(systemInfo.osString)")
+        append(level, message: "App: \(versionString)")
+        append(level, message: "OS: \(systemInfo.osString)")
         if let deviceString = systemInfo.deviceString {
-            appendLog(level, message: "Device: \(deviceString)")
+            append(level, message: "Device: \(deviceString)")
         }
-        appendLog(level, message: "")
+        append(level, message: "")
     }
 }
 

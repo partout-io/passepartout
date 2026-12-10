@@ -17,7 +17,7 @@ struct LoggingTests {
         var receivedOptions: LogOptions?
         var receivedPrivateData: Bool?
         let url = URL(fileURLWithPath: "unused")
-        PartoutLogger.configure(
+        PartoutLog.configure(
             preferences: AppPreferencesStore(preferences),
             parameters: .init(
                 tag: "tests",

@@ -12,7 +12,7 @@ import Testing
 struct ErrorHandlerLoggingTests {
     @Test(arguments: [false, true])
     func alertLogFollowsPreferenceWhileUIDetailRemainsAvailable(logsPrivateData: Bool) throws {
-        let logger = PartoutLogger.shared
+        let logger = PartoutLog.shared
         let previousSettings = logger.settings
         let previousBackend = logger.backend
         defer {

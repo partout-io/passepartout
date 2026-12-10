@@ -9,7 +9,7 @@ import Testing
 extension LoggingTests {
     @Test(arguments: [false, true])
     func profileDescriptionsFollowPrivacy(logsPrivateData: Bool) {
-        let logger = PartoutLogger.shared
+        let logger = PartoutLog.shared
         let previousSettings = logger.settings
         defer { logger.settings = previousSettings }
         logger.settings = (.debug, logsPrivateData)
@@ -39,7 +39,7 @@ extension LoggingTests {
 
     @Test(arguments: [false, true])
     func configDescriptionsFollowPrivacy(logsPrivateData: Bool) {
-        let logger = PartoutLogger.shared
+        let logger = PartoutLog.shared
         let previousSettings = logger.settings
         defer { logger.settings = previousSettings }
         logger.settings = (.debug, logsPrivateData)
