@@ -38,7 +38,7 @@ extension AppContext {
             with: appConfiguration,
             preferences: preferences,
             localURL: appConfiguration.urlForAppLog,
-            configure: { PartoutLoggingBackend.configure(url: $0, options: $1, privateData: $2, resetOnStart: false) }
+            configure: { PartoutLoggingBackend.configure(url: $0, options: $1, privateData: $2) }
         )
         pspLog(.app, .notice, "Partout \(PartoutRuntime.version)")
 
