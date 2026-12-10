@@ -19,46 +19,46 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class PartoutImportInstrumentedTest {
-    private val library = PartoutRuntime()
+    private val runtime = PartoutRuntime()
 
     @Test
     fun encryptedOpenVPNImportRetriesAndExports() = runBlocking {
         val input = InstrumentationRegistry.getInstrumentation().context.assets
             .open("encrypted.ovpn").bufferedReader().use { it.readText() }
         try {
-            library.importProfile(input, "Encrypted")
+            runtime.importProfile(input, "Encrypted")
             fail("Expected passphrase request")
         } catch (error: PartoutException) {
             assertEquals("passphraseRequired", error.parseErrorInfo?.subCode)
         }
         try {
-            library.importProfile(input, "Encrypted", ModuleImportContextOpenVPN("wrong"))
+            runtime.importProfile(input, "Encrypted", ModuleImportContextOpenVPN("wrong"))
             fail("Expected decryption failure")
         } catch (error: PartoutException) {
             assertEquals("unableToDecrypt", error.parseErrorInfo?.subCode)
         }
-        val profile = library.importProfile(input, "Encrypted", ModuleImportContextOpenVPN("import-test"))
+        val profile = runtime.importProfile(input, "Encrypted", ModuleImportContextOpenVPN("import-test"))
         assertEquals("Encrypted", profile.name)
         val module = profile.modules.single()
         assertEquals(ModuleType.OpenVPN, module.moduleType)
-        val exported = library.exportModule(module)
+        val exported = runtime.exportModule(module)
         assertNotNull(exported)
         assertFalse(exported!!.contains("ENCRYPTED"))
-        assertEquals(ModuleType.OpenVPN, library.importModule(exported).moduleType)
+        assertEquals(ModuleType.OpenVPN, runtime.importModule(exported).moduleType)
         assertEquals(
             ModuleType.OpenVPN,
-            library.importModule(input, ModuleImportContextOpenVPN("import-test")).moduleType
+            runtime.importModule(input, ModuleImportContextOpenVPN("import-test")).moduleType
         )
     }
 
     @Test
     fun nativeUtilityBindings() {
-        assertTrue(library.partoutVersion().isNotEmpty())
-        val key = library.partoutWireGuardGenKey()
+        assertTrue(runtime.version().isNotEmpty())
+        val key = runtime.wireGuardGenKey()
         assertNotNull(key)
         assertEquals(44, key!!.length)
-        assertEquals(44, library.partoutWireGuardPubKey(key)!!.length)
-        assertNull(library.partoutWireGuardPubKey("invalid"))
-        assertNull(library.partoutExportModule("invalid"))
+        assertEquals(44, runtime.wireGuardPubKey(key)!!.length)
+        assertNull(runtime.wireGuardPubKey("invalid"))
+        assertNull(runtime.exportModule("invalid"))
     }
 }

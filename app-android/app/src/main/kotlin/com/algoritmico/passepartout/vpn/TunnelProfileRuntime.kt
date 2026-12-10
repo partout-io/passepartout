@@ -11,6 +11,7 @@ import io.partout.NativeTunnelControllerJNI
 import io.partout.PartoutRuntimeProtocol
 import io.partout.models.TaggedProfile
 
+// FIXME: ###, Keep until all profile features are implemented.
 // Filter only at daemon startup so persistence always receives the original profile.
 class TunnelProfileRuntime(
     private val delegate: PartoutRuntimeProtocol,

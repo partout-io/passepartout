@@ -71,14 +71,14 @@ class TunnelPersistenceInstrumentedTest {
                     arrayOf(PartoutRuntimeProtocol::class.java)
                 ) { _, call, args ->
                     when (call.name) {
-                        "partoutVersion" -> "test"
-                        "partoutDaemonStart" -> {
+                        "version" -> "test"
+                        "daemonStart" -> {
                             started.complete(args!![0] as String)
                             0
                         }
-                        "partoutLogInit", "partoutLogAppend", "partoutDaemonStop", "partoutDaemonHold" -> null
-                        "partoutLogFlush", "partoutLogUpdate" -> true
-                        "partoutLogLive" -> "[]".toByteArray()
+                        "logInit", "logAppend", "daemonStop", "daemonHold" -> null
+                        "logFlush", "logUpdate" -> true
+                        "logLive" -> "[]".toByteArray()
                         else -> error("Unexpected native call: ${call.name}")
                     }
                 } as PartoutRuntimeProtocol

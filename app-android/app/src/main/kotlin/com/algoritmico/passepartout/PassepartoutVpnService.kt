@@ -85,7 +85,7 @@ class PassepartoutVpnService: VpnService() {
                 intent?.getStringExtra(EXTRA_TUNNEL_PREFERENCES)
             )
 
-            // Initialize the library with the intent preferences
+            // Initialize the runtime with the intent preferences
             val logsPrivateData = preferences?.logsPrivateData ?: false
             val logParameters = applicationContext.appConstants(androidConstants.assets).log
             AppLog.configure(applicationContext, runtime, jniLogTag, logParameters,
