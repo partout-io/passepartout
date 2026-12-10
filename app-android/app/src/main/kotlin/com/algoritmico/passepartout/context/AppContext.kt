@@ -146,8 +146,7 @@ class AppContext(
             tunnel,
             profileManager,
             userPreferencesStore.data,
-            coroutineScope,
-            defaultLogLevel = constants.log.options.maxLevel
+            coroutineScope
         )
         versionObservable = VersionObservable(
             versionChecker,

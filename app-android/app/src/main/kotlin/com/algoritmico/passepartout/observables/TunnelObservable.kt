@@ -18,7 +18,6 @@ import com.algoritmico.passepartout.models.AppTunnelInfo
 import com.algoritmico.passepartout.models.Event
 import com.algoritmico.passepartout.models.ProfileEventDelete
 import com.algoritmico.passepartout.models.ProfileTransfer
-import io.partout.models.LogLevel
 import io.partout.PartoutTunnel
 import io.partout.vpn.VpnPolicy
 import io.partout.extensions.isInteractive
@@ -59,8 +58,7 @@ class TunnelObservable(
     private val tunnel: PartoutTunnel,
     private val profileManager: ProfileManager,
     storeFlow: Flow<Preferences>,
-    coroutineScope: CoroutineScope,
-    defaultLogLevel: LogLevel = LogLevel.info
+    coroutineScope: CoroutineScope
 ) : Closeable {
     private val preferences: Flow<AppPreferences> = storeFlow.appPreferences(logTag)
 
@@ -73,10 +71,6 @@ class TunnelObservable(
     private var pendingConnectContinuation: CancellableContinuation<Unit>? = null
 
     init {
-        preferences.onEach {
-            tunnel.updateLog(if (it.extensiveLogging) LogLevel.debug else defaultLogLevel, it.logsPrivateData)
-        }.launchIn(scope)
-
         tunnel.state
             .onEach(::onTunnelState)
             .launchIn(scope)

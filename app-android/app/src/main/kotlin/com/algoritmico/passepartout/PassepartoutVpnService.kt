@@ -153,10 +153,6 @@ class PassepartoutVpnService: VpnService() {
             notifications.update(snapshot)
         }
 
-        override fun onLoggingUpdated(privateData: Boolean) {
-            AppLog.logsPrivateData = privateData
-        }
-
         override fun onPolicy(policy: VpnPolicy) {
             notifications.updatePolicy(policy)
         }
