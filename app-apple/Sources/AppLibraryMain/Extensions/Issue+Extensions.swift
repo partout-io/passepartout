@@ -62,7 +62,7 @@ extension ABI.Issue {
             comment: metadata.comment,
             appLine: "\(Strings.Unlocalized.appName) \(metadata.appConfiguration.bundle.versionString) [\(metadata.appConfiguration.bundle.distributionTarget.rawValue)]",
             purchasedProducts: metadata.purchasedProducts,
-            attachments: attachments
+            attachments: pspLogsPrivateData ? [] : attachments
         )
     }
 }
