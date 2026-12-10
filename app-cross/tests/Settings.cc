@@ -699,7 +699,7 @@ int main() {
         AppLog::Update({Partout::Models::LogLevel::debug}, false);
         assert(AppLog::Live().find("private marker") == std::string::npos);
         AppLog::Append(AppLog::Level::info, AppLog::Category::core, "public marker");
-        assert(AppLog::Live(false).find("private marker") == std::string::npos);
+        assert(AppLog::Live().find("private marker") == std::string::npos);
         Models::Issue issue;
         issue.comment = "café 日本語 $osLine";
         issue.osLine = "Test OS";
@@ -713,7 +713,12 @@ int main() {
         assert(body.find("Hi,\n\ncafé 日本語 $osLine") == 0);
         assert(body.find("App: Passepartout 0.1.0.7\nOS: Test OS") != std::string::npos);
 
+        bool private_logging = false;
         DiagnosticsObservable diagnostics([&](const Models::Issue &report) {
+            if (private_logging) {
+                assert(report.attachments.empty());
+                return false;
+            }
             assert(report.comment == "Unicode: café 日本語 $osLine");
             assert(report.appLine == "Test App 0.1.0 (4199)");
             assert(Issues::Body(report, IssueTemplateResource).find("Test App 0.1.0 (4199)") != std::string::npos);
@@ -724,6 +729,11 @@ int main() {
             assert(attachment.content.find("private marker") == std::string::npos);
             return false; // No mail provider.
         });
+        assert(!diagnostics.Report("Unicode: café 日本語 $osLine", {"Test App", "0.1.0", 4199}, "app.log"));
+        private_logging = true;
+        AppLog::Update({Partout::Models::LogLevel::debug}, true);
+        AppLog::Append(AppLog::Level::info, AppLog::Category::core, "private marker");
+        assert(diagnostics.ApplicationLog().find("private marker") != std::string::npos);
         assert(!diagnostics.Report("Unicode: café 日本語 $osLine", {"Test App", "0.1.0", 4199}, "app.log"));
     } catch (const std::exception &error) {
         std::cerr << error.what() << std::endl;

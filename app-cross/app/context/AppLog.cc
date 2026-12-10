@@ -45,8 +45,11 @@ void Flush() noexcept {
     } catch (...) {}
 }
 
-std::string Live(bool include_private_data) {
-    if (!include_private_data && Partout::Log::LogsPrivateData()) return {};
+bool LogsPrivateData() {
+    return Partout::Log::LogsPrivateData();
+}
+
+std::string Live() {
     Flush();
     std::string result;
     for (const auto &line : Partout::Log::Live(0, Partout::Log::MaxLevel())) result += line.message + '\n';
