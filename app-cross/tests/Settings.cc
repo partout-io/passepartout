@@ -4,7 +4,7 @@
 
 #include "MainThreadQueue.h"
 #include "business/extensions/AppConstantsExtensions.h"
-#include "ScopedLogSink.h"
+#include "TestLog.h"
 #include "business/strategy/FilePreferencesRepository.h"
 #include "business/managers/ConfigManager.h"
 #include "observables/VersionObservable.h"
@@ -503,10 +503,7 @@ int main() {
             auto changelog_strategy = std::make_unique<FakeVersion>();
             auto *changelog_remote = changelog_strategy.get();
             changelog_remote->fails = true;
-            std::string changelog_log;
-            Tests::ScopedLogSink log_sink([&](auto, auto, const std::string &message) {
-                changelog_log = message;
-            });
+            Tests::TestLog log;
             VersionObservable changelog(std::make_unique<VersionChecker>("1.0.0.7", std::move(changelog_strategy),
                 "", 60, std::nullopt, std::nullopt, [](auto, auto) {})
             );
@@ -523,7 +520,7 @@ int main() {
             wait_changelog();
             assert(changelog.Snapshot().changelog.failure);
             assert(changelog.Snapshot().changelog.entries.empty());
-            assert(changelog_log == "Unable to load changelog for build 7");
+            assert(Partout::Log::Live(0).back().message == "Unable to load changelog for build 7");
             changelog_remote->fails = false;
             changelog.LoadChangelog("7");
             wait_changelog();
@@ -659,33 +656,6 @@ int main() {
             assert(content.loaded && content.text.empty());
             assert(remote->requests == 2);
         }
-        {
-            unsigned calls = 0;
-            Tests::ScopedLogSink outer([&](AppLog::Level, AppLog::Category, const std::string &) {
-                ++calls;
-            });
-            AppLog::Append(AppLog::Level::info, AppLog::Category::core, "outer");
-            try {
-                Tests::ScopedLogSink inner([](AppLog::Level, AppLog::Category, const std::string &) {
-                    throw std::runtime_error("Sink failure");
-                });
-                AppLog::Append(AppLog::Level::info, AppLog::Category::core, "must not throw");
-                throw std::runtime_error("Unwind sink scope");
-            } catch (const std::runtime_error &) {}
-            AppLog::Append(AppLog::Level::info, AppLog::Category::core, "restored");
-            assert(calls == 2);
-            std::vector<std::thread> writers;
-            for (int i = 0; i < 4; ++i) {
-                writers.emplace_back([] {
-                    for (int j = 0; j < 100; ++j) {
-                        AppLog::Append(AppLog::Level::debug, AppLog::Category::core, "concurrent");
-                    }
-                });
-            }
-            for (auto &writer : writers) writer.join();
-            assert(calls == 402);
-        }
-        // Leaving the override restores native logging.
         AppLog::Configure(directory / "app.log", Partout::Log::DefaultOptions(), false);
         AppLog::Append(AppLog::Level::debug, AppLog::Category::core, "debug history marker");
         AppLog::Update({Partout::Models::LogLevel::info}, false);

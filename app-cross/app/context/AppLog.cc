@@ -3,19 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "AppLog.h"
-#include <mutex>
-#include <utility>
 
 namespace {
-std::mutex sink_mutex;
-Passepartout::AppLog::Sink sink;
-
 const char *CategoryName(Passepartout::AppLog::Category category) {
     switch (category) {
     case Passepartout::AppLog::Category::core: return "core";
     case Passepartout::AppLog::Category::tunnel: return "tunnel";
     case Passepartout::AppLog::Category::profiles: return "profiles";
-    case Passepartout::AppLog::Category::partout: return "partout";
     }
     return "unknown";
 }
@@ -56,18 +50,8 @@ std::string Live() {
     return result;
 }
 
-Sink SetSink(Sink replacement) {
-    std::lock_guard lock(sink_mutex);
-    return std::exchange(sink, std::move(replacement));
-}
-
 void Append(Level level, Category category, const std::string &message) noexcept {
     try {
-        std::lock_guard lock(sink_mutex);
-        if (sink) {
-            sink(level, category, message);
-            return;
-        }
         using LogLevel = Partout::Models::LogLevel;
         const LogLevel severity{level == Level::error ? LogLevel::error :
             level == Level::info ? LogLevel::info : LogLevel::debug};

@@ -4,17 +4,11 @@
 
 #pragma once
 #include <partout/Log.h>
-#include <functional>
 #include <string>
 
 namespace Passepartout::AppLog {
 enum class Level { debug, info, error };
-enum class Category { core, tunnel, profiles, partout };
-using Sink = std::function<void(Level, Category, const std::string &)>;
-
-// Empty selects native persistence. Returns the previous sink for restoration.
-// Replacement waits for active writes; sinks must not reenter Append or SetSink.
-Sink SetSink(Sink sink);
+enum class Category { core, tunnel, profiles };
 void Append(Level level, Category category, const std::string &message) noexcept;
 bool LogsPrivateData();
 std::string Live();
