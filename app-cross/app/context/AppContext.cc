@@ -102,8 +102,9 @@ AppContext::AppContext(
             log_options, snapshot.logsPrivateData
         );
         preferences.OnChange([log_level, tunnel_log = AppLog::TunnelFile(data_root, constants.log.filenames.tunnel)](const auto &value) {
-            if (AppLog::LogsPrivateData() && !value.logsPrivateData) Partout::Log::Reset(tunnel_log);
+            const bool reset_tunnel = AppLog::LogsPrivateData() && !value.logsPrivateData;
             AppLog::Update(log_level(value), value.logsPrivateData);
+            if (reset_tunnel) Partout::Log::Reset(tunnel_log);
         });
         tunnel.Refresh();
         profiles.Load();
