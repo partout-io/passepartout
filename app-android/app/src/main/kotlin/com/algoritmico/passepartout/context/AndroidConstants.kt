@@ -25,21 +25,13 @@ data class AndroidConstants(
     )
 
     data class Diagnostics(
-        val logcatTimeoutSeconds: Int = 3,
-        val logcatViewHours: Long = 6L,
-        val logcatLevel: String = "I",
-        val logcatDestroyTimeoutMillis: Long = 500L,
+        val logViewHours: Long = 6L,
         val exitReasonsFilename: String = "exit-reasons.txt",
         val exitReasonsLimit: Int = 8,
         val issueTemplateFilename: String = "issue.txt",
         val issueCacheDirectory: String = "issue",
         val issueEmailMimeType: String = "message/rfc822"
-    ) {
-        val logcatTimeoutMillis: Long
-            get() = (logcatTimeoutSeconds * 1000.0)
-                .toLong()
-                .coerceAtLeast(1L)
-    }
+    )
 
     data class Events(
         val bufferCapacity: Int = 64,

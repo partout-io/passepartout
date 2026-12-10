@@ -42,7 +42,10 @@ fun SettingsContentView(
     versionUpdateContent: @Composable () -> Unit,
     settingsDestination: @Composable (SettingsCoordinatorRoute?) -> Unit,
     onBack: () -> Unit,
-    onDismissRequest: () -> Unit
+    onDismissRequest: () -> Unit,
+    selectionCount: Int = 0,
+    onClearSelection: () -> Unit = {},
+    actions: @Composable () -> Unit = {}
 ) {
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -53,10 +56,17 @@ fun SettingsContentView(
             topBar = {
                 TopAppBar(
                     title = {
-                        Text(title(navigationRoute))
+                        Text(
+                            if (selectionCount > 0) stringResource(R.string.android_profiles_selection_count, selectionCount)
+                            else title(navigationRoute)
+                        )
                     },
                     navigationIcon = {
-                        if (navigationRoute != null) {
+                        if (selectionCount > 0) {
+                            IconButton(onClick = onClearSelection) {
+                                ThemeImage(ThemeImageName.close, stringResource(R.string.global_actions_cancel))
+                            }
+                        } else if (navigationRoute != null) {
                             IconButton(
                                 onClick = onBack
                             ) {
@@ -68,6 +78,7 @@ fun SettingsContentView(
                         }
                     },
                     actions = {
+                        actions()
                         if (navigationRoute == null) {
                             IconButton(
                                 onClick = onDismissRequest

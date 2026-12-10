@@ -57,10 +57,6 @@ class AppContext(
     val versionObservable: VersionObservable
 
     init {
-        AppLog.i(logTag, "Started app")
-        val partoutVersion = library.partoutVersion()
-        AppLog.i(logTag, "Partout $partoutVersion")
-
         // User preferences
         val userPreferencesStore = applicationContext.userPreferencesStore
         userPreferencesObservable = UserPreferencesObservable(
@@ -69,13 +65,17 @@ class AppContext(
             userPreferencesStore
         )
         val preferences = userPreferencesObservable.currentPreferences
-        AppLog.i(logTag, "Preferences: $preferences")
-        library.partoutLogInit(androidConstants.tags.partoutApp, preferences.logsPrivateData)
 
         // Static app configuration
         val bundle = applicationContext.appBundle()
-        AppLog.d(logTag, "Bundle: $bundle")
         val constants = applicationContext.appConstants(androidConstants.assets)
+        AppLog.configure(applicationContext, library, androidConstants.tags.partoutApp,
+            constants.log, tunnel = false, extensive = preferences.extensiveLogging,
+            privateData = preferences.logsPrivateData)
+        AppLog.i(logTag, "Started app")
+        AppLog.i(logTag, "Partout ${library.partoutVersion()}")
+        AppLog.i(logTag, "Preferences: $preferences")
+        AppLog.d(logTag, "Bundle: $bundle")
         AppLog.d(logTag, "Constants: $constants")
         appConfiguration = AppConfiguration(
             bundle = bundle,
@@ -114,7 +114,9 @@ class AppContext(
         )
         diagnosticsObservable = DiagnosticsObservable(
             tags = androidConstants.tags,
-            diagnosticsConstants = androidConstants.diagnostics
+            diagnosticsConstants = androidConstants.diagnostics,
+            tunnelLog = tunnel::requestLog,
+            tunnelLogFile = AppLog.file(applicationContext, constants.log.filenames.tunnel)
         )
         profileObservable = ProfileObservable(
             profileManager,
@@ -144,7 +146,8 @@ class AppContext(
             tunnel,
             profileManager,
             userPreferencesStore.data,
-            coroutineScope
+            coroutineScope,
+            defaultLogLevel = constants.log.options.maxLevel
         )
         versionObservable = VersionObservable(
             versionChecker,
@@ -190,6 +193,7 @@ class AppContext(
 //    }
 
     override fun close() {
+        AppLog.flush()
         profileImporter.close()
         configObservable.close()
         profileObservable.close()

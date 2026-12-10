@@ -21,6 +21,7 @@ import com.algoritmico.passepartout.vpn.TunnelProfileWrapper
 import com.algoritmico.passepartout.vpn.VpnServiceStore
 import io.partout.PartoutVpnServiceRuntime
 import io.partout.vpn.VpnPolicy
+import io.partout.models.LogLevel
 import io.partout.models.TaggedProfile
 import io.partout.models.CryptoBackend
 import io.partout.models.TunnelControllerOptions
@@ -49,12 +50,14 @@ class PassepartoutVpnService: VpnService() {
         )
     }
 
+    private val library by lazy { TunnelProfileWrapper(androidConstants.newRuntime(), logTag) }
+
     private val runtime by lazy {
         PartoutVpnServiceRuntime(
             logTag = logTag,
             jniLogTag = jniLogTag,
             service = this,
-            wrapper = TunnelProfileWrapper(androidConstants.newRuntime(), logTag),
+            wrapper = library,
             engine = engine
         )
     }
@@ -66,15 +69,6 @@ class PassepartoutVpnService: VpnService() {
             profileJSON: String
         ): PartoutVpnServiceRuntime.StartOptions {
             store.markTunnelRunning()
-            applicationContext.logPreamble(logTag)
-
-            AppLog.i(logTag, "Started service")
-            AppLog.i(logTag, "Partout $version")
-
-            val bundle = applicationContext.appBundle()
-            AppLog.d(logTag, "Bundle: $bundle")
-            notifications.updateProfileName(profileJSON)
-
             // Try constant min delta
             val minDataCountDelta = runCatchingNonFatal {
                 val constants = applicationContext.appConstants(androidConstants.assets)
@@ -88,10 +82,23 @@ class PassepartoutVpnService: VpnService() {
             val preferences = store.readPreferences(
                 intent?.getStringExtra(EXTRA_TUNNEL_PREFERENCES)
             )
-            AppLog.i(logTag, "Preferences: $preferences")
 
             // Initialize the library with the intent preferences
             val logsPrivateData = preferences?.logsPrivateData ?: false
+            val logParameters = applicationContext.appConstants(androidConstants.assets).log
+            AppLog.configure(applicationContext, library, jniLogTag, logParameters,
+                tunnel = true, extensive = preferences?.extensiveLogging ?: false,
+                privateData = logsPrivateData)
+            applicationContext.logPreamble(logTag)
+
+            AppLog.i(logTag, "Started service")
+            AppLog.i(logTag, "Partout $version")
+
+            val bundle = applicationContext.appBundle()
+            AppLog.d(logTag, "Bundle: $bundle")
+            notifications.updateProfileName(profileJSON)
+
+            AppLog.i(logTag, "Preferences: $preferences")
 
             // XXX: Hardcode CloudFlare for now
             val dnsFallsBack = preferences?.dnsFallsBack ?: true
@@ -115,7 +122,12 @@ class PassepartoutVpnService: VpnService() {
                 minDataCountDelta,
                 cryptoBackend,
                 controllerOptions,
-                featureFlags = featureFlags
+                featureFlags = featureFlags,
+                logOptions = logParameters.options.copy(
+                    format = logParameters.format.tunnel,
+                    maxLevel = if (preferences?.extensiveLogging == true) LogLevel.debug else logParameters.options.maxLevel
+                ),
+                logFile = AppLog.file(applicationContext, logParameters.filenames.tunnel)
             )
         }
 
@@ -139,6 +151,10 @@ class PassepartoutVpnService: VpnService() {
 
         override fun onSnapshot(snapshot: TunnelSnapshot) {
             notifications.update(snapshot)
+        }
+
+        override fun onLoggingUpdated(privateData: Boolean) {
+            AppLog.logsPrivateData = privateData
         }
 
         override fun onPolicy(policy: VpnPolicy) {

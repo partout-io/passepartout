@@ -4,6 +4,7 @@
 
 package com.algoritmico.passepartout.ui.settings
 
+import java.io.File
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -25,8 +26,11 @@ import com.algoritmico.passepartout.R
 import com.algoritmico.passepartout.business.extensions.versionString
 import com.algoritmico.passepartout.ui.LocalAndroidConstants
 import com.algoritmico.passepartout.ui.LocalAppConfiguration
+import com.algoritmico.passepartout.ui.diagnostics.DiagnosticsLogActions
+import com.algoritmico.passepartout.ui.diagnostics.DiagnosticsLogState
+import com.algoritmico.passepartout.ui.diagnostics.rememberDiagnosticsLogState
 import com.algoritmico.passepartout.ui.diagnostics.DiagnosticsView
-import com.algoritmico.passepartout.ui.diagnostics.LogcatView
+import com.algoritmico.passepartout.ui.diagnostics.LogView
 import com.algoritmico.passepartout.ui.theme.LocalTheme
 import com.algoritmico.passepartout.ui.theme.ThemeNavigatingButton
 
@@ -38,7 +42,17 @@ fun SettingsCoordinator(
         mutableStateOf<SettingsCoordinatorRoute?>(null)
     }
 
+    val diagnosticsState = rememberDiagnosticsLogState()
+    val isDiagnostics = navigationRoute == SettingsCoordinatorRoute.Diagnostics
+
+    var logFilePath by rememberSaveable { mutableStateOf<String?>(null) }
+
     fun navigateBack() {
+        if (isDiagnostics && diagnosticsState.isSelecting) {
+            diagnosticsState.clearSelection()
+            return
+        }
+        logFilePath = null
         navigationRoute = when (navigationRoute) {
             SettingsCoordinatorRoute.AppLog -> SettingsCoordinatorRoute.Diagnostics
             SettingsCoordinatorRoute.PreferencesAdvanced -> SettingsCoordinatorRoute.Preferences
@@ -73,12 +87,22 @@ fun SettingsCoordinator(
                 PushDestination(
                     route = route,
                     onRoute = {
+                        logFilePath = null
                         navigationRoute = it
+                    },
+                    diagnosticsState = diagnosticsState,
+                    logFile = logFilePath?.let(::File),
+                    onLogFile = {
+                        logFilePath = it.absolutePath
+                        navigationRoute = SettingsCoordinatorRoute.TunnelLog
                     }
                 )
             },
             onBack = ::navigateBack,
-            onDismissRequest = onDismissRequest
+            onDismissRequest = onDismissRequest,
+            selectionCount = if (isDiagnostics) diagnosticsState.selectedPaths.size else 0,
+            onClearSelection = diagnosticsState::clearSelection,
+            actions = { if (isDiagnostics) DiagnosticsLogActions(diagnosticsState) }
         )
     }
 }
@@ -105,17 +129,22 @@ private fun LinkView(
 @Composable
 private fun PushDestination(
     route: SettingsCoordinatorRoute?,
-    onRoute: (SettingsCoordinatorRoute) -> Unit
+    onRoute: (SettingsCoordinatorRoute) -> Unit,
+    diagnosticsState: DiagnosticsLogState,
+    logFile: File?,
+    onLogFile: (File) -> Unit
 ) {
     val androidConstants = LocalAndroidConstants.current
     when (route) {
         SettingsCoordinatorRoute.AppLog -> {
-            LogcatView(tags = androidConstants.tags.appTags)
+            LogView(tags = androidConstants.tags.appTags)
         }
         SettingsCoordinatorRoute.Credits -> CreditsView()
         SettingsCoordinatorRoute.Diagnostics -> {
             DiagnosticsView(
-                onLiveLog = onRoute
+                state = diagnosticsState,
+                onLiveLog = onRoute,
+                onLogFile = onLogFile
             )
         }
         SettingsCoordinatorRoute.Links -> LinksView()
@@ -128,7 +157,7 @@ private fun PushDestination(
         }
         SettingsCoordinatorRoute.PreferencesAdvanced -> PreferencesAdvancedView()
         SettingsCoordinatorRoute.TunnelLog -> {
-            LogcatView(tags = androidConstants.tags.serviceTags)
+            LogView(tags = androidConstants.tags.serviceTags, file = logFile)
         }
         SettingsCoordinatorRoute.Version -> VersionView()
         null -> PlaceholderDestination(stringResource(R.string.global_nouns_no_selection))

@@ -5,6 +5,10 @@
 package com.algoritmico.passepartout.observables
 
 import android.annotation.SuppressLint
+import com.algoritmico.passepartout.context.AppLog
+import io.partout.PartoutLog
+import io.partout.models.LogLine
+import kotlinx.serialization.json.Json
 import android.app.ActivityManager
 import android.app.ApplicationExitInfo
 import android.content.ClipData
@@ -37,8 +41,22 @@ import java.util.concurrent.TimeUnit
 
 class DiagnosticsObservable(
     private val tags: AndroidConstants.Tags,
-    private val diagnosticsConstants: AndroidConstants.Diagnostics
+    private val diagnosticsConstants: AndroidConstants.Diagnostics,
+    private val tunnelLog: suspend (Long) -> String?,
+    private val tunnelLogFile: File
 ) {
+    suspend fun availableTunnelLogs(): List<Pair<Date, File>> = withContext(Dispatchers.IO) {
+        PartoutLog.availableLogs(tunnelLogFile).sortedByDescending { it.first }
+    }
+
+    suspend fun removeTunnelLog(file: File) = withContext(Dispatchers.IO) {
+        check(file.delete() || !file.exists()) { "Unable to delete log: ${file.name}" }
+    }
+
+    suspend fun purgeTunnelLogs() = withContext(Dispatchers.IO) {
+        PartoutLog.purgeLogs(tunnelLogFile)
+    }
+
     suspend fun issue(
         context: Context,
         appConfiguration: AppConfiguration,
@@ -46,11 +64,11 @@ class DiagnosticsObservable(
     ): Issue = coroutineScope {
         val appContext = context.applicationContext
         val appLog = async {
-            logcat(tags.appTags, diagnosticsConstants.logcatViewHours)
+            logs(tags.appTags, diagnosticsConstants.logViewHours)
                 .toIssueAttachment(appConfiguration.appLogPath)
         }
         val tunnelLog = async {
-            logcat(tags.serviceTags, diagnosticsConstants.logcatViewHours)
+            logs(tags.serviceTags, diagnosticsConstants.logViewHours)
                 .toIssueAttachment(appConfiguration.tunnelLogPath)
         }
         val exitReasons = async(Dispatchers.IO) {
@@ -93,68 +111,19 @@ class DiagnosticsObservable(
         )
     }
 
-    suspend fun logcat(
-        tags: Collection<String>,
-        hours: Long
-    ): List<String> = coroutineScope {
-        val process = withContext(Dispatchers.IO) {
-            ProcessBuilder(logcatCommand(tags, hours))
-                .redirectErrorStream(true)
-                .start()
-        }
-        val output = async(Dispatchers.IO) {
-            process.inputStream.bufferedReader().use {
-                it.readLines()
+    suspend fun logs(tags: Collection<String>, hours: Long): List<String> {
+        val since = System.currentTimeMillis() - TimeUnit.HOURS.toMillis(hours)
+        if (tags.any { it in this.tags.serviceTags }) {
+            val live = runCatchingNonFatal { tunnelLog(since) }.getOrNull()
+            if (live != null) return Json.decodeFromString<List<LogLine>>(live).map { it.message }
+            return withContext(Dispatchers.IO) {
+                tunnelLogFile.takeIf { it.exists() }?.readLines() ?: emptyList()
             }
         }
-        runCatchingNonFatal {
-            val timeoutMillis = logTimeoutMillis
-            val didFinish = withContext(Dispatchers.IO) {
-                process.waitFor(timeoutMillis, TimeUnit.MILLISECONDS)
-            }
-            if (!didFinish) {
-                process.destroy()
-                if (!process.waitFor(diagnosticsConstants.logcatDestroyTimeoutMillis, TimeUnit.MILLISECONDS)) {
-                    process.destroyForcibly()
-                }
-                error("logcat timed out")
-            }
-
-            val lines = output.await()
-            val exitCode = process.exitValue()
-            if (exitCode != 0) {
-                error("logcat exited with status $exitCode")
-            }
-            lines
-        }.also {
-            if (process.isAlive) {
-                process.destroyForcibly()
-            }
-            output.cancel()
-        }.getOrElse {
-            throw it
+        return withContext(Dispatchers.IO) {
+            PartoutLog.flush()
+            PartoutLog.live(since).map { it.message }
         }
-    }
-
-    private val logTimeoutMillis: Long
-        get() = diagnosticsConstants.logcatTimeoutMillis
-
-    private fun logcatCommand(
-        tags: Collection<String>,
-        hours: Long
-    ): List<String> {
-        val since = Date(System.currentTimeMillis() - TimeUnit.HOURS.toMillis(hours))
-        val sinceString = SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US).format(since)
-        return listOf(
-            "logcat",
-            "-d",
-            "-T",
-            sinceString,
-            "-v",
-            "time"
-        ) + tags.map {
-            "$it:${diagnosticsConstants.logcatLevel}"
-        } + "*:S"
     }
 
     private fun List<String>.toIssueAttachment(filename: String): IssueAttachment? {

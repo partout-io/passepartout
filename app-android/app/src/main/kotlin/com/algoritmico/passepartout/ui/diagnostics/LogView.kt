@@ -4,6 +4,9 @@
 
 package com.algoritmico.passepartout.ui.diagnostics
 
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,22 +36,27 @@ import com.algoritmico.passepartout.ui.theme.ThemeEmptyMessage
 import com.algoritmico.passepartout.ui.theme.ThemeProgressView
 
 @Composable
-fun LogcatView(
+fun LogView(
     modifier: Modifier = Modifier,
-    tags: Collection<String>
+    tags: Collection<String>,
+    file: File? = null
 ) {
     val androidConstants = LocalAndroidConstants.current
     val diagnosticsObservable = LocalDiagnosticsObservable.current
     val errorHandler = LocalErrorHandler.current
     val listState = rememberLazyListState()
-    var lines by remember(tags) {
+    var lines by remember(tags, file) {
         mutableStateOf<List<String>?>(null)
     }
 
-    LaunchedEffect(tags) {
+    LaunchedEffect(tags, file) {
         lines = null
         runCatchingNonFatal {
-            diagnosticsObservable.logcat(tags, androidConstants.diagnostics.logcatViewHours)
+            if (file != null) {
+                withContext(Dispatchers.IO) { file.readLines() }
+            } else {
+                diagnosticsObservable.logs(tags, androidConstants.diagnostics.logViewHours)
+            }
         }.onSuccess {
             lines = it
         }.onFailure {
@@ -71,7 +79,7 @@ fun LogcatView(
             text = stringResource(R.string.global_nouns_no_content),
             modifier = modifier
         )
-        else -> LogcatListView(
+        else -> LogListView(
             modifier = modifier,
             lines = currentLines,
             state = listState
@@ -80,7 +88,7 @@ fun LogcatView(
 }
 
 @Composable
-private fun LogcatListView(
+private fun LogListView(
     modifier: Modifier,
     lines: List<String>,
     state: LazyListState
