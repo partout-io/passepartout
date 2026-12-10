@@ -4,6 +4,7 @@
 
 #include "DiagnosticsView.h"
 #include "RuntimeLogView.h"
+#include "LogFilesView.h"
 #include "../platform/Presentation.h"
 
 namespace Passepartout {
@@ -14,13 +15,11 @@ DiagnosticsView::DiagnosticsView(wxWindow *parent, DiagnosticsObservable &diagno
     Section(Localized(StringKey::ViewsDiagnosticsSectionsLive));
     for (const bool tunnel_log : {false, true}) {
         const auto title = Localized(tunnel_log ? StringKey::ViewsDiagnosticsRowsTunnel : StringKey::ViewsDiagnosticsRowsApp);
-        const bool available = !tunnel_log || diagnostics.TunnelLog().has_value();
-        auto *button = ButtonRow(title, [title, tunnel_log, &diagnostics, present] {
+        ButtonRow(title, [title, tunnel_log, &diagnostics, present] {
             present(title, [&diagnostics, tunnel_log](wxWindow *parent) {
                 return new RuntimeLogView(parent, diagnostics, tunnel_log);
             });
-        }, available ? wxString() : Localized(StringKey::ViewsDiagnosticsRuntimeUnavailable));
-        button->Enable(available);
+        });
     }
     Section({});
     extensive_ = Toggle(Localized(StringKey::ViewsDiagnosticsRowsExtensiveLogging),
@@ -50,6 +49,11 @@ DiagnosticsView::DiagnosticsView(wxWindow *parent, DiagnosticsObservable &diagno
     observer_.Observe(tunnel.changes);
     RefreshLogging();
     EndSection();
+    ButtonRow(Localized(StringKey::ViewsDiagnosticsSectionsTunnel), [&diagnostics, present] {
+        present(Localized(StringKey::ViewsDiagnosticsSectionsTunnel), [&diagnostics, present](wxWindow *parent) {
+            return new LogFilesView(parent, diagnostics, present);
+        });
+    });
     ButtonRow(Localized(StringKey::ViewsDiagnosticsReportIssueTitle), std::move(report_issue));
     Finish();
 }

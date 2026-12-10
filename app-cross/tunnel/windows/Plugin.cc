@@ -12,6 +12,7 @@
 #include "../../app/context/CrossConstants.h"
 
 #include <atomic>
+#include <chrono>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -27,6 +28,7 @@
 #include <winrt/Windows.Foundation.h>
 #include <winrt/Windows.Networking.Vpn.h>
 #include <winrt/Windows.Storage.h>
+#include <winrt/Windows.System.Threading.h>
 #include <winrt/base.h>
 
 #include <partout/winrt/VpnChannelRuntime.h>
@@ -127,6 +129,31 @@ struct ChannelLease {
         channel_owned.store(false);
     }
 };
+struct LogFlusher final {
+    winrt::Windows::System::Threading::ThreadPoolTimer timer{nullptr};
+
+    void Start() noexcept {
+        try {
+            timer = winrt::Windows::System::Threading::ThreadPoolTimer::CreatePeriodicTimer(
+                [](auto const &) { Flush(); }, std::chrono::seconds(1)
+            );
+        } catch (...) {}
+    }
+
+    ~LogFlusher() {
+        try {
+            if (timer) timer.Cancel();
+        } catch (...) {}
+        Flush();
+    }
+
+    static void Flush() noexcept {
+        try {
+            Partout::Log::Flush();
+        } catch (...) {}
+    }
+};
+
 struct ChannelSession {
     ChannelLease lease;
     winrt::Windows::Networking::Vpn::VpnChannel channel;
@@ -134,6 +161,7 @@ struct ChannelSession {
     // explicitly hands the session over to Disconnect.
     bool starting = true;
     std::atomic_bool canceled{false};
+    LogFlusher log_flusher;
     std::unique_ptr<Partout::VpnChannelRuntime> runtime;
 
     explicit ChannelSession(winrt::Windows::Networking::Vpn::VpnChannel const &value) : channel(value) {
@@ -159,6 +187,7 @@ struct ChannelSession {
         } catch (...) {
             // File logging must not prevent the tunnel from starting.
         }
+        log_flusher.Start();
         LogPartoutModulePath();
         Partout::Log::AppendInfo("VPN connect requested");
         const auto profile = Passepartout::Profiles::WithoutUnimplementedFeatures(

@@ -691,6 +691,41 @@ int main() {
         assert(body.find("Hi,\n\ncafé 日本語 $osLine") == 0);
         assert(body.find("App: Passepartout 0.1.0.7\nOS: Test OS") != std::string::npos);
 
+        {
+            const auto current = directory / "tunnel.txt";
+            const auto archive = directory / "tunnel.txt.20261210.123456";
+            DiagnosticsObservable files([](const auto &report) {
+                assert(report.attachments.size() == 2);
+                assert(report.attachments.back().filename == "tunnel.txt");
+                assert(report.attachments.back().content == "new session\n");
+                return true;
+            }, current);
+            assert(files.AvailableLogs().empty() && !files.TunnelLog());
+            std::ofstream(current) << "first session\n";
+            assert(files.TunnelLog() == "first session\n");
+            std::ofstream(current, std::ios::app) << "new entry\n";
+            assert(files.TunnelLog()->find("new entry") != std::string::npos);
+            std::filesystem::rename(current, archive);
+            std::filesystem::last_write_time(archive, std::filesystem::file_time_type::clock::now() - std::chrono::hours(1));
+            std::ofstream(current) << "new session\n";
+            const auto available = files.AvailableLogs();
+            assert(available.size() == 2 && available.front().second == current);
+            assert(files.ReadLog(archive) == "first session\nnew entry\n");
+            assert(files.TunnelLog() == "new session\n");
+            assert(files.Report("report", {"Test App", "0.1.0", 4199}, "app.log"));
+            files.DeleteLog(directory / "app.log");
+            assert(std::filesystem::exists(directory / "app.log"));
+            files.DeleteLog(archive);
+            assert(files.AvailableLogs().size() == 1);
+            files.DeleteLog(archive); // A stale selection is harmless.
+            files.PurgeLogs();
+            assert(files.AvailableLogs().empty() && !files.TunnelLog());
+            assert(std::filesystem::exists(directory / "app.log"));
+            std::ofstream(current) << "resumed\n";
+            assert(files.TunnelLog() == "resumed\n");
+            Fails([&] { files.ReadLog(archive); });
+        }
+
         bool private_logging = false;
         DiagnosticsObservable diagnostics([&](const Models::Issue &report) {
             if (private_logging) {
@@ -712,6 +747,11 @@ int main() {
         AppLog::Update({Partout::Models::LogLevel::debug}, true);
         AppLog::Append(AppLog::Level::info, AppLog::Category::core, "private marker");
         assert(diagnostics.ApplicationLog().find("private marker") != std::string::npos);
+        DiagnosticsObservable private_files([](const auto &report) {
+            assert(report.attachments.empty());
+            return true;
+        }, directory / "tunnel.txt");
+        assert(private_files.Report("private", {"Test App", "0.1.0", 4199}, "app.log"));
         assert(!diagnostics.Report("Unicode: café 日本語 $osLine", {"Test App", "0.1.0", 4199}, "app.log"));
     } catch (const std::exception &error) {
         std::cerr << error.what() << std::endl;

@@ -88,7 +88,7 @@ AppContext::AppContext(
     credits(CreditsResource, MakeHttpClient(constants), ApplicationPlatform()),
     diagnostics([recipient = Constants::BetaEmail(constants.emails)](const Models::Issue &issue) {
         return ReportIssue(recipient, issue);
-    }) {
+    }, AppLog::TunnelFile(data_root, constants.log.filenames.tunnel)) {
     try {
         const auto log_level = [default_level = constants.log.options.maxLevel](const auto &value) {
             return value.extensiveLogging ? Partout::Models::LogLevel{Partout::Models::LogLevel::debug} : default_level;
@@ -101,7 +101,8 @@ AppContext::AppContext(
             AppLog::File(data_root, constants.log.filenames.app),
             log_options, snapshot.logsPrivateData
         );
-        preferences.OnChange([log_level](const auto &value) {
+        preferences.OnChange([log_level, tunnel_log = AppLog::TunnelFile(data_root, constants.log.filenames.tunnel)](const auto &value) {
+            if (AppLog::LogsPrivateData() && !value.logsPrivateData) Partout::Log::Reset(tunnel_log);
             AppLog::Update(log_level(value), value.logsPrivateData);
         });
         tunnel.Refresh();

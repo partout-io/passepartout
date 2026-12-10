@@ -9,6 +9,7 @@ set(APP_SOURCES
     app/ui/app/ProfileListView.cc
     app/ui/diagnostics/DiagnosticsView.cc
     app/ui/diagnostics/IssueReportView.cc
+    app/ui/diagnostics/LogFilesView.cc
     app/ui/diagnostics/RuntimeLogView.cc
     app/ui/extensions/Models+UI.cc
     app/ui/extensions/StateObserver.cc
