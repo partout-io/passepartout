@@ -17,7 +17,7 @@ import com.algoritmico.passepartout.context.appConstants
 import com.algoritmico.passepartout.context.defaultAndroidConstants
 import com.algoritmico.passepartout.context.logPreamble
 import com.algoritmico.passepartout.vpn.VpnServiceNotificationController
-import com.algoritmico.passepartout.vpn.TunnelProfileWrapper
+import com.algoritmico.passepartout.vpn.TunnelProfileRuntime
 import com.algoritmico.passepartout.vpn.VpnServiceStore
 import io.partout.PartoutVpnServiceRuntime
 import io.partout.vpn.VpnPolicy
@@ -50,14 +50,16 @@ class PassepartoutVpnService: VpnService() {
         )
     }
 
-    private val library by lazy { TunnelProfileWrapper(androidConstants.newRuntime(), logTag) }
-
     private val runtime by lazy {
+        TunnelProfileRuntime(androidConstants.newRuntime(), logTag)
+    }
+
+    private val serviceRuntime by lazy {
         PartoutVpnServiceRuntime(
             logTag = logTag,
             jniLogTag = jniLogTag,
             service = this,
-            wrapper = library,
+            runtime = runtime,
             engine = engine
         )
     }
@@ -86,7 +88,7 @@ class PassepartoutVpnService: VpnService() {
             // Initialize the library with the intent preferences
             val logsPrivateData = preferences?.logsPrivateData ?: false
             val logParameters = applicationContext.appConstants(androidConstants.assets).log
-            AppLog.configure(applicationContext, library, jniLogTag, logParameters,
+            AppLog.configure(applicationContext, runtime, jniLogTag, logParameters,
                 tunnel = true, extensive = preferences?.extensiveLogging ?: false,
                 privateData = logsPrivateData)
             applicationContext.logPreamble(logTag)
@@ -164,9 +166,9 @@ class PassepartoutVpnService: VpnService() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        runtime.refreshPolicy(intent)
+        serviceRuntime.refreshPolicy(intent)
         if (intent?.action == PartoutVpnServiceRuntime.ACTION_STOP_VPN) {
-            return runtime.onStartCommand(intent, flags, startId)
+            return serviceRuntime.onStartCommand(intent, flags, startId)
         }
         notifications.prepareStart(
             intent?.getStringExtra(PartoutVpnServiceRuntime.EXTRA_PROFILE_JSON)
@@ -182,27 +184,27 @@ class PassepartoutVpnService: VpnService() {
         }
         if (prepare(applicationContext) != null) {
             AppLog.w(logTag, "VPN permission was revoked before start")
-            runtime.onRevoke()
+            serviceRuntime.onRevoke()
             return START_NOT_STICKY
         }
-        return runtime.onStartCommand(intent, flags, startId)
+        return serviceRuntime.onStartCommand(intent, flags, startId)
     }
 
     override fun onDestroy() {
         notifications.onDestroy()
-        runtime.onDestroy()
+        serviceRuntime.onDestroy()
         super.onDestroy()
     }
 
     override fun onRevoke() {
-        runtime.onRevoke()
+        serviceRuntime.onRevoke()
     }
 
     override fun onBind(intent: Intent?): IBinder? {
         if (intent?.action == SERVICE_INTERFACE) {
             return super.onBind(intent)
         }
-        return runtime.onBind(intent)
+        return serviceRuntime.onBind(intent)
     }
 
     companion object {

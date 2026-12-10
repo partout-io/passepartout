@@ -12,11 +12,11 @@ import io.partout.PartoutRuntimeProtocol
 import io.partout.models.TaggedProfile
 
 // Filter only at daemon startup so persistence always receives the original profile.
-class TunnelProfileWrapper(
+class TunnelProfileRuntime(
     private val delegate: PartoutRuntimeProtocol,
     private val logTag: String
 ) : PartoutRuntimeProtocol by delegate {
-    override fun partoutDaemonStart(
+    override fun daemonStart(
         profile: String,
         cacheDir: String,
         controller: NativeTunnelControllerJNI,
@@ -27,7 +27,7 @@ class TunnelProfileWrapper(
         val connectionProfile = JSON.decode<TaggedProfile>(profile).withoutUnimplementedFeatures {
             AppLog.w(logTag, "Ignoring unimplemented feature: $it")
         }
-        return delegate.partoutDaemonStart(
+        return delegate.daemonStart(
             JSON.encode(connectionProfile),
             cacheDir,
             controller,
