@@ -34,7 +34,7 @@ class AppContext(
     val androidConstants: AndroidConstants = defaultAndroidConstants
 ) : Closeable {
     private val applicationContext = context.applicationContext
-    private val library = androidConstants.newRuntime()
+    private val runtime = androidConstants.newRuntime()
 
     // Internal logic
     private val configManager: ConfigManager
@@ -42,7 +42,7 @@ class AppContext(
     private val versionChecker: VersionChecker
     private var applicationActiveJob: Job? = null
 
-    val wireGuardKeyGenerator: WireGuardKeyGenerator = PartoutWireGuardKeyGenerator(library)
+    val wireGuardKeyGenerator: WireGuardKeyGenerator = PartoutWireGuardKeyGenerator(runtime)
 
     // Expose to Compose
     val appConfiguration: AppConfiguration
@@ -57,10 +57,6 @@ class AppContext(
     val versionObservable: VersionObservable
 
     init {
-        AppLog.i(logTag, "Started app")
-        val partoutVersion = library.partoutVersion()
-        AppLog.i(logTag, "Partout $partoutVersion")
-
         // User preferences
         val userPreferencesStore = applicationContext.userPreferencesStore
         userPreferencesObservable = UserPreferencesObservable(
@@ -69,13 +65,17 @@ class AppContext(
             userPreferencesStore
         )
         val preferences = userPreferencesObservable.currentPreferences
-        AppLog.i(logTag, "Preferences: $preferences")
-        library.partoutLogInit(androidConstants.tags.partoutApp, preferences.logsPrivateData)
 
         // Static app configuration
         val bundle = applicationContext.appBundle()
-        AppLog.d(logTag, "Bundle: $bundle")
         val constants = applicationContext.appConstants(androidConstants.assets)
+        AppLog.configure(applicationContext, runtime, androidConstants.tags.partoutApp,
+            constants.log, tunnel = false, extensive = preferences.extensiveLogging,
+            privateData = preferences.logsPrivateData)
+        AppLog.i(logTag, "Started app")
+        AppLog.i(logTag, "Partout ${runtime.version()}")
+        AppLog.i(logTag, "Preferences: $preferences")
+        AppLog.d(logTag, "Bundle: $bundle")
         AppLog.d(logTag, "Constants: $constants")
         appConfiguration = AppConfiguration(
             bundle = bundle,
@@ -96,7 +96,7 @@ class AppContext(
         profileManager = appConfiguration.newProfileManager(
             logTag,
             applicationContext,
-            library,
+            runtime,
             androidConstants.events
         )
         versionChecker = appConfiguration.newVersionChecker(
@@ -114,7 +114,9 @@ class AppContext(
         )
         diagnosticsObservable = DiagnosticsObservable(
             tags = androidConstants.tags,
-            diagnosticsConstants = androidConstants.diagnostics
+            diagnosticsConstants = androidConstants.diagnostics,
+            tunnelLog = tunnel::requestLog,
+            tunnelLogFile = AppLog.file(applicationContext, constants.log.filenames.tunnel)
         )
         profileObservable = ProfileObservable(
             profileManager,
@@ -190,6 +192,7 @@ class AppContext(
 //    }
 
     override fun close() {
+        AppLog.flush()
         profileImporter.close()
         configObservable.close()
         profileObservable.close()

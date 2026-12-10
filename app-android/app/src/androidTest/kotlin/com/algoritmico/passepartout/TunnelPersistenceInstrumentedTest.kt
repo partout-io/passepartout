@@ -12,7 +12,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.algoritmico.passepartout.business.extensions.JSON
 import com.algoritmico.passepartout.business.strategy.FileProfileRepository
 import com.algoritmico.passepartout.context.AndroidConstants
-import com.algoritmico.passepartout.vpn.TunnelProfileWrapper
+import com.algoritmico.passepartout.vpn.TunnelProfileRuntime
 import com.algoritmico.passepartout.vpn.VpnServiceStore
 import io.partout.PartoutVpnServiceRuntime
 import io.partout.PartoutRuntimeProtocol
@@ -71,12 +71,14 @@ class TunnelPersistenceInstrumentedTest {
                     arrayOf(PartoutRuntimeProtocol::class.java)
                 ) { _, call, args ->
                     when (call.name) {
-                        "partoutVersion" -> "test"
-                        "partoutDaemonStart" -> {
+                        "version" -> "test"
+                        "daemonStart" -> {
                             started.complete(args!![0] as String)
                             0
                         }
-                        "partoutLogInit", "partoutDaemonStop", "partoutDaemonHold" -> null
+                        "logInit", "logAppend", "daemonStop", "daemonHold" -> null
+                        "logFlush", "logUpdate" -> true
+                        "logLive" -> "[]".toByteArray()
                         else -> error("Unexpected native call: ${call.name}")
                     }
                 } as PartoutRuntimeProtocol
@@ -92,7 +94,7 @@ class TunnelPersistenceInstrumentedTest {
                 lateinit var runtime: PartoutVpnServiceRuntime
                 instrumentation.runOnMainSync {
                     runtime = PartoutVpnServiceRuntime("SuppressionTest", "SuppressionTest", TestService(context),
-                        TunnelProfileWrapper(native, "SuppressionTest"), engine)
+                        TunnelProfileRuntime(native, "SuppressionTest"), engine)
                     val intent = if (restoring) null else Intent().putExtra(
                         PartoutVpnServiceRuntime.EXTRA_PROFILE_JSON, JSON.encode(original))
                     runtime.onStartCommand(intent, 0, 1)

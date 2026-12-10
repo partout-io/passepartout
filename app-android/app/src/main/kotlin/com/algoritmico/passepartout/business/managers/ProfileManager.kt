@@ -38,7 +38,7 @@ sealed class ProfileManagerException: Exception() {
 
 class ProfileManager(
     private val logTag: String,
-    private val library: PartoutRuntime,
+    private val runtime: PartoutRuntime,
     private val repository: ProfileRepository,
     eventConstants: AndroidConstants.Events
 ) {
@@ -63,7 +63,7 @@ class ProfileManager(
         initialProfilesLoaded.await()
         val profile = runCatchingNonFatal {
             val context = passphrase?.let { ModuleImportContextOpenVPN(it) }
-            library.importProfile(text, name, context)
+            runtime.importProfile(text, name, context)
         }.getOrThrow()
         save(profile)
     }

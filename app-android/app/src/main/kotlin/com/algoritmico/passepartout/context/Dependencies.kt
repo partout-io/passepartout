@@ -50,7 +50,7 @@ fun AppConfiguration.newConfigManager(
 fun AppConfiguration.newProfileManager(
     logTag: String,
     applicationContext: Context,
-    library: PartoutRuntime,
+    runtime: PartoutRuntime,
     eventConstants: AndroidConstants.Events
 ): ProfileManager {
     val localName = constants.containers.local.lowercase()
@@ -60,7 +60,7 @@ fun AppConfiguration.newProfileManager(
         }
     return ProfileManager(
         logTag,
-        library,
+        runtime,
         FileProfileRepository(logTag, directory),
         eventConstants = eventConstants
     )
