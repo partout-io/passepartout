@@ -82,9 +82,10 @@ lane :asc_review do
     if version
         UI.user_error!("Another release owns App Store draft #{version.version_string}") unless version.version_string == config[:app_version]
         selected = version.get_build
-        # Developer rejection retains the old build; allow its replacement on resubmission.
-        if selected && selected.version != config[:build_number] && version.app_store_state != "DEVELOPER_REJECTED"
-            UI.user_error!("App Store draft already selects another build")
+        # Builds increase across releases. Allow retries and upgrades, but not stale reruns.
+        # App Store Connect enforces whether the current state permits build selection.
+        if selected && Integer(config[:build_number], 10) < Integer(selected.version, 10)
+            UI.user_error!("Refusing to replace App Store build #{selected.version} with older build #{config[:build_number]}")
         end
     else
         # Create only: ensure_version! can rename another release's draft.
