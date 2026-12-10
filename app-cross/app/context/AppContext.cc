@@ -40,7 +40,8 @@ AppContext::AppContext(
         preferences_store_,
         [this] {
             const auto state = tunnel.Snapshot();
-            return profiles.Snapshot().loaded && !state.busy && !profiles.Snapshot().busy && !state.pending_profile && state.available &&
+            const auto profile_state = profiles.Snapshot();
+            return profile_state.loaded && !state.busy && !profile_state.busy && !state.pending_profile && state.available &&
                 state.errors.unobservable_profiles.empty() && std::all_of(
                     state.tunnels.begin(), state.tunnels.end(),
                     [](const auto &info) {
@@ -60,8 +61,9 @@ AppContext::AppContext(
             ApplicationPlatform()
         )
     ),
-    version(
-        std::make_unique<VersionChecker>(
+    version([this] {
+        const auto snapshot = preferences.Snapshot();
+        return std::make_unique<VersionChecker>(
             cross_constants.app.version_number,
             std::make_unique<GitHubReleaseStrategy>(
                 MakeHttpClient(constants),
@@ -73,16 +75,16 @@ AppContext::AppContext(
             // FIXME: ### Set a platform download URL when available to show the Update button.
             std::string(),
             static_cast<std::int64_t>(constants.url.versionRateLimit),
-            preferences.Snapshot().lastCheckedVersionTimestamp,
-            preferences.Snapshot().lastCheckedVersion,
+            snapshot.lastCheckedVersionTimestamp,
+            snapshot.lastCheckedVersion,
             [store = preferences_store_](auto timestamp, auto latest) {
                 store->Update([&](auto &value) {
                     value.lastCheckedVersionTimestamp = timestamp;
                     value.lastCheckedVersion = std::move(latest);
                 });
             }
-        )
-    ),
+        );
+    }()),
     credits(CreditsResource, MakeHttpClient(constants), ApplicationPlatform()),
     diagnostics([recipient = Constants::BetaEmail(constants.emails)](const Models::Issue &issue) {
         return ReportIssue(recipient, issue);
@@ -91,12 +93,13 @@ AppContext::AppContext(
         const auto log_level = [default_level = constants.log.options.maxLevel](const auto &value) {
             return value.extensiveLogging ? Partout::Models::LogLevel{Partout::Models::LogLevel::debug} : default_level;
         };
+        const auto snapshot = preferences.Snapshot();
         auto log_options = constants.log.options;
         log_options.format = constants.log.format.app;
-        log_options.maxLevel = log_level(preferences.Snapshot());
+        log_options.maxLevel = log_level(snapshot);
         AppLog::Configure(
             AppLog::File(data_root, constants.log.filenames.app),
-            log_options, preferences.Snapshot().logsPrivateData
+            log_options, snapshot.logsPrivateData
         );
         preferences.OnChange([log_level](const auto &value) {
             AppLog::Update(log_level(value), value.logsPrivateData);
