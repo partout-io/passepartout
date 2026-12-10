@@ -9,9 +9,9 @@
 namespace Passepartout {
 UserPreferencesObservable::UserPreferencesObservable(
     std::shared_ptr<PreferencesStore> store,
-    std::function<bool()> can_change_private_data
+    std::function<bool()> can_change_logging
 )
-    : store_(std::move(store)), can_change_private_data_(std::move(can_change_private_data)) {
+    : store_(std::move(store)), can_change_logging_(std::move(can_change_logging)) {
     MainThread::Assert();
 }
 
@@ -65,17 +65,25 @@ void UserPreferencesObservable::SetDNSFallback(bool enabled) {
     });
 }
 
+void UserPreferencesObservable::SetExtensiveLogging(bool enabled) {
+    MainThread::Assert();
+    if (!CanChangeLogging()) throw std::runtime_error("Disable all profiles before changing extensive logging.");
+    Update([enabled](auto &preferences) {
+        preferences.extensiveLogging = enabled;
+    });
+}
+
 void UserPreferencesObservable::SetLogsPrivateData(bool enabled) {
     MainThread::Assert();
-    if (!CanChangePrivateData()) throw std::runtime_error("Disable all profiles before changing private logging.");
+    if (!CanChangeLogging()) throw std::runtime_error("Disable all profiles before changing private logging.");
     Update([enabled](auto &preferences) {
         preferences.logsPrivateData = enabled;
     });
 }
 
-bool UserPreferencesObservable::CanChangePrivateData() const {
+bool UserPreferencesObservable::CanChangeLogging() const {
     MainThread::Assert();
-    return !can_change_private_data_ || can_change_private_data_();
+    return !can_change_logging_ || can_change_logging_();
 }
 
 void UserPreferencesObservable::OnChange(ChangeHandler apply) {

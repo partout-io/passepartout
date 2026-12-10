@@ -45,7 +45,7 @@ AppContext::AppContext(
                 state.errors.unobservable_profiles.empty() && std::all_of(
                     state.tunnels.begin(), state.tunnels.end(),
                     [](const auto &info) {
-                        return info.status.value == Status::disconnected;
+                        return !info.isEnabled && info.status.value == Status::disconnected;
                     }
                 );
         }

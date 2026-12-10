@@ -243,7 +243,15 @@ int main() {
             assert(backend->value.experimental.enabledConfigFlags.empty());
             assert(backend->value.lastCheckedVersion == "2.0.0" && !backend->value.dnsFallsBack);
         }
+        preferences.SetExtensiveLogging(true);
+        assert(preferences.Snapshot().extensiveLogging && backend->value.extensiveLogging);
+        backend->fails = true;
+        Fails([&] { preferences.SetExtensiveLogging(false); });
+        assert(preferences.Snapshot().extensiveLogging);
+        backend->fails = false;
         permitted = false;
+        Fails([&] { preferences.SetExtensiveLogging(false); });
+        assert(preferences.Snapshot().extensiveLogging);
         Fails([&] { preferences.SetLogsPrivateData(true); });
         assert(!preferences.Snapshot().logsPrivateData);
         {

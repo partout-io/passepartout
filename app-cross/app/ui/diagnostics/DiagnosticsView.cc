@@ -26,7 +26,14 @@ DiagnosticsView::DiagnosticsView(wxWindow *parent, DiagnosticsObservable &diagno
     extensive_ = Toggle(Localized(StringKey::ViewsDiagnosticsRowsExtensiveLogging),
         Localized(StringKey::ViewsDiagnosticsRowsExtensiveLoggingSubtitle), false
     );
-    extensive_->Enable(false);
+    extensive_->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent &) {
+        try {
+            preferences_.SetExtensiveLogging(extensive_->GetValue());
+        } catch (...) {
+            RefreshLogging();
+            PresentError(this, AppError::FromCurrentException());
+        }
+    });
     privacy_ = Toggle(Localized(StringKey::ViewsDiagnosticsRowsIncludePrivateData),
         Localized(StringKey::ViewsDiagnosticsRowsIncludePrivateDataSubtitle), false
     );
@@ -48,9 +55,12 @@ DiagnosticsView::DiagnosticsView(wxWindow *parent, DiagnosticsObservable &diagno
 }
 
 void DiagnosticsView::RefreshLogging() {
-    privacy_->SetValue(preferences_.Snapshot().logsPrivateData);
-    const bool can_change = preferences_.CanChangePrivateData();
+    const auto snapshot = preferences_.Snapshot();
+    privacy_->SetValue(snapshot.logsPrivateData);
+    extensive_->SetValue(snapshot.extensiveLogging);
+    const bool can_change = preferences_.CanChangeLogging();
     privacy_->Enable(can_change);
+    extensive_->Enable(can_change);
     SetToggleSupport(privacy_, Localized(can_change
         ? StringKey::ViewsDiagnosticsRowsIncludePrivateDataSubtitle
         : StringKey::ViewsDiagnosticsRowsIncludePrivateDataDisableProfiles)
