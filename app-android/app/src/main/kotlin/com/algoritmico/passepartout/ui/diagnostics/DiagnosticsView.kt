@@ -46,6 +46,7 @@ import com.algoritmico.passepartout.R
 import com.algoritmico.passepartout.business.extensions.default
 import com.algoritmico.passepartout.models.AppPreferenceKey
 import com.algoritmico.passepartout.models.AppPreferences
+import com.algoritmico.passepartout.ui.LocalTunnelObservable
 import com.algoritmico.passepartout.ui.LocalUserPreferencesObservable
 import com.algoritmico.passepartout.observables.UserPreferencesObservable
 import com.algoritmico.passepartout.ui.settings.SettingsCoordinatorRoute
@@ -68,6 +69,8 @@ fun DiagnosticsView(
     val preferences by userPreferencesObservable.preferences.collectAsStateWithLifecycle(
         initialValue = AppPreferences.default
     )
+    val tunnelState by LocalTunnelObservable.current.state.collectAsStateWithLifecycle()
+    val hasEnabledProfiles = tunnelState.activeProfiles.values.any { it.isEnabled }
     val liveLogHeader = stringResource(R.string.views_diagnostics_sections_live)
     val tunnelLogsHeader = stringResource(R.string.views_diagnostics_sections_tunnel)
     val preferencesHeader = stringResource(R.string.global_nouns_preferences)
@@ -93,7 +96,28 @@ fun DiagnosticsView(
         themeListSection(header = preferencesHeader) {
             item {
                 ThemeSwitchRow(
+                    title = stringResource(R.string.views_diagnostics_rows_extensive_logging),
+                    supportingText = if (!hasEnabledProfiles)
+                        stringResource(R.string.views_diagnostics_rows_extensive_logging_subtitle)
+                    else
+                        stringResource(R.string.views_diagnostics_rows_include_private_data_disable_profiles),
+                    checked = preferences.extensiveLogging,
+                    enabled = !hasEnabledProfiles,
+                    onCheckedChange = { isChecked ->
+                        userPreferencesObservable.updatePreferences(
+                            fields = listOf(AppPreferenceKey.extensiveLogging)
+                        ) { it.copy(extensiveLogging = isChecked) }
+                    }
+                )
+            }
+            item {
+                ThemeSwitchRow(
                     title = stringResource(R.string.views_diagnostics_rows_include_private_data),
+                    supportingText = if (!hasEnabledProfiles)
+                        stringResource(R.string.views_diagnostics_rows_include_private_data_subtitle)
+                    else
+                        stringResource(R.string.views_diagnostics_rows_include_private_data_disable_profiles),
+                    enabled = !hasEnabledProfiles,
                     checked = preferences.logsPrivateData,
                     onCheckedChange = { isChecked ->
                         userPreferencesObservable.updateLogsPrivateData(isChecked)
