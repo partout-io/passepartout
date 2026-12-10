@@ -34,7 +34,7 @@ class AppContext(
     val androidConstants: AndroidConstants = defaultAndroidConstants
 ) : Closeable {
     private val applicationContext = context.applicationContext
-    private val library = androidConstants.newWrapper()
+    private val library = androidConstants.newRuntime()
 
     // Internal logic
     private val configManager: ConfigManager

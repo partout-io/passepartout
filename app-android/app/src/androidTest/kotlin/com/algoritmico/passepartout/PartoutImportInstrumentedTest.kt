@@ -6,7 +6,7 @@ package com.algoritmico.passepartout
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import io.partout.PartoutWrapper
+import io.partout.PartoutRuntime
 import io.partout.abi.PartoutException
 import io.partout.models.ModuleType
 import io.partout.models.ModuleImportContextOpenVPN
@@ -19,7 +19,7 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class PartoutImportInstrumentedTest {
-    private val library = PartoutWrapper()
+    private val library = PartoutRuntime()
 
     @Test
     fun encryptedOpenVPNImportRetriesAndExports() = runBlocking {

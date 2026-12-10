@@ -54,7 +54,7 @@ class PassepartoutVpnService: VpnService() {
             logTag = logTag,
             jniLogTag = jniLogTag,
             service = this,
-            wrapper = TunnelProfileWrapper(androidConstants.newWrapper(), logTag),
+            wrapper = TunnelProfileWrapper(androidConstants.newRuntime(), logTag),
             engine = engine
         )
     }

@@ -21,7 +21,7 @@ import com.algoritmico.passepartout.business.strategy.URLFetcher
 import com.algoritmico.passepartout.models.AppConfiguration
 import com.algoritmico.passepartout.models.Event
 import io.partout.PartoutTunnel
-import io.partout.PartoutWrapper
+import io.partout.PartoutRuntime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 
@@ -50,7 +50,7 @@ fun AppConfiguration.newConfigManager(
 fun AppConfiguration.newProfileManager(
     logTag: String,
     applicationContext: Context,
-    library: PartoutWrapper,
+    library: PartoutRuntime,
     eventConstants: AndroidConstants.Events
 ): ProfileManager {
     val localName = constants.containers.local.lowercase()

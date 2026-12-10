@@ -9,7 +9,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.algoritmico.passepartout.business.managers.ProfileManager
 import com.algoritmico.passepartout.business.managers.ProfileRepository
 import com.algoritmico.passepartout.context.AndroidConstants
-import io.partout.PartoutWrapper
+import io.partout.PartoutRuntime
 import io.partout.models.TaggedProfile
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
@@ -48,7 +48,7 @@ class ProfileManagerImportInstrumentedTest {
                 override suspend fun removeProfiles(profileIds: Collection<String>) {}
             }
             val manager = ProfileManager(
-                "ProfileManagerImportTest", PartoutWrapper(), repository, AndroidConstants.Events()
+                "ProfileManagerImportTest", PartoutRuntime(), repository, AndroidConstants.Events()
             )
             val input = InstrumentationRegistry.getInstrumentation().context.assets
                 .open("encrypted.ovpn").bufferedReader().use { it.readText() }

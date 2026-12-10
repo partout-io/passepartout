@@ -4,7 +4,7 @@
 
 package com.algoritmico.passepartout.context
 
-import io.partout.PartoutWrapper
+import io.partout.PartoutRuntime
 
 data class AndroidConstants(
     val assets: Assets = Assets(),
@@ -15,8 +15,8 @@ data class AndroidConstants(
     val tags: Tags = Tags(),
     val tunnel: Tunnel = Tunnel()
 ) {
-    fun newWrapper(): PartoutWrapper {
-        return PartoutWrapper()
+    fun newRuntime(): PartoutRuntime {
+        return PartoutRuntime()
     }
 
     data class Assets(

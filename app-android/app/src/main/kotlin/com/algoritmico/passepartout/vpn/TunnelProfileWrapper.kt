@@ -8,14 +8,14 @@ import com.algoritmico.passepartout.business.extensions.JSON
 import com.algoritmico.passepartout.business.extensions.withoutUnimplementedFeatures
 import com.algoritmico.passepartout.context.AppLog
 import io.partout.NativeTunnelControllerJNI
-import io.partout.PartoutWrapperProtocol
+import io.partout.PartoutRuntimeProtocol
 import io.partout.models.TaggedProfile
 
 // Filter only at daemon startup so persistence always receives the original profile.
 class TunnelProfileWrapper(
-    private val delegate: PartoutWrapperProtocol,
+    private val delegate: PartoutRuntimeProtocol,
     private val logTag: String
-) : PartoutWrapperProtocol by delegate {
+) : PartoutRuntimeProtocol by delegate {
     override fun partoutDaemonStart(
         profile: String,
         cacheDir: String,

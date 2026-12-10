@@ -16,7 +16,7 @@ import com.algoritmico.passepartout.models.ProfileEventLocalProfiles
 import com.algoritmico.passepartout.models.ProfileEventReady
 import com.algoritmico.passepartout.models.ProfileEventRefresh
 import com.algoritmico.passepartout.models.ProfileEventSave
-import io.partout.PartoutWrapper
+import io.partout.PartoutRuntime
 import io.partout.extensions.moduleId
 import io.partout.extensions.moduleType
 import io.partout.models.ModuleImportContextOpenVPN
@@ -38,7 +38,7 @@ sealed class ProfileManagerException: Exception() {
 
 class ProfileManager(
     private val logTag: String,
-    private val library: PartoutWrapper,
+    private val library: PartoutRuntime,
     private val repository: ProfileRepository,
     eventConstants: AndroidConstants.Events
 ) {

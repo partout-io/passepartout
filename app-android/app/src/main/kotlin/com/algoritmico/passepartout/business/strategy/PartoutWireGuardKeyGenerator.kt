@@ -3,9 +3,9 @@
 
 package com.algoritmico.passepartout.business.strategy
 
-import io.partout.PartoutWrapper
+import io.partout.PartoutRuntime
 
-class PartoutWireGuardKeyGenerator(private val library: PartoutWrapper) : WireGuardKeyGenerator {
+class PartoutWireGuardKeyGenerator(private val library: PartoutRuntime) : WireGuardKeyGenerator {
     override fun newPrivateKey(): String? = library.partoutWireGuardGenKey()
 
     override fun publicKey(privateKey: String): String? = library.partoutWireGuardPubKey(privateKey)

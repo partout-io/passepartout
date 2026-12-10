@@ -9,7 +9,7 @@ import com.algoritmico.passepartout.business.managers.ProfileRepository
 import com.algoritmico.passepartout.context.AndroidConstants
 import com.algoritmico.passepartout.observables.ErrorHandler
 import com.algoritmico.passepartout.observables.ProfileObservable
-import io.partout.PartoutWrapper
+import io.partout.PartoutRuntime
 import io.partout.models.TaggedProfile
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -92,7 +92,7 @@ class ProfileEditorSaveTest {
     }
 
     private fun observable(repository: Repository, scope: CoroutineScope) = ProfileObservable(
-        ProfileManager("ProfileEditorSaveTest", PartoutWrapper(), repository, AndroidConstants.Events()),
+        ProfileManager("ProfileEditorSaveTest", PartoutRuntime(), repository, AndroidConstants.Events()),
         scope,
         ErrorHandler("ProfileEditorSaveTest"),
         searchDebounceMillis = 0

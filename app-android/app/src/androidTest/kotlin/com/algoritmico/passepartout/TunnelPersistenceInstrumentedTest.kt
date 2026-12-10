@@ -15,7 +15,7 @@ import com.algoritmico.passepartout.context.AndroidConstants
 import com.algoritmico.passepartout.vpn.TunnelProfileWrapper
 import com.algoritmico.passepartout.vpn.VpnServiceStore
 import io.partout.PartoutVpnServiceRuntime
-import io.partout.PartoutWrapperProtocol
+import io.partout.PartoutRuntimeProtocol
 import io.partout.models.OpenVPNCredentialsOTPMethod
 import io.partout.models.TaggedModuleOpenVPN
 import io.partout.models.TaggedProfile
@@ -67,8 +67,8 @@ class TunnelPersistenceInstrumentedTest {
                 val started = CompletableDeferred<String>()
                 val stopped = CompletableDeferred<Unit>()
                 val native = Proxy.newProxyInstance(
-                    PartoutWrapperProtocol::class.java.classLoader,
-                    arrayOf(PartoutWrapperProtocol::class.java)
+                    PartoutRuntimeProtocol::class.java.classLoader,
+                    arrayOf(PartoutRuntimeProtocol::class.java)
                 ) { _, call, args ->
                     when (call.name) {
                         "partoutVersion" -> "test"
@@ -79,7 +79,7 @@ class TunnelPersistenceInstrumentedTest {
                         "partoutLogInit", "partoutDaemonStop", "partoutDaemonHold" -> null
                         else -> error("Unexpected native call: ${call.name}")
                     }
-                } as PartoutWrapperProtocol
+                } as PartoutRuntimeProtocol
                 val engine = object : PartoutVpnServiceRuntime.Engine {
                     override suspend fun prepareStart(version: String, intent: Intent?, profileJSON: String) =
                         PartoutVpnServiceRuntime.StartOptions(false, 0, null, TunnelControllerOptions(emptyList(), false))
