@@ -45,7 +45,7 @@ android {
         applicationId = "com.algoritmico.passepartout"
         minSdk = 24
         targetSdk = 36
-        versionCode = 4213
+        versionCode = 4214
         versionName = "3.12.11"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
