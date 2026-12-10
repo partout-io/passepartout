@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "ErrorPipeline.h"
+#include "../app/ui/extensions/StateObserver.h"
 #include "../app/ui/theme/ThemeDetailView.h"
 #include "../app/ui/profile/modules/DNSView.h"
 #include "../app/ui/profile/modules/OpenVPNView.h"
@@ -34,6 +35,21 @@ int main(int argc, char **argv) {
         std::exit(2);
     });
     if (!wxTheApp->CallOnInit()) return 1;
+    {
+        Passepartout::EventEmitter<> changes;
+        int updates = 0;
+        Passepartout::StateObserver observer([&] { ++updates; });
+        observer.Observe(changes);
+        changes.Emit();
+        changes.Emit();
+        observer.Stop();
+        wxTheApp->ProcessPendingEvents();
+        if (updates != 0) return 90;
+        observer.Observe(changes);
+        changes.Emit();
+        wxTheApp->ProcessPendingEvents();
+        if (updates != 1) return 91;
+    }
     {
         using namespace Passepartout;
         using Code = Partout::Models::PartoutErrorCode;
