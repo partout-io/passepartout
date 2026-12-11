@@ -48,6 +48,9 @@ AppContext::AppContext(
                         return !info.isEnabled && info.status.value == Status::disconnected;
                     }
                 );
+        },
+        [tunnel_log = AppLog::TunnelFile(data_root, constants.log.filenames.tunnel)] {
+            Partout::Log::Reset(tunnel_log);
         }
     ),
     config(
@@ -101,10 +104,8 @@ AppContext::AppContext(
             AppLog::File(data_root, constants.log.filenames.app),
             log_options, snapshot.logsPrivateData
         );
-        preferences.OnChange([log_level, tunnel_log = AppLog::TunnelFile(data_root, constants.log.filenames.tunnel)](const auto &value) {
-            const bool reset_tunnel = AppLog::LogsPrivateData() && !value.logsPrivateData;
+        preferences.OnChange([log_level](const auto &value) {
             AppLog::Update(log_level(value), value.logsPrivateData);
-            if (reset_tunnel) Partout::Log::Reset(tunnel_log);
         });
         tunnel.Refresh();
         profiles.Load();

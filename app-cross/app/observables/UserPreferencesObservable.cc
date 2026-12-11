@@ -9,9 +9,11 @@
 namespace Passepartout {
 UserPreferencesObservable::UserPreferencesObservable(
     std::shared_ptr<PreferencesStore> store,
-    std::function<bool()> can_change_logging
+    std::function<bool()> can_change_logging,
+    std::function<void()> reset_private_logs
 )
-    : store_(std::move(store)), can_change_logging_(std::move(can_change_logging)) {
+    : store_(std::move(store)), can_change_logging_(std::move(can_change_logging)),
+      reset_private_logs_(std::move(reset_private_logs)) {
     MainThread::Assert();
 }
 
@@ -76,7 +78,9 @@ void UserPreferencesObservable::SetExtensiveLogging(bool enabled) {
 void UserPreferencesObservable::SetLogsPrivateData(bool enabled) {
     MainThread::Assert();
     if (!CanChangeLogging()) throw std::runtime_error("Disable all profiles before changing private logging.");
-    Update([enabled](auto &preferences) {
+    Update([this, enabled](auto &preferences) {
+        // Clear private content before publishing or persisting attachment eligibility.
+        if (preferences.logsPrivateData && !enabled && reset_private_logs_) reset_private_logs_();
         preferences.logsPrivateData = enabled;
     });
 }

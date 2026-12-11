@@ -721,11 +721,52 @@ int main() {
             files.PurgeLogs();
             assert(files.AvailableLogs().empty() && !files.TunnelLog());
             assert(std::filesystem::exists(directory / "app.log"));
-            std::ofstream(current) << "resumed\n";
+            std::ofstream(current, std::ios::binary) << "resumed\n";
             assert(files.TunnelLog() == "resumed\n");
             Fails([&] { files.ReadLog(archive); });
         }
 
+        {
+            const auto preferences_file = directory / "private-preferences.json";
+            const auto tunnel_file = directory / "private-tunnel.txt";
+            std::ofstream(tunnel_file, std::ios::binary) << "private tunnel marker\n";
+            auto private_store = std::make_shared<PreferencesStore>(
+                std::make_unique<FilePreferencesRepository>(preferences_file));
+            bool reset_fails = true;
+            unsigned reset_attempts = 0;
+            UserPreferencesObservable private_preferences(private_store, {}, [&] {
+                ++reset_attempts;
+                if (reset_fails) throw std::runtime_error("Tunnel log is not writable");
+                Partout::Log::Reset(tunnel_file);
+            });
+            private_preferences.OnChange([](const auto &value) {
+                AppLog::Update({Partout::Models::LogLevel::debug}, value.logsPrivateData);
+            });
+            private_preferences.SetLogsPrivateData(true);
+            assert(reset_attempts == 0);
+            DiagnosticsObservable private_files([](const Models::Issue &report) {
+                assert(report.attachments.empty());
+                return true;
+            }, tunnel_file);
+
+            Fails([&] { private_preferences.SetLogsPrivateData(false); });
+            assert(reset_attempts == 1 && private_preferences.Snapshot().logsPrivateData);
+            assert(AppLog::LogsPrivateData());
+            assert(private_files.TunnelLog() == "private tunnel marker\n");
+            assert(private_files.Report("after failed cleanup", {"Test App", "0.1.0", 4199}, "app.log"));
+            // Restarting must still see private logging enabled after cleanup fails.
+            const PreferencesStore reloaded(std::make_unique<FilePreferencesRepository>(preferences_file));
+            assert(reloaded.Fetch().logsPrivateData);
+
+            reset_fails = false;
+            private_preferences.SetLogsPrivateData(false);
+            assert(reset_attempts == 2 && !private_preferences.Snapshot().logsPrivateData);
+            assert(!AppLog::LogsPrivateData() && private_files.TunnelLog() == "");
+            assert(!FilePreferencesRepository(preferences_file).Fetch().logsPrivateData);
+            private_preferences.SetLogsPrivateData(false);
+            assert(reset_attempts == 2);
+        }
+        AppLog::Append(AppLog::Level::info, AppLog::Category::core, "public marker");
         bool private_logging = false;
         DiagnosticsObservable diagnostics([&](const Models::Issue &report) {
             if (private_logging) {

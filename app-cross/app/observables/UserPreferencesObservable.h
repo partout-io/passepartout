@@ -17,7 +17,8 @@ public:
     using ChangeHandler = std::function<void(const Models::AppPreferences &)>;
     explicit UserPreferencesObservable(
         std::shared_ptr<PreferencesStore> store,
-        std::function<bool()> can_change_logging = {}
+        std::function<bool()> can_change_logging = {},
+        std::function<void()> reset_private_logs = {}
     );
     Models::AppPreferences Snapshot() const;
     bool HasLoadError() const;
@@ -36,5 +37,6 @@ private:
     std::shared_ptr<PreferencesStore> store_;
     ChangeHandler apply_;
     std::function<bool()> can_change_logging_;
+    std::function<void()> reset_private_logs_;
 };
 }
