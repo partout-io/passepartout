@@ -41,6 +41,7 @@
 "errors.app.empty_profile_name" = "Profilnamnet är tomt.";
 "errors.app.import.binary" = "Importerar en binär fil.";
 "errors.app.import.generic" = "Kan inte importera profiler.";
+"errors.app.import.partial" = "Importerade %ld av %ld profiler.";
 "errors.app.incompatible_modules" = "Vissa aktiva moduler är inkompatibla, försök att endast aktivera en.";
 "errors.app.incomplete_module" = "Vänligen slutför konfigurationen av %@-modulen.";
 "errors.app.ineligible" = "Köp krävs";

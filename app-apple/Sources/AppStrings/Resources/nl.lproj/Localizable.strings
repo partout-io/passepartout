@@ -41,6 +41,7 @@
 "errors.app.empty_profile_name" = "Profielnaam is leeg.";
 "errors.app.import.binary" = "Een binair bestand importeren.";
 "errors.app.import.generic" = "Kan profielen niet importeren.";
+"errors.app.import.partial" = "%ld van %ld profielen geïmporteerd.";
 "errors.app.incompatible_modules" = "Sommige actieve modules zijn incompatibel. Probeer er slechts één te activeren.";
 "errors.app.incomplete_module" = "Voltooi de configuratie van de %@-module.";
 "errors.app.ineligible" = "Aankoop vereist";

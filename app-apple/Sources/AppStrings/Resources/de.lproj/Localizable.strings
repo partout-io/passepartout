@@ -41,6 +41,7 @@
 "errors.app.empty_profile_name" = "Profilname ist leer.";
 "errors.app.import.binary" = "Eine Binärdatei wird importiert.";
 "errors.app.import.generic" = "Profile konnten nicht importiert werden.";
+"errors.app.import.partial" = "%ld von %ld Profilen importiert.";
 "errors.app.incompatible_modules" = "Einige aktive Module sind inkompatibel, versuche, nur eines von ihnen zu aktivieren.";
 "errors.app.incomplete_module" = "Bitte schließen Sie die Konfiguration des %@-Moduls ab.";
 "errors.app.ineligible" = "Kauf erforderlich";

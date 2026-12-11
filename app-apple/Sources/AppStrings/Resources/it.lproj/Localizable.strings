@@ -41,6 +41,7 @@
 "errors.app.empty_profile_name" = "Il nome del profilo è vuoto.";
 "errors.app.import.binary" = "Importazione di un file binario.";
 "errors.app.import.generic" = "Impossibile importare i profili.";
+"errors.app.import.partial" = "Importati %ld di %ld profili.";
 "errors.app.incompatible_modules" = "Alcuni moduli attivi sono incompatibili, prova ad attivare solo uno di essi.";
 "errors.app.incomplete_module" = "Completa la configurazione del modulo %@.";
 "errors.app.ineligible" = "Acquisto richiesto";
