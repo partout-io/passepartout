@@ -53,7 +53,7 @@ bool ProfileObservable::Post(std::function<void()> operation, ErrorPresentationC
             const auto error = AppError::FromCurrentException();
             if (!error.IsCancellation()) {
                 failure = error;
-                AppLog::Write(AppLog::Level::error, AppLog::Category::profiles, error.DiagnosticCode());
+                AppLog::Append(AppLog::Level::error, AppLog::Category::profiles, error.DiagnosticCode());
             }
         }
         delivery_.Post([this, context, failure] {
@@ -96,7 +96,7 @@ void ProfileObservable::SaveEditor(std::shared_ptr<ProfileEditor> editor) {
             manager_.Update(original, draft);
         } catch (...) {
             failure = AppError::FromCurrentException();
-            if (!failure->IsCancellation()) AppLog::Write(AppLog::Level::error, AppLog::Category::profiles, failure->DiagnosticCode());
+            if (!failure->IsCancellation()) AppLog::Append(AppLog::Level::error, AppLog::Category::profiles, failure->DiagnosticCode());
         }
         delivery_.Post([weak_editor, failure] {
             if (const auto editor = weak_editor.lock()) editor->FinishSave(failure);
@@ -131,9 +131,9 @@ void ProfileObservable::Load() {
     MainThread::Assert();
     snapshot_.loaded = false;
     Post([this] {
-        AppLog::Write(AppLog::Level::info, AppLog::Category::profiles, "Reload local profiles...");
+        AppLog::Append(AppLog::Level::info, AppLog::Category::profiles, "Reload local profiles...");
         manager_.Load();
-        AppLog::Write(AppLog::Level::info, AppLog::Category::profiles, "Reloaded local profiles: " + std::to_string(manager_.Profiles().size()));
+        AppLog::Append(AppLog::Level::info, AppLog::Category::profiles, "Reloaded local profiles: " + std::to_string(manager_.Profiles().size()));
     });
 }
 
@@ -244,7 +244,7 @@ void ProfileObservable::Remove(std::vector<std::string> ids) {
         // request before deleting anything, on the same worker as mutations.
         for (const auto &id : unique_ids) manager_.Find(id);
         for (const auto &id : unique_ids) {
-            AppLog::Write(AppLog::Level::info, AppLog::Category::profiles, "Remove profile");
+            AppLog::Append(AppLog::Level::info, AppLog::Category::profiles, "Remove profile");
             manager_.Remove(id);
         }
     });

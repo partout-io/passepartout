@@ -4,13 +4,12 @@
 
 #include "ErrorPipeline.h"
 #include "ObservableFixture.h"
-#include "ScopedLogSink.h"
+#include "TestLog.h"
 #include "../app/ui/platform/Presentation.h"
 #include "../app/ui/extensions/Models+UI.h"
 #include <partout/Runtime.h>
 #include <wx/modalhook.h>
 #include <chrono>
-#include <mutex>
 #include <stdexcept>
 #include <system_error>
 
@@ -112,12 +111,7 @@ void Passepartout::Tests::TestErrorPipeline() {
     );
     Dispatcher dispatcher;
     Dialogs dialogs;
-    std::mutex log_mutex;
-    std::vector<std::string> logs;
-    ScopedLogSink sink([&](AppLog::Level, AppLog::Category, const std::string &message) {
-        std::lock_guard lock(log_mutex);
-        logs.push_back(message);
-    });
+    TestLog log;
     auto strategy = std::make_unique<Strategy>();
     auto *native = strategy.get();
     ObservableFixture session(std::make_unique<Repository>(),
@@ -234,8 +228,10 @@ void Passepartout::Tests::TestErrorPipeline() {
 
     for (const auto &message : dialogs.messages)
         Require(!message.Contains("PRIVATE_SECRET"), "Modal leaked native diagnostic content");
-    std::lock_guard lock(log_mutex);
-    Require(!logs.empty(), "Expected sanitized error diagnostics");
-    for (const auto &message : logs)
-        Require(message.find("PRIVATE_SECRET") == std::string::npos, "Log leaked native diagnostic content");
+    bool has_error = false;
+    for (const auto &line : Partout::Log::Live(0)) {
+        has_error |= line.level.value == Partout::Models::LogLevel::error;
+        Require(line.message.find("PRIVATE_SECRET") == std::string::npos, "Log leaked native diagnostic content");
+    }
+    Require(has_error, "Expected sanitized error diagnostics");
 }

@@ -2,15 +2,17 @@
 //
 // SPDX-License-Identifier: GPL-3.0
 
-#include <partout.h>
+#include <partout/Log.h>
 #include "PackageConstants.h"
 #include "../UnimplementedFeatures.h"
 #include "TunnelDefaults.h"
 #include "AppPreferences.h"
+#include "AppConstants_log.h"
 #include <partout/Json.h>
 #include "../../app/context/CrossConstants.h"
 
 #include <atomic>
+#include <chrono>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -26,6 +28,7 @@
 #include <winrt/Windows.Foundation.h>
 #include <winrt/Windows.Networking.Vpn.h>
 #include <winrt/Windows.Storage.h>
+#include <winrt/Windows.System.Threading.h>
 #include <winrt/base.h>
 
 #include <partout/winrt/VpnChannelRuntime.h>
@@ -33,36 +36,6 @@
 namespace {
 
 constexpr std::wstring_view BackgroundTaskClass = Passepartout::PackageConstants::BackgroundTask;
-std::atomic_uint64_t g_log_sequence = 0;
-std::atomic_bool logs_private_data{false};
-
-void Log(std::wstring_view message, winrt::Windows::Networking::Vpn::VpnChannel const &channel = nullptr) noexcept {
-    std::wstring line;
-    try {
-        const auto sequence = ++g_log_sequence;
-        line = std::to_wstring(sequence);
-        line += L" [PID " + std::to_wstring(GetCurrentProcessId());
-        line += L" TID " + std::to_wstring(GetCurrentThreadId()) + L"] ";
-        line += message;
-        line += L"\n";
-    } catch (...) {
-        return;
-    }
-
-    try {
-        if (channel) {
-            channel.LogDiagnosticMessage(winrt::hstring{line});
-        }
-    } catch (...) {
-        // Debugger logging remains available if system diagnostics are unavailable.
-    }
-
-    try {
-        OutputDebugStringW(line.c_str());
-    } catch (...) {
-        // Diagnostics must never make a VPN lifecycle callback fail.
-    }
-}
 
 void LogPartoutModulePath() noexcept {
     try {
@@ -71,8 +44,7 @@ void LogPartoutModulePath() noexcept {
         const auto module = GetModuleHandleW(L"partout.dll");
         if (!module) {
             const auto error = GetLastError();
-            Log(L"Loaded partout.dll path unavailable: GetModuleHandleW error " +
-                std::to_wstring(error));
+            Partout::Log::AppendInfo("Loaded partout.dll path unavailable: GetModuleHandleW error %lu", error);
             return;
         }
         std::wstring path(32768, L'\0');
@@ -80,21 +52,20 @@ void LogPartoutModulePath() noexcept {
             GetModuleFileNameW(module, path.data(), static_cast<DWORD>(path.size()));
         if (length == 0 || length >= path.size()) {
             const auto error = length == 0 ? GetLastError() : ERROR_INSUFFICIENT_BUFFER;
-            Log(L"Loaded partout.dll path unavailable: GetModuleFileNameW error " +
-                std::to_wstring(error));
+            Partout::Log::AppendInfo("Loaded partout.dll path unavailable: GetModuleFileNameW error %lu", error);
             return;
         }
         path.resize(length);
-        Log(L"Loaded partout.dll: " + path);
+        Partout::Log::AppendInfo("Loaded partout.dll: %s", winrt::to_string(path).c_str());
     } catch (...) {
-        Log(L"Loaded partout.dll path unavailable: unexpected exception");
+        Partout::Log::AppendInfo("Loaded partout.dll path unavailable: unexpected exception");
     }
 }
 
 // CustomField is the per-connection CustomConfiguration XML supplied by Windows.
 // Never fall back to a bundled profile or a process-wide test configuration.
 std::string ReadProfile(winrt::Windows::Networking::Vpn::VpnChannel const &channel) {
-    std::wstring_view stage = L"reading Windows custom configuration";
+    const char *stage = "reading Windows custom configuration";
     try {
         const auto configuration = channel.Configuration().CustomField();
         if (configuration.empty() || configuration.size() > 1024 * 1024) {
@@ -106,9 +77,9 @@ std::string ReadProfile(winrt::Windows::Networking::Vpn::VpnChannel const &chann
         settings.ResolveExternals(false);
         settings.MaxElementDepth(8);
         const XmlDocument document;
-        stage = L"parsing custom configuration XML";
+        stage = "parsing custom configuration XML";
         document.LoadXml(configuration, settings);
-        stage = L"validating PartoutProfile XML";
+        stage = "validating PartoutProfile XML";
         const auto root = document.DocumentElement();
         if (!root || root.TagName() != L"PartoutProfile" ||
             root.GetAttribute(L"version") != L"1") {
@@ -133,28 +104,18 @@ std::string ReadProfile(winrt::Windows::Networking::Vpn::VpnChannel const &chann
             throw winrt::hresult_invalid_argument();
         }
         // Check syntax here; Partout validates the profile schema when connecting.
-        stage = L"parsing profile JSON";
+        stage = "parsing profile JSON";
         winrt::Windows::Data::Json::JsonObject::Parse(winrt::hstring{json});
         return winrt::to_string(json);
     } catch (...) {
-        Log(L"Profile rejected while " + std::wstring{stage} + L"; HRESULT=" +
-            std::to_wstring(winrt::to_hresult().value), channel);
+        Partout::Log::AppendInfo("Profile rejected while %s; HRESULT=%ld",
+            stage, static_cast<long>(winrt::to_hresult().value)
+        );
         // Parser exceptions can include profile contents. Expose only a fixed message.
         throw winrt::hresult_invalid_argument(L"Missing or invalid PartoutProfile configuration.");
     }
 }
 
-void LogNative(void *, int, const partout_log_context *log_context, const char *message) noexcept {
-    const char *profile_id = log_context ? log_context->profile_id : nullptr;
-    try {
-        if (!message) return;
-        const auto text = profile_id && logs_private_data.load() ?
-            "[" + std::string(profile_id) + "] " + message : std::string(message);
-        Log(winrt::to_hstring(text));
-    } catch (...) {
-        // Never throw through the native logging callback.
-    }
-}
 
 // The native daemon is process-wide. The lease survives every borrowed callback
 // and is released only after runtime teardown, including failed/canceled startup.
@@ -168,6 +129,31 @@ struct ChannelLease {
         channel_owned.store(false);
     }
 };
+struct LogFlusher final {
+    winrt::Windows::System::Threading::ThreadPoolTimer timer{nullptr};
+
+    void Start() noexcept {
+        try {
+            timer = winrt::Windows::System::Threading::ThreadPoolTimer::CreatePeriodicTimer(
+                [](auto const &) { Flush(); }, std::chrono::seconds(1)
+            );
+        } catch (...) {}
+    }
+
+    ~LogFlusher() {
+        try {
+            if (timer) timer.Cancel();
+        } catch (...) {}
+        Flush();
+    }
+
+    static void Flush() noexcept {
+        try {
+            Partout::Log::Flush();
+        } catch (...) {}
+    }
+};
+
 struct ChannelSession {
     ChannelLease lease;
     winrt::Windows::Networking::Vpn::VpnChannel channel;
@@ -175,15 +161,10 @@ struct ChannelSession {
     // explicitly hands the session over to Disconnect.
     bool starting = true;
     std::atomic_bool canceled{false};
+    LogFlusher log_flusher;
     std::unique_ptr<Partout::VpnChannelRuntime> runtime;
 
     explicit ChannelSession(winrt::Windows::Networking::Vpn::VpnChannel const &value) : channel(value) {
-        const auto profile = Passepartout::Profiles::WithoutUnimplementedFeatures(
-            Partout::Models::TaggedProfile::FromJson(Partout::Json::Parse(ReadProfile(channel))),
-            [&](const auto &type) {
-                Log(winrt::to_hstring("Ignoring unimplemented feature: " + type), channel);
-            }
-        ).ToJson().Encode();
         const auto values = winrt::Windows::Storage::ApplicationData::Current().LocalSettings().Values();
         // Before the first app preference write, use the tunnel's default behavior.
         Passepartout::Models::AppPreferences preferences{};
@@ -195,11 +176,26 @@ struct ChannelSession {
                 Partout::Json::Parse(winrt::to_string(encoded_preferences))
             );
         }
-        Partout::Runtime::LogOptions init{};
-        init.logger_fn = LogNative;
-        init.log_level = Partout::Runtime::LogLevel::Debug;
-        init.logs_private_data = preferences.logsPrivateData;
-        logs_private_data.store(init.logs_private_data);
+        const auto log_settings = Passepartout::Models::AppConstants_log::FromJson(
+            Partout::Json::Parse(Passepartout::TunnelLogSettings));
+        auto log_options = log_settings.options;
+        log_options.format = log_settings.format.tunnel;
+        if (preferences.extensiveLogging) log_options.maxLevel = {Partout::Models::LogLevel::debug};
+        const auto local = std::filesystem::path(winrt::Windows::Storage::ApplicationData::Current().LocalFolder().Path().c_str());
+        try {
+            Partout::Log::Configure(local / "logs" / log_settings.filenames.tunnel, log_options, preferences.logsPrivateData);
+        } catch (...) {
+            // File logging must not prevent the tunnel from starting.
+        }
+        log_flusher.Start();
+        LogPartoutModulePath();
+        Partout::Log::AppendInfo("VPN connect requested");
+        const auto profile = Passepartout::Profiles::WithoutUnimplementedFeatures(
+            Partout::Models::TaggedProfile::FromJson(Partout::Json::Parse(ReadProfile(channel))),
+            [](const auto &type) {
+                Partout::Log::AppendInfo("Ignoring unimplemented feature: %s", type.c_str());
+            }
+        ).ToJson().Encode();
         const auto temporary = winrt::to_string(winrt::Windows::Storage::ApplicationData::Current().TemporaryFolder().Path());
         Partout::Runtime::DaemonOptions options{};
         options.cache_dir = temporary;
@@ -212,7 +208,7 @@ struct ChannelSession {
             }
         }
         runtime = std::make_unique<Partout::VpnChannelRuntime>(
-            channel, profile, init, options, std::move(controller_options));
+            channel, profile, options, std::move(controller_options));
     }
 
     void Cancel() noexcept {
@@ -232,7 +228,6 @@ struct VpnPlugin : winrt::implements<VpnPlugin, winrt::Windows::Networking::Vpn:
     explicit VpnPlugin(std::shared_ptr<PluginState> state) : state_(std::move(state)) {}
 
     void Connect(winrt::Windows::Networking::Vpn::VpnChannel const &channel) {
-        Log(L"VPN connect requested", channel);
         std::shared_ptr<ChannelSession> session;
         {
             std::scoped_lock lock(state_->mutex);
@@ -322,8 +317,6 @@ struct VpnBackgroundTask : winrt::implements<VpnBackgroundTask, winrt::Windows::
     void Run(winrt::Windows::ApplicationModel::Background::IBackgroundTaskInstance const &task) {
         const auto deferral = task.GetDeferral();
         try {
-            static std::once_flag module_path_logged;
-            std::call_once(module_path_logged, LogPartoutModulePath);
             static const auto state = std::make_shared<PluginState>();
             const auto plugin = winrt::make_self<VpnPlugin>(state);
             const auto cancellation = task.Canceled(winrt::auto_revoke, [plugin](auto const &, auto) {
@@ -331,11 +324,11 @@ struct VpnBackgroundTask : winrt::implements<VpnBackgroundTask, winrt::Windows::
             });
             winrt::Windows::Networking::Vpn::VpnChannel::ProcessEventAsync(plugin.as<winrt::Windows::Networking::Vpn::IVpnPlugIn>(), task.TriggerDetails());
         } catch (winrt::hresult_error const &error) {
-            Log(L"Background task failed: HRESULT=" + std::to_wstring(error.code().value));
+            Partout::Log::AppendInfo("Background task failed: HRESULT=%ld", static_cast<long>(error.code().value));
             deferral.Complete();
             throw;
         } catch (...) {
-            Log(L"Background task failed with an unknown exception");
+            Partout::Log::AppendInfo("Background task failed with an unknown exception");
             deferral.Complete();
             throw;
         }

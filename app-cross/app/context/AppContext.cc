@@ -40,13 +40,17 @@ AppContext::AppContext(
         preferences_store_,
         [this] {
             const auto state = tunnel.Snapshot();
-            return profiles.Snapshot().loaded && !state.busy && !profiles.Snapshot().busy && !state.pending_profile && state.available &&
+            const auto profile_state = profiles.Snapshot();
+            return profile_state.loaded && !state.busy && !profile_state.busy && !state.pending_profile && state.available &&
                 state.errors.unobservable_profiles.empty() && std::all_of(
                     state.tunnels.begin(), state.tunnels.end(),
                     [](const auto &info) {
-                        return info.status.value == Status::disconnected;
+                        return !info.isEnabled && info.status.value == Status::disconnected;
                     }
                 );
+        },
+        [tunnel_log = AppLog::TunnelFile(data_root, constants.log.filenames.tunnel)] {
+            Partout::Log::Reset(tunnel_log);
         }
     ),
     config(
@@ -60,8 +64,9 @@ AppContext::AppContext(
             ApplicationPlatform()
         )
     ),
-    version(
-        std::make_unique<VersionChecker>(
+    version([this] {
+        const auto snapshot = preferences.Snapshot();
+        return std::make_unique<VersionChecker>(
             cross_constants.app.version_number,
             std::make_unique<GitHubReleaseStrategy>(
                 MakeHttpClient(constants),
@@ -73,38 +78,39 @@ AppContext::AppContext(
             // FIXME: ### Set a platform download URL when available to show the Update button.
             std::string(),
             static_cast<std::int64_t>(constants.url.versionRateLimit),
-            preferences.Snapshot().lastCheckedVersionTimestamp,
-            preferences.Snapshot().lastCheckedVersion,
+            snapshot.lastCheckedVersionTimestamp,
+            snapshot.lastCheckedVersion,
             [store = preferences_store_](auto timestamp, auto latest) {
                 store->Update([&](auto &value) {
                     value.lastCheckedVersionTimestamp = timestamp;
                     value.lastCheckedVersion = std::move(latest);
                 });
             }
-        )
-    ),
+        );
+    }()),
     credits(CreditsResource, MakeHttpClient(constants), ApplicationPlatform()),
     diagnostics([recipient = Constants::BetaEmail(constants.emails)](const Models::Issue &issue) {
         return ReportIssue(recipient, issue);
-    }) {
+    }, AppLog::TunnelFile(data_root, constants.log.filenames.tunnel)) {
     try {
-        // Initialize native logging once from stored preferences, before starting work.
-        const bool logs_private_data = preferences.Snapshot().logsPrivateData;
-        AppLog::SetPrivateData(logs_private_data);
-        Partout::Runtime::LogOptions init{};
-        init.log_level = Partout::Runtime::LogLevel::Debug;
-        init.logs_private_data = logs_private_data;
-        init.logger_fn = AppLog::PartoutMessage;
-        Partout::Runtime::InitializeLog(init);
-        preferences.OnChange([previous = logs_private_data](const auto &value) mutable {
-            if (previous == value.logsPrivateData) return;
-            AppLog::SetPrivateData(value.logsPrivateData);
-            previous = value.logsPrivateData;
+        const auto log_level = [default_level = constants.log.options.maxLevel](const auto &value) {
+            return value.extensiveLogging ? Partout::Models::LogLevel{Partout::Models::LogLevel::debug} : default_level;
+        };
+        const auto snapshot = preferences.Snapshot();
+        auto log_options = constants.log.options;
+        log_options.format = constants.log.format.app;
+        log_options.maxLevel = log_level(snapshot);
+        AppLog::Configure(
+            AppLog::File(data_root, constants.log.filenames.app),
+            log_options, snapshot.logsPrivateData
+        );
+        preferences.OnChange([log_level](const auto &value) {
+            AppLog::Update(log_level(value), value.logsPrivateData);
         });
         tunnel.Refresh();
         profiles.Load();
         config.Refresh();
-        AppLog::Write(
+        AppLog::Append(
             AppLog::Level::info,
             AppLog::Category::core,
             demo ? "Application mode: demo (FakeTunnel)" : "Application mode: normal (Partout::Tunnel)"
@@ -123,4 +129,5 @@ AppContext::~AppContext() {
     profiles.Cancel();
     tunnel.Cancel();
     executor_.Join();
+    AppLog::Flush();
 }

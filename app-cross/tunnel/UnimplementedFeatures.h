@@ -36,8 +36,9 @@ inline Partout::Models::TaggedProfile WithoutUnimplementedFeatures(
                 auto &ids = result.activeModulesIds;
                 ids.erase(std::remove(ids.begin(), ids.end(), tagged.value.id), ids.end());
                 return true;
+            } else {
+                return false;
             }
-            return false;
         }, module);
     }), result.modules.end());
     for (auto &module : result.modules) {

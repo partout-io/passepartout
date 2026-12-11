@@ -4,7 +4,6 @@
 
 #include "MainThreadQueue.h"
 #include "../tunnel/UnimplementedFeatures.h"
-#include "ScopedLogSink.h"
 #include "business/strategy/ConfigurationFiles.h"
 #include "business/managers/ProfileManager.h"
 #include "business/strategy/FileProfileRepository.h"

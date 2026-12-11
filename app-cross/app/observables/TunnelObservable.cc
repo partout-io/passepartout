@@ -75,7 +75,7 @@ void TunnelObservable::Post(std::function<void()> operation, bool foreground) {
             const auto error = AppError::FromCurrentException();
             if (!error.IsCancellation()) {
                 failure = error;
-                AppLog::Write(AppLog::Level::error, AppLog::Category::tunnel, error.DiagnosticCode());
+                AppLog::Append(AppLog::Level::error, AppLog::Category::tunnel, error.DiagnosticCode());
             }
         }
         auto state = ReadState(*tunnel_);
