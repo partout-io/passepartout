@@ -701,13 +701,13 @@ int main() {
                 return true;
             }, current);
             assert(files.AvailableLogs().empty() && !files.TunnelLog());
-            std::ofstream(current) << "first session\n";
+            std::ofstream(current, std::ios::binary) << "first session\n";
             assert(files.TunnelLog() == "first session\n");
-            std::ofstream(current, std::ios::app) << "new entry\n";
+            std::ofstream(current, std::ios::app | std::ios::binary) << "new entry\n";
             assert(files.TunnelLog()->find("new entry") != std::string::npos);
             std::filesystem::rename(current, archive);
             std::filesystem::last_write_time(archive, std::filesystem::file_time_type::clock::now() - std::chrono::hours(1));
-            std::ofstream(current) << "new session\n";
+            std::ofstream(current, std::ios::binary) << "new session\n";
             const auto available = files.AvailableLogs();
             assert(available.size() == 2 && available.front().second == current);
             assert(files.ReadLog(archive) == "first session\nnew entry\n");
