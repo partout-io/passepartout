@@ -126,6 +126,7 @@ set(MODEL_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/models/Credits_licenses_inner.cc"
     "${CMAKE_CURRENT_LIST_DIR}/models/Credits_notices_inner.cc"
     "${CMAKE_CURRENT_LIST_DIR}/models/DistributionTarget.cc"
+    "${CMAKE_CURRENT_LIST_DIR}/models/Event.cc"
     "${CMAKE_CURRENT_LIST_DIR}/models/ExperimentalPreferences.cc"
     "${CMAKE_CURRENT_LIST_DIR}/models/IAPEventEligibleFeatures.cc"
     "${CMAKE_CURRENT_LIST_DIR}/models/IAPEventLoadReceipt.cc"
