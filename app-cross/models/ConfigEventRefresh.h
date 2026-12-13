@@ -26,7 +26,7 @@
 namespace Passepartout::Models
 {
 
-struct  ConfigEventRefresh
+struct  ConfigEventRefresh final
 {
 
     std::vector<Passepartout::Models::ConfigFlag> flags;

@@ -25,7 +25,7 @@
 namespace Passepartout::Models
 {
 
-struct  ProfileEventDelete
+struct  ProfileEventDelete final
 {
 
     std::string type = "ProfileEventDelete";

@@ -11,6 +11,7 @@
 */
 
 #include "AppConstants_url.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -58,24 +59,24 @@ bool AppConstants_url::operator!=(const AppConstants_url& other) const
 
 void to_json(nlohmann::json& j, const AppConstants_url& o)
 {
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["timeoutInterval"] = o.timeoutInterval;
+        ::Partout::JsonCodec::WriteField(j, "timeoutInterval", o.timeoutInterval);
 
-        j["versionRateLimit"] = o.versionRateLimit;
+        ::Partout::JsonCodec::WriteField(j, "versionRateLimit", o.versionRateLimit);
 
-        j["refreshInfrastructureRateLimit"] = o.refreshInfrastructureRateLimit;
+        ::Partout::JsonCodec::WriteField(j, "refreshInfrastructureRateLimit", o.refreshInfrastructureRateLimit);
 
 }
 
 void from_json(const nlohmann::json& j, AppConstants_url& o)
 {
     AppConstants_url parsed{};
-    Partout::Models::ReadJsonValue(j.at("timeoutInterval"), parsed.timeoutInterval);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "timeoutInterval"), parsed.timeoutInterval);
 
-    Partout::Models::ReadJsonValue(j.at("versionRateLimit"), parsed.versionRateLimit);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "versionRateLimit"), parsed.versionRateLimit);
 
-    Partout::Models::ReadJsonValue(j.at("refreshInfrastructureRateLimit"), parsed.refreshInfrastructureRateLimit);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "refreshInfrastructureRateLimit"), parsed.refreshInfrastructureRateLimit);
 
     o = std::move(parsed);
 }

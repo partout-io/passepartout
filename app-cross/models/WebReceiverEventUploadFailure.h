@@ -24,7 +24,7 @@
 namespace Passepartout::Models
 {
 
-struct  WebReceiverEventUploadFailure
+struct  WebReceiverEventUploadFailure final
 {
 
     std::string error;

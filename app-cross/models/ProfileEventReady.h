@@ -24,7 +24,7 @@
 namespace Passepartout::Models
 {
 
-struct  ProfileEventReady
+struct  ProfileEventReady final
 {
 
     std::string type = "ProfileEventReady";

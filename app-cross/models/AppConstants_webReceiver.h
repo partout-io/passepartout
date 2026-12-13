@@ -23,7 +23,7 @@
 namespace Passepartout::Models
 {
 
-struct  AppConstants_webReceiver
+struct  AppConstants_webReceiver final
 {
 
     int32_t port;

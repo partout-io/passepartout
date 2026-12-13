@@ -11,6 +11,7 @@
 */
 
 #include "ProviderInfo.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -58,23 +59,23 @@ bool ProviderInfo::operator!=(const ProviderInfo& other) const
 
 void to_json(nlohmann::json& j, const ProviderInfo& o)
 {
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["providerId"] = o.providerId;
+        ::Partout::JsonCodec::WriteField(j, "providerId", o.providerId);
     if (o.countryCode.has_value())
-        j["countryCode"] = o.countryCode.value();
+        ::Partout::JsonCodec::WriteField(j, "countryCode", o.countryCode.value());
 
 }
 
 void from_json(const nlohmann::json& j, ProviderInfo& o)
 {
-    if (!j.is_object()) throw std::invalid_argument("Expected ProviderInfo object");
+    ::Partout::JsonCodec::RequireObject(j, "ProviderInfo");
     ProviderInfo parsed{};
-    Partout::Models::ReadJsonValue(j.at("providerId"), parsed.providerId);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "providerId"), parsed.providerId);
 
-    if (j.find("countryCode") != j.end() && !j.at("countryCode").is_null()) {
+    if (const auto *value = ::Partout::JsonCodec::OptionalField(j, "countryCode", false)) {
         std::string temporary_countryCode;
-        Partout::Models::ReadJsonValue(j.at("countryCode"), temporary_countryCode);
+        ::Partout::JsonCodec::Read(*value, temporary_countryCode);
         parsed.countryCode = std::move(temporary_countryCode);
     }
 

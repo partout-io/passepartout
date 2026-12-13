@@ -25,7 +25,7 @@
 namespace Passepartout::Models
 {
 
-struct  ExperimentalPreferences
+struct  ExperimentalPreferences final
 {
 
     std::vector<Passepartout::Models::ConfigFlag> ignoredConfigFlags;

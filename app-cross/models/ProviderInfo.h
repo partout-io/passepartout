@@ -25,7 +25,7 @@
 namespace Passepartout::Models
 {
 
-struct  ProviderInfo
+struct  ProviderInfo final
 {
 
     std::string providerId;

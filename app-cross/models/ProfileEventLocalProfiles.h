@@ -24,7 +24,7 @@
 namespace Passepartout::Models
 {
 
-struct  ProfileEventLocalProfiles
+struct  ProfileEventLocalProfiles final
 {
 
     std::string type = "ProfileEventLocalProfiles";

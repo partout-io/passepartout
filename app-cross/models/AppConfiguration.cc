@@ -11,6 +11,7 @@
 */
 
 #include "AppConfiguration.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -58,21 +59,21 @@ bool AppConfiguration::operator!=(const AppConfiguration& other) const
 
 void to_json(nlohmann::json& j, const AppConfiguration& o)
 {
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["bundle"] = o.bundle;
+        ::Partout::JsonCodec::WriteField(j, "bundle", o.bundle);
 
-        j["constants"] = o.constants;
+        ::Partout::JsonCodec::WriteField(j, "constants", o.constants);
 
 }
 
 void from_json(const nlohmann::json& j, AppConfiguration& o)
 {
-    if (!j.is_object()) throw std::invalid_argument("Expected AppConfiguration object");
+    ::Partout::JsonCodec::RequireObject(j, "AppConfiguration");
     AppConfiguration parsed{};
-    Partout::Models::ReadJsonValue(j.at("bundle"), parsed.bundle);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "bundle"), parsed.bundle);
 
-    Partout::Models::ReadJsonValue(j.at("constants"), parsed.constants);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "constants"), parsed.constants);
 
     o = std::move(parsed);
 }

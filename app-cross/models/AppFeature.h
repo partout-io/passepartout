@@ -24,7 +24,7 @@
 namespace Passepartout::Models
 {
 
-struct  AppFeature
+struct  AppFeature final
 {
 
     enum eAppFeature {

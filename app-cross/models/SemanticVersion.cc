@@ -11,6 +11,7 @@
 */
 
 #include "SemanticVersion.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -58,25 +59,25 @@ bool SemanticVersion::operator!=(const SemanticVersion& other) const
 
 void to_json(nlohmann::json& j, const SemanticVersion& o)
 {
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["major"] = o.major;
+        ::Partout::JsonCodec::WriteField(j, "major", o.major);
 
-        j["minor"] = o.minor;
+        ::Partout::JsonCodec::WriteField(j, "minor", o.minor);
 
-        j["patch"] = o.patch;
+        ::Partout::JsonCodec::WriteField(j, "patch", o.patch);
 
 }
 
 void from_json(const nlohmann::json& j, SemanticVersion& o)
 {
-    if (!j.is_object()) throw std::invalid_argument("Expected SemanticVersion object");
+    ::Partout::JsonCodec::RequireObject(j, "SemanticVersion");
     SemanticVersion parsed{};
-    Partout::Models::ReadJsonValue(j.at("major"), parsed.major);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "major"), parsed.major);
 
-    Partout::Models::ReadJsonValue(j.at("minor"), parsed.minor);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "minor"), parsed.minor);
 
-    Partout::Models::ReadJsonValue(j.at("patch"), parsed.patch);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "patch"), parsed.patch);
 
     o = std::move(parsed);
 }

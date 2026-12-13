@@ -23,7 +23,7 @@
 namespace Passepartout::Models
 {
 
-struct  AppConstants_iap
+struct  AppConstants_iap final
 {
 
     double productsTimeoutInterval;

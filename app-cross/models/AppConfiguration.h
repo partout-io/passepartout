@@ -25,7 +25,7 @@
 namespace Passepartout::Models
 {
 
-struct  AppConfiguration
+struct  AppConfiguration final
 {
 
     Passepartout::Models::AppBundle bundle;

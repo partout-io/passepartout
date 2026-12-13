@@ -11,6 +11,7 @@
 */
 
 #include "VersionEventNew.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -59,26 +60,26 @@ bool VersionEventNew::operator!=(const VersionEventNew& other) const
 void to_json(nlohmann::json& j, const VersionEventNew& o)
 {
     if (o.type != "VersionEventNew") throw std::invalid_argument("Invalid constant field type in VersionEventNew");
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
     if (o.release.has_value())
-        j["release"] = o.release.value();
+        ::Partout::JsonCodec::WriteField(j, "release", o.release.value());
 
-        j["type"] = o.type;
+        ::Partout::JsonCodec::WriteField(j, "type", o.type);
 
 }
 
 void from_json(const nlohmann::json& j, VersionEventNew& o)
 {
-    if (!j.is_object()) throw std::invalid_argument("Expected VersionEventNew object");
-    if (j.at("type") != "VersionEventNew") throw std::invalid_argument("Invalid constant field type in VersionEventNew");
+    ::Partout::JsonCodec::RequireObject(j, "VersionEventNew");
+    ::Partout::JsonCodec::RequireConstant(j, "type", "VersionEventNew");
     VersionEventNew parsed{};
 
-    if (j.find("release") != j.end() && !j.at("release").is_null()) {
+    if (const auto *value = ::Partout::JsonCodec::OptionalField(j, "release", false)) {
         Passepartout::Models::VersionRelease temporary_release;
-        Partout::Models::ReadJsonValue(j.at("release"), temporary_release);
+        ::Partout::JsonCodec::Read(*value, temporary_release);
         parsed.release = std::move(temporary_release);
     }
-    Partout::Models::ReadJsonValue(j.at("type"), parsed.type);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "type"), parsed.type);
 
     o = std::move(parsed);
 }

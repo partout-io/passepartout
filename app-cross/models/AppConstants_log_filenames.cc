@@ -11,6 +11,7 @@
 */
 
 #include "AppConstants_log_filenames.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -58,20 +59,20 @@ bool AppConstants_log_filenames::operator!=(const AppConstants_log_filenames& ot
 
 void to_json(nlohmann::json& j, const AppConstants_log_filenames& o)
 {
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["app"] = o.app;
+        ::Partout::JsonCodec::WriteField(j, "app", o.app);
 
-        j["tunnel"] = o.tunnel;
+        ::Partout::JsonCodec::WriteField(j, "tunnel", o.tunnel);
 
 }
 
 void from_json(const nlohmann::json& j, AppConstants_log_filenames& o)
 {
     AppConstants_log_filenames parsed{};
-    Partout::Models::ReadJsonValue(j.at("app"), parsed.app);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "app"), parsed.app);
 
-    Partout::Models::ReadJsonValue(j.at("tunnel"), parsed.tunnel);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "tunnel"), parsed.tunnel);
 
     o = std::move(parsed);
 }

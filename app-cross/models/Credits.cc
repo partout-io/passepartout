@@ -11,6 +11,7 @@
 */
 
 #include "Credits.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -83,25 +84,25 @@ bool Credits::operator!=(const Credits& other) const
 
 void to_json(nlohmann::json& j, const Credits& o)
 {
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["licenses"] = o.licenses;
+        ::Partout::JsonCodec::WriteField(j, "licenses", o.licenses);
 
-        j["notices"] = o.notices;
+        ::Partout::JsonCodec::WriteField(j, "notices", o.notices);
 
-        j["translations"] = o.translations;
+        ::Partout::JsonCodec::WriteField(j, "translations", o.translations);
 
 }
 
 void from_json(const nlohmann::json& j, Credits& o)
 {
-    if (!j.is_object()) throw std::invalid_argument("Expected Credits object");
+    ::Partout::JsonCodec::RequireObject(j, "Credits");
     Credits parsed{};
-    Partout::Models::ReadJsonValue(j.at("licenses"), parsed.licenses);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "licenses"), parsed.licenses);
 
-    Partout::Models::ReadJsonValue(j.at("notices"), parsed.notices);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "notices"), parsed.notices);
 
-    Partout::Models::ReadJsonValue(j.at("translations"), parsed.translations);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "translations"), parsed.translations);
 
     o = std::move(parsed);
 }

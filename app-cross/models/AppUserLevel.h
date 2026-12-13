@@ -24,7 +24,7 @@
 namespace Passepartout::Models
 {
 
-struct  AppUserLevel
+struct  AppUserLevel final
 {
 
     enum eAppUserLevel {

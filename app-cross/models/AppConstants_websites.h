@@ -24,7 +24,7 @@
 namespace Passepartout::Models
 {
 
-struct  AppConstants_websites
+struct  AppConstants_websites final
 {
 
     std::string partoutURL;

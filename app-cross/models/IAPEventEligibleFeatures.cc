@@ -11,6 +11,7 @@
 */
 
 #include "IAPEventEligibleFeatures.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -73,30 +74,30 @@ bool IAPEventEligibleFeatures::operator!=(const IAPEventEligibleFeatures& other)
 void to_json(nlohmann::json& j, const IAPEventEligibleFeatures& o)
 {
     if (o.type != "IAPEventEligibleFeatures") throw std::invalid_argument("Invalid constant field type in IAPEventEligibleFeatures");
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["features"] = o.features;
+        ::Partout::JsonCodec::WriteField(j, "features", o.features);
 
-        j["forComplete"] = o.forComplete;
+        ::Partout::JsonCodec::WriteField(j, "forComplete", o.forComplete);
 
-        j["forFeedback"] = o.forFeedback;
+        ::Partout::JsonCodec::WriteField(j, "forFeedback", o.forFeedback);
 
-        j["type"] = o.type;
+        ::Partout::JsonCodec::WriteField(j, "type", o.type);
 
 }
 
 void from_json(const nlohmann::json& j, IAPEventEligibleFeatures& o)
 {
-    if (!j.is_object()) throw std::invalid_argument("Expected IAPEventEligibleFeatures object");
-    if (j.at("type") != "IAPEventEligibleFeatures") throw std::invalid_argument("Invalid constant field type in IAPEventEligibleFeatures");
+    ::Partout::JsonCodec::RequireObject(j, "IAPEventEligibleFeatures");
+    ::Partout::JsonCodec::RequireConstant(j, "type", "IAPEventEligibleFeatures");
     IAPEventEligibleFeatures parsed{};
-    Partout::Models::ReadJsonValue(j.at("features"), parsed.features);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "features"), parsed.features);
 
-    Partout::Models::ReadJsonValue(j.at("forComplete"), parsed.forComplete);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "forComplete"), parsed.forComplete);
 
-    Partout::Models::ReadJsonValue(j.at("forFeedback"), parsed.forFeedback);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "forFeedback"), parsed.forFeedback);
 
-    Partout::Models::ReadJsonValue(j.at("type"), parsed.type);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "type"), parsed.type);
 
     o = std::move(parsed);
 }

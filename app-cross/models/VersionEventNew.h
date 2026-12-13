@@ -26,7 +26,7 @@
 namespace Passepartout::Models
 {
 
-struct  VersionEventNew
+struct  VersionEventNew final
 {
 
     std::optional<Passepartout::Models::VersionRelease> release;

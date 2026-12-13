@@ -11,6 +11,7 @@
 */
 
 #include "ConfigEventRefresh.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -73,26 +74,26 @@ bool ConfigEventRefresh::operator!=(const ConfigEventRefresh& other) const
 void to_json(nlohmann::json& j, const ConfigEventRefresh& o)
 {
     if (o.type != "ConfigEventRefresh") throw std::invalid_argument("Invalid constant field type in ConfigEventRefresh");
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["flags"] = o.flags;
+        ::Partout::JsonCodec::WriteField(j, "flags", o.flags);
 
-        j["data"] = o.data;
+        ::Partout::JsonCodec::WriteField(j, "data", o.data);
 
-        j["type"] = o.type;
+        ::Partout::JsonCodec::WriteField(j, "type", o.type);
 
 }
 
 void from_json(const nlohmann::json& j, ConfigEventRefresh& o)
 {
-    if (!j.is_object()) throw std::invalid_argument("Expected ConfigEventRefresh object");
-    if (j.at("type") != "ConfigEventRefresh") throw std::invalid_argument("Invalid constant field type in ConfigEventRefresh");
+    ::Partout::JsonCodec::RequireObject(j, "ConfigEventRefresh");
+    ::Partout::JsonCodec::RequireConstant(j, "type", "ConfigEventRefresh");
     ConfigEventRefresh parsed{};
-    Partout::Models::ReadJsonValue(j.at("flags"), parsed.flags);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "flags"), parsed.flags);
 
-    Partout::Models::ReadJsonValue(j.at("data"), parsed.data);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "data"), parsed.data);
 
-    Partout::Models::ReadJsonValue(j.at("type"), parsed.type);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "type"), parsed.type);
 
     o = std::move(parsed);
 }

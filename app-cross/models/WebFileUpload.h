@@ -24,7 +24,7 @@
 namespace Passepartout::Models
 {
 
-struct  WebFileUpload
+struct  WebFileUpload final
 {
 
     std::string name;

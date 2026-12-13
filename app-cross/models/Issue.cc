@@ -11,6 +11,7 @@
 */
 
 #include "Issue.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -72,46 +73,46 @@ bool Issue::operator!=(const Issue& other) const
 
 void to_json(nlohmann::json& j, const Issue& o)
 {
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["id"] = o.id;
+        ::Partout::JsonCodec::WriteField(j, "id", o.id);
 
-        j["comment"] = o.comment;
+        ::Partout::JsonCodec::WriteField(j, "comment", o.comment);
     if (o.appLine.has_value())
-        j["appLine"] = o.appLine.value();
+        ::Partout::JsonCodec::WriteField(j, "appLine", o.appLine.value());
 
-        j["purchasedProducts"] = o.purchasedProducts;
+        ::Partout::JsonCodec::WriteField(j, "purchasedProducts", o.purchasedProducts);
 
-        j["attachments"] = o.attachments;
+        ::Partout::JsonCodec::WriteField(j, "attachments", o.attachments);
 
-        j["osLine"] = o.osLine;
+        ::Partout::JsonCodec::WriteField(j, "osLine", o.osLine);
     if (o.deviceLine.has_value())
-        j["deviceLine"] = o.deviceLine.value();
+        ::Partout::JsonCodec::WriteField(j, "deviceLine", o.deviceLine.value());
 
 }
 
 void from_json(const nlohmann::json& j, Issue& o)
 {
-    if (!j.is_object()) throw std::invalid_argument("Expected Issue object");
+    ::Partout::JsonCodec::RequireObject(j, "Issue");
     Issue parsed{};
-    Partout::Models::ReadJsonValue(j.at("id"), parsed.id);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "id"), parsed.id);
 
-    Partout::Models::ReadJsonValue(j.at("comment"), parsed.comment);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "comment"), parsed.comment);
 
-    if (j.find("appLine") != j.end() && !j.at("appLine").is_null()) {
+    if (const auto *value = ::Partout::JsonCodec::OptionalField(j, "appLine", false)) {
         std::string temporary_appLine;
-        Partout::Models::ReadJsonValue(j.at("appLine"), temporary_appLine);
+        ::Partout::JsonCodec::Read(*value, temporary_appLine);
         parsed.appLine = std::move(temporary_appLine);
     }
-    Partout::Models::ReadJsonValue(j.at("purchasedProducts"), parsed.purchasedProducts);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "purchasedProducts"), parsed.purchasedProducts);
 
-    Partout::Models::ReadJsonValue(j.at("attachments"), parsed.attachments);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "attachments"), parsed.attachments);
 
-    Partout::Models::ReadJsonValue(j.at("osLine"), parsed.osLine);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "osLine"), parsed.osLine);
 
-    if (j.find("deviceLine") != j.end() && !j.at("deviceLine").is_null()) {
+    if (const auto *value = ::Partout::JsonCodec::OptionalField(j, "deviceLine", false)) {
         std::string temporary_deviceLine;
-        Partout::Models::ReadJsonValue(j.at("deviceLine"), temporary_deviceLine);
+        ::Partout::JsonCodec::Read(*value, temporary_deviceLine);
         parsed.deviceLine = std::move(temporary_deviceLine);
     }
 

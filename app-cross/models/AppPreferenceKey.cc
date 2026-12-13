@@ -11,6 +11,7 @@
 */
 
 #include "AppPreferenceKey.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -99,45 +100,45 @@ AppPreferenceKey AppPreferenceKey::FromString(const std::string& token) {
 
 void to_json(nlohmann::json& j, const AppPreferenceKey& o)
 {
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
     switch (o.value)
     {
     case AppPreferenceKey::eAppPreferenceKey::INVALID_VALUE_OPENAPI_GENERATED:
-        j = "INVALID_VALUE_OPENAPI_GENERATED";
+        ::Partout::JsonCodec::Write(j, "INVALID_VALUE_OPENAPI_GENERATED");
         break;
     case AppPreferenceKey::eAppPreferenceKey::configFlags:
-        j = "configFlags";
+        ::Partout::JsonCodec::Write(j, "configFlags");
         break;
     case AppPreferenceKey::eAppPreferenceKey::cryptoBackend:
-        j = "cryptoBackend";
+        ::Partout::JsonCodec::Write(j, "cryptoBackend");
         break;
     case AppPreferenceKey::eAppPreferenceKey::deviceId:
-        j = "deviceId";
+        ::Partout::JsonCodec::Write(j, "deviceId");
         break;
     case AppPreferenceKey::eAppPreferenceKey::dnsFallsBack:
-        j = "dnsFallsBack";
+        ::Partout::JsonCodec::Write(j, "dnsFallsBack");
         break;
     case AppPreferenceKey::eAppPreferenceKey::experimental:
-        j = "experimental";
+        ::Partout::JsonCodec::Write(j, "experimental");
         break;
     case AppPreferenceKey::eAppPreferenceKey::extensiveLogging:
-        j = "extensiveLogging";
+        ::Partout::JsonCodec::Write(j, "extensiveLogging");
         break;
     case AppPreferenceKey::eAppPreferenceKey::lastCheckedVersion:
-        j = "lastCheckedVersion";
+        ::Partout::JsonCodec::Write(j, "lastCheckedVersion");
         break;
     case AppPreferenceKey::eAppPreferenceKey::lastCheckedVersionDate:
-        j = "lastCheckedVersionDate";
+        ::Partout::JsonCodec::Write(j, "lastCheckedVersionDate");
         break;
     case AppPreferenceKey::eAppPreferenceKey::lastUsedProfileId:
-        j = "lastUsedProfileId";
+        ::Partout::JsonCodec::Write(j, "lastUsedProfileId");
         break;
     case AppPreferenceKey::eAppPreferenceKey::logsPrivateData:
-        j = "logsPrivateData";
+        ::Partout::JsonCodec::Write(j, "logsPrivateData");
         break;
     case AppPreferenceKey::eAppPreferenceKey::skipsPurchases:
-        j = "skipsPurchases";
+        ::Partout::JsonCodec::Write(j, "skipsPurchases");
         break;
     }
 }
@@ -146,7 +147,8 @@ void from_json(const nlohmann::json& j, AppPreferenceKey& o)
 {
     AppPreferenceKey parsed{};
 
-    auto s = j.get<std::string>();
+    std::string s;
+    ::Partout::JsonCodec::Read(j, s);
     if(s == "configFlags") {
         parsed.value = AppPreferenceKey::eAppPreferenceKey::configFlags;
     }

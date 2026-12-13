@@ -11,6 +11,7 @@
 */
 
 #include "WebReceiverEventStop.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -59,18 +60,18 @@ bool WebReceiverEventStop::operator!=(const WebReceiverEventStop& other) const
 void to_json(nlohmann::json& j, const WebReceiverEventStop& o)
 {
     if (o.type != "WebReceiverEventStop") throw std::invalid_argument("Invalid constant field type in WebReceiverEventStop");
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["type"] = o.type;
+        ::Partout::JsonCodec::WriteField(j, "type", o.type);
 
 }
 
 void from_json(const nlohmann::json& j, WebReceiverEventStop& o)
 {
-    if (!j.is_object()) throw std::invalid_argument("Expected WebReceiverEventStop object");
-    if (j.at("type") != "WebReceiverEventStop") throw std::invalid_argument("Invalid constant field type in WebReceiverEventStop");
+    ::Partout::JsonCodec::RequireObject(j, "WebReceiverEventStop");
+    ::Partout::JsonCodec::RequireConstant(j, "type", "WebReceiverEventStop");
     WebReceiverEventStop parsed{};
-    Partout::Models::ReadJsonValue(j.at("type"), parsed.type);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "type"), parsed.type);
 
     o = std::move(parsed);
 }

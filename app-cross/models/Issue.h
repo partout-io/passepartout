@@ -27,7 +27,7 @@
 namespace Passepartout::Models
 {
 
-struct  Issue
+struct  Issue final
 {
 
     std::string id;

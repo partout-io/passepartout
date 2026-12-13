@@ -11,6 +11,7 @@
 */
 
 #include "AppConstants_log.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -58,32 +59,32 @@ bool AppConstants_log::operator!=(const AppConstants_log& other) const
 
 void to_json(nlohmann::json& j, const AppConstants_log& o)
 {
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["tag"] = o.tag;
+        ::Partout::JsonCodec::WriteField(j, "tag", o.tag);
 
-        j["format"] = o.format;
+        ::Partout::JsonCodec::WriteField(j, "format", o.format);
 
-        j["sinceLast"] = o.sinceLast;
+        ::Partout::JsonCodec::WriteField(j, "sinceLast", o.sinceLast);
 
-        j["options"] = o.options;
+        ::Partout::JsonCodec::WriteField(j, "options", o.options);
 
-        j["filenames"] = o.filenames;
+        ::Partout::JsonCodec::WriteField(j, "filenames", o.filenames);
 
 }
 
 void from_json(const nlohmann::json& j, AppConstants_log& o)
 {
     AppConstants_log parsed{};
-    Partout::Models::ReadJsonValue(j.at("tag"), parsed.tag);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "tag"), parsed.tag);
 
-    Partout::Models::ReadJsonValue(j.at("format"), parsed.format);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "format"), parsed.format);
 
-    Partout::Models::ReadJsonValue(j.at("sinceLast"), parsed.sinceLast);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "sinceLast"), parsed.sinceLast);
 
-    Partout::Models::ReadJsonValue(j.at("options"), parsed.options);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "options"), parsed.options);
 
-    Partout::Models::ReadJsonValue(j.at("filenames"), parsed.filenames);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "filenames"), parsed.filenames);
 
     o = std::move(parsed);
 }

@@ -28,7 +28,7 @@
 namespace Passepartout::Models
 {
 
-struct  AppPreferences
+struct  AppPreferences final
 {
 
     std::vector<Passepartout::Models::ConfigFlag> configFlags;

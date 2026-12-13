@@ -11,6 +11,7 @@
 */
 
 #include "IAPEventStatus.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -59,22 +60,22 @@ bool IAPEventStatus::operator!=(const IAPEventStatus& other) const
 void to_json(nlohmann::json& j, const IAPEventStatus& o)
 {
     if (o.type != "IAPEventStatus") throw std::invalid_argument("Invalid constant field type in IAPEventStatus");
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["isEnabled"] = o.isEnabled;
+        ::Partout::JsonCodec::WriteField(j, "isEnabled", o.isEnabled);
 
-        j["type"] = o.type;
+        ::Partout::JsonCodec::WriteField(j, "type", o.type);
 
 }
 
 void from_json(const nlohmann::json& j, IAPEventStatus& o)
 {
-    if (!j.is_object()) throw std::invalid_argument("Expected IAPEventStatus object");
-    if (j.at("type") != "IAPEventStatus") throw std::invalid_argument("Invalid constant field type in IAPEventStatus");
+    ::Partout::JsonCodec::RequireObject(j, "IAPEventStatus");
+    ::Partout::JsonCodec::RequireConstant(j, "type", "IAPEventStatus");
     IAPEventStatus parsed{};
-    Partout::Models::ReadJsonValue(j.at("isEnabled"), parsed.isEnabled);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "isEnabled"), parsed.isEnabled);
 
-    Partout::Models::ReadJsonValue(j.at("type"), parsed.type);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "type"), parsed.type);
 
     o = std::move(parsed);
 }

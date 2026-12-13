@@ -24,7 +24,7 @@
 namespace Passepartout::Models
 {
 
-struct  IAPEventLoadReceipt
+struct  IAPEventLoadReceipt final
 {
 
     bool isLoading;

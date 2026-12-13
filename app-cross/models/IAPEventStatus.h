@@ -24,7 +24,7 @@
 namespace Passepartout::Models
 {
 
-struct  IAPEventStatus
+struct  IAPEventStatus final
 {
 
     bool isEnabled;

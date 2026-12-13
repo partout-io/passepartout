@@ -11,6 +11,7 @@
 */
 
 #include "ProfileEventRefresh.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -59,22 +60,22 @@ bool ProfileEventRefresh::operator!=(const ProfileEventRefresh& other) const
 void to_json(nlohmann::json& j, const ProfileEventRefresh& o)
 {
     if (o.type != "ProfileEventRefresh") throw std::invalid_argument("Invalid constant field type in ProfileEventRefresh");
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["headers"] = o.headers;
+        ::Partout::JsonCodec::WriteField(j, "headers", o.headers);
 
-        j["type"] = o.type;
+        ::Partout::JsonCodec::WriteField(j, "type", o.type);
 
 }
 
 void from_json(const nlohmann::json& j, ProfileEventRefresh& o)
 {
-    if (!j.is_object()) throw std::invalid_argument("Expected ProfileEventRefresh object");
-    if (j.at("type") != "ProfileEventRefresh") throw std::invalid_argument("Invalid constant field type in ProfileEventRefresh");
+    ::Partout::JsonCodec::RequireObject(j, "ProfileEventRefresh");
+    ::Partout::JsonCodec::RequireConstant(j, "type", "ProfileEventRefresh");
     ProfileEventRefresh parsed{};
-    Partout::Models::ReadJsonValue(j.at("headers"), parsed.headers);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "headers"), parsed.headers);
 
-    Partout::Models::ReadJsonValue(j.at("type"), parsed.type);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "type"), parsed.type);
 
     o = std::move(parsed);
 }

@@ -11,6 +11,7 @@
 */
 
 #include "ConfigFlag.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -81,18 +82,18 @@ ConfigFlag ConfigFlag::FromString(const std::string& token) {
 
 void to_json(nlohmann::json& j, const ConfigFlag& o)
 {
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
     switch (o.value)
     {
     case ConfigFlag::eConfigFlag::INVALID_VALUE_OPENAPI_GENERATED:
-        j = "INVALID_VALUE_OPENAPI_GENERATED";
+        ::Partout::JsonCodec::Write(j, "INVALID_VALUE_OPENAPI_GENERATED");
         break;
     case ConfigFlag::eConfigFlag::appNotWorking:
-        j = "appNotWorking";
+        ::Partout::JsonCodec::Write(j, "appNotWorking");
         break;
     case ConfigFlag::eConfigFlag::unknown:
-        j = "unknown";
+        ::Partout::JsonCodec::Write(j, "unknown");
         break;
     }
 }
@@ -101,7 +102,8 @@ void from_json(const nlohmann::json& j, ConfigFlag& o)
 {
     ConfigFlag parsed{};
 
-    auto s = j.get<std::string>();
+    std::string s;
+    ::Partout::JsonCodec::Read(j, s);
     if(s == "appNotWorking") {
         parsed.value = ConfigFlag::eConfigFlag::appNotWorking;
     }

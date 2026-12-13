@@ -24,7 +24,7 @@
 namespace Passepartout::Models
 {
 
-struct  AppConstants_emails_recipients
+struct  AppConstants_emails_recipients final
 {
 
     std::string issues;

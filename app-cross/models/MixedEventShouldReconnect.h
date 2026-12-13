@@ -25,7 +25,7 @@
 namespace Passepartout::Models
 {
 
-struct  MixedEventShouldReconnect
+struct  MixedEventShouldReconnect final
 {
 
     std::string type = "MixedEventShouldReconnect";

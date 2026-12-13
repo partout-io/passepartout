@@ -11,6 +11,7 @@
 */
 
 #include "ConfigBundleConfig.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -72,39 +73,39 @@ bool ConfigBundleConfig::operator!=(const ConfigBundleConfig& other) const
 
 void to_json(nlohmann::json& j, const ConfigBundleConfig& o)
 {
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["rate"] = o.rate;
+        ::Partout::JsonCodec::WriteField(j, "rate", o.rate);
     if (o.platforms.has_value())
-        j["platforms"] = o.platforms.value();
+        ::Partout::JsonCodec::WriteField(j, "platforms", o.platforms.value());
     if (o.minBuild.has_value())
-        j["minBuild"] = o.minBuild.value();
+        ::Partout::JsonCodec::WriteField(j, "minBuild", o.minBuild.value());
     if (o.data.has_value())
-        j["data"] = o.data.value();
+        ::Partout::JsonCodec::WriteField(j, "data", o.data.value());
 
 }
 
 void from_json(const nlohmann::json& j, ConfigBundleConfig& o)
 {
-    if (!j.is_object()) throw std::invalid_argument("Expected ConfigBundleConfig object");
+    ::Partout::JsonCodec::RequireObject(j, "ConfigBundleConfig");
     ConfigBundleConfig parsed{};
-    Partout::Models::ReadJsonValue(j.at("rate"), parsed.rate);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "rate"), parsed.rate);
 
-    if (j.find("platforms") != j.end() && !j.at("platforms").is_null()) {
+    if (const auto *value = ::Partout::JsonCodec::OptionalField(j, "platforms", false)) {
         std::vector<Passepartout::Models::Platform> temporary_platforms;
-        Partout::Models::ReadJsonValue(j.at("platforms"), temporary_platforms);
+        ::Partout::JsonCodec::Read(*value, temporary_platforms);
         parsed.platforms = std::move(temporary_platforms);
     }
 
-    if (j.find("minBuild") != j.end() && !j.at("minBuild").is_null()) {
+    if (const auto *value = ::Partout::JsonCodec::OptionalField(j, "minBuild", false)) {
         int32_t temporary_minBuild;
-        Partout::Models::ReadJsonValue(j.at("minBuild"), temporary_minBuild);
+        ::Partout::JsonCodec::Read(*value, temporary_minBuild);
         parsed.minBuild = std::move(temporary_minBuild);
     }
 
-    if (j.find("data") != j.end()) {
+    if (const auto *value = ::Partout::JsonCodec::OptionalField(j, "data", true)) {
         ::Partout::Json temporary_data;
-        Partout::Models::ReadJsonValue(j.at("data"), temporary_data);
+        ::Partout::JsonCodec::Read(*value, temporary_data);
         parsed.data = std::move(temporary_data);
     }
 

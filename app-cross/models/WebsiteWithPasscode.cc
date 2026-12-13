@@ -11,6 +11,7 @@
 */
 
 #include "WebsiteWithPasscode.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -58,23 +59,23 @@ bool WebsiteWithPasscode::operator!=(const WebsiteWithPasscode& other) const
 
 void to_json(nlohmann::json& j, const WebsiteWithPasscode& o)
 {
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["url"] = o.url;
+        ::Partout::JsonCodec::WriteField(j, "url", o.url);
     if (o.passcode.has_value())
-        j["passcode"] = o.passcode.value();
+        ::Partout::JsonCodec::WriteField(j, "passcode", o.passcode.value());
 
 }
 
 void from_json(const nlohmann::json& j, WebsiteWithPasscode& o)
 {
-    if (!j.is_object()) throw std::invalid_argument("Expected WebsiteWithPasscode object");
+    ::Partout::JsonCodec::RequireObject(j, "WebsiteWithPasscode");
     WebsiteWithPasscode parsed{};
-    Partout::Models::ReadJsonValue(j.at("url"), parsed.url);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "url"), parsed.url);
 
-    if (j.find("passcode") != j.end() && !j.at("passcode").is_null()) {
+    if (const auto *value = ::Partout::JsonCodec::OptionalField(j, "passcode", false)) {
         std::string temporary_passcode;
-        Partout::Models::ReadJsonValue(j.at("passcode"), temporary_passcode);
+        ::Partout::JsonCodec::Read(*value, temporary_passcode);
         parsed.passcode = std::move(temporary_passcode);
     }
 

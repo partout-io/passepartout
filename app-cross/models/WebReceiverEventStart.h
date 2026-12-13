@@ -25,7 +25,7 @@
 namespace Passepartout::Models
 {
 
-struct  WebReceiverEventStart
+struct  WebReceiverEventStart final
 {
 
     Passepartout::Models::WebsiteWithPasscode website;

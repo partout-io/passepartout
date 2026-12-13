@@ -11,6 +11,7 @@
 */
 
 #include "AppConstants_tunnel_verification.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -58,20 +59,20 @@ bool AppConstants_tunnel_verification::operator!=(const AppConstants_tunnel_veri
 
 void to_json(nlohmann::json& j, const AppConstants_tunnel_verification& o)
 {
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["production"] = o.production;
+        ::Partout::JsonCodec::WriteField(j, "production", o.production);
 
-        j["beta"] = o.beta;
+        ::Partout::JsonCodec::WriteField(j, "beta", o.beta);
 
 }
 
 void from_json(const nlohmann::json& j, AppConstants_tunnel_verification& o)
 {
     AppConstants_tunnel_verification parsed{};
-    Partout::Models::ReadJsonValue(j.at("production"), parsed.production);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "production"), parsed.production);
 
-    Partout::Models::ReadJsonValue(j.at("beta"), parsed.beta);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "beta"), parsed.beta);
 
     o = std::move(parsed);
 }

@@ -11,6 +11,7 @@
 */
 
 #include "AppProfileStatus.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -85,24 +86,24 @@ AppProfileStatus AppProfileStatus::FromString(const std::string& token) {
 
 void to_json(nlohmann::json& j, const AppProfileStatus& o)
 {
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
     switch (o.value)
     {
     case AppProfileStatus::eAppProfileStatus::INVALID_VALUE_OPENAPI_GENERATED:
-        j = "INVALID_VALUE_OPENAPI_GENERATED";
+        ::Partout::JsonCodec::Write(j, "INVALID_VALUE_OPENAPI_GENERATED");
         break;
     case AppProfileStatus::eAppProfileStatus::disconnected:
-        j = "disconnected";
+        ::Partout::JsonCodec::Write(j, "disconnected");
         break;
     case AppProfileStatus::eAppProfileStatus::connecting:
-        j = "connecting";
+        ::Partout::JsonCodec::Write(j, "connecting");
         break;
     case AppProfileStatus::eAppProfileStatus::connected:
-        j = "connected";
+        ::Partout::JsonCodec::Write(j, "connected");
         break;
     case AppProfileStatus::eAppProfileStatus::disconnecting:
-        j = "disconnecting";
+        ::Partout::JsonCodec::Write(j, "disconnecting");
         break;
     }
 }
@@ -111,7 +112,8 @@ void from_json(const nlohmann::json& j, AppProfileStatus& o)
 {
     AppProfileStatus parsed{};
 
-    auto s = j.get<std::string>();
+    std::string s;
+    ::Partout::JsonCodec::Read(j, s);
     if(s == "disconnected") {
         parsed.value = AppProfileStatus::eAppProfileStatus::disconnected;
     }

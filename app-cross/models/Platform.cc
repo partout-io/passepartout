@@ -11,6 +11,7 @@
 */
 
 #include "Platform.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -85,24 +86,24 @@ Platform Platform::FromString(const std::string& token) {
 
 void to_json(nlohmann::json& j, const Platform& o)
 {
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
     switch (o.value)
     {
     case Platform::ePlatform::INVALID_VALUE_OPENAPI_GENERATED:
-        j = "INVALID_VALUE_OPENAPI_GENERATED";
+        ::Partout::JsonCodec::Write(j, "INVALID_VALUE_OPENAPI_GENERATED");
         break;
     case Platform::ePlatform::android:
-        j = "android";
+        ::Partout::JsonCodec::Write(j, "android");
         break;
     case Platform::ePlatform::apple:
-        j = "apple";
+        ::Partout::JsonCodec::Write(j, "apple");
         break;
     case Platform::ePlatform::unixLike:
-        j = "unixLike";
+        ::Partout::JsonCodec::Write(j, "unixLike");
         break;
     case Platform::ePlatform::windows:
-        j = "windows";
+        ::Partout::JsonCodec::Write(j, "windows");
         break;
     }
 }
@@ -111,7 +112,8 @@ void from_json(const nlohmann::json& j, Platform& o)
 {
     Platform parsed{};
 
-    auto s = j.get<std::string>();
+    std::string s;
+    ::Partout::JsonCodec::Read(j, s);
     if(s == "android") {
         parsed.value = Platform::ePlatform::android;
     }

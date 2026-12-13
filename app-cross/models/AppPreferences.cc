@@ -11,6 +11,7 @@
 */
 
 #include "AppPreferences.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -72,71 +73,71 @@ bool AppPreferences::operator!=(const AppPreferences& other) const
 
 void to_json(nlohmann::json& j, const AppPreferences& o)
 {
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["configFlags"] = o.configFlags;
+        ::Partout::JsonCodec::WriteField(j, "configFlags", o.configFlags);
 
-        j["cryptoBackend"] = o.cryptoBackend;
+        ::Partout::JsonCodec::WriteField(j, "cryptoBackend", o.cryptoBackend);
     if (o.deviceId.has_value())
-        j["deviceId"] = o.deviceId.value();
+        ::Partout::JsonCodec::WriteField(j, "deviceId", o.deviceId.value());
 
-        j["dnsFallsBack"] = o.dnsFallsBack;
+        ::Partout::JsonCodec::WriteField(j, "dnsFallsBack", o.dnsFallsBack);
 
-        j["experimental"] = o.experimental;
+        ::Partout::JsonCodec::WriteField(j, "experimental", o.experimental);
 
-        j["extensiveLogging"] = o.extensiveLogging;
+        ::Partout::JsonCodec::WriteField(j, "extensiveLogging", o.extensiveLogging);
     if (o.lastCheckedVersionTimestamp.has_value())
-        j["lastCheckedVersionTimestamp"] = o.lastCheckedVersionTimestamp.value();
+        ::Partout::JsonCodec::WriteField(j, "lastCheckedVersionTimestamp", o.lastCheckedVersionTimestamp.value());
     if (o.lastCheckedVersion.has_value())
-        j["lastCheckedVersion"] = o.lastCheckedVersion.value();
+        ::Partout::JsonCodec::WriteField(j, "lastCheckedVersion", o.lastCheckedVersion.value());
     if (o.lastUsedProfileUUID.has_value())
-        j["lastUsedProfileUUID"] = o.lastUsedProfileUUID.value();
+        ::Partout::JsonCodec::WriteField(j, "lastUsedProfileUUID", o.lastUsedProfileUUID.value());
 
-        j["logsPrivateData"] = o.logsPrivateData;
+        ::Partout::JsonCodec::WriteField(j, "logsPrivateData", o.logsPrivateData);
 
-        j["skipsPurchases"] = o.skipsPurchases;
+        ::Partout::JsonCodec::WriteField(j, "skipsPurchases", o.skipsPurchases);
 
 }
 
 void from_json(const nlohmann::json& j, AppPreferences& o)
 {
-    if (!j.is_object()) throw std::invalid_argument("Expected AppPreferences object");
+    ::Partout::JsonCodec::RequireObject(j, "AppPreferences");
     AppPreferences parsed{};
-    Partout::Models::ReadJsonValue(j.at("configFlags"), parsed.configFlags);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "configFlags"), parsed.configFlags);
 
-    Partout::Models::ReadJsonValue(j.at("cryptoBackend"), parsed.cryptoBackend);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "cryptoBackend"), parsed.cryptoBackend);
 
-    if (j.find("deviceId") != j.end() && !j.at("deviceId").is_null()) {
+    if (const auto *value = ::Partout::JsonCodec::OptionalField(j, "deviceId", false)) {
         std::string temporary_deviceId;
-        Partout::Models::ReadJsonValue(j.at("deviceId"), temporary_deviceId);
+        ::Partout::JsonCodec::Read(*value, temporary_deviceId);
         parsed.deviceId = std::move(temporary_deviceId);
     }
-    Partout::Models::ReadJsonValue(j.at("dnsFallsBack"), parsed.dnsFallsBack);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "dnsFallsBack"), parsed.dnsFallsBack);
 
-    Partout::Models::ReadJsonValue(j.at("experimental"), parsed.experimental);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "experimental"), parsed.experimental);
 
-    Partout::Models::ReadJsonValue(j.at("extensiveLogging"), parsed.extensiveLogging);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "extensiveLogging"), parsed.extensiveLogging);
 
-    if (j.find("lastCheckedVersionTimestamp") != j.end() && !j.at("lastCheckedVersionTimestamp").is_null()) {
+    if (const auto *value = ::Partout::JsonCodec::OptionalField(j, "lastCheckedVersionTimestamp", false)) {
         int64_t temporary_lastCheckedVersionTimestamp;
-        Partout::Models::ReadJsonValue(j.at("lastCheckedVersionTimestamp"), temporary_lastCheckedVersionTimestamp);
+        ::Partout::JsonCodec::Read(*value, temporary_lastCheckedVersionTimestamp);
         parsed.lastCheckedVersionTimestamp = std::move(temporary_lastCheckedVersionTimestamp);
     }
 
-    if (j.find("lastCheckedVersion") != j.end() && !j.at("lastCheckedVersion").is_null()) {
+    if (const auto *value = ::Partout::JsonCodec::OptionalField(j, "lastCheckedVersion", false)) {
         std::string temporary_lastCheckedVersion;
-        Partout::Models::ReadJsonValue(j.at("lastCheckedVersion"), temporary_lastCheckedVersion);
+        ::Partout::JsonCodec::Read(*value, temporary_lastCheckedVersion);
         parsed.lastCheckedVersion = std::move(temporary_lastCheckedVersion);
     }
 
-    if (j.find("lastUsedProfileUUID") != j.end() && !j.at("lastUsedProfileUUID").is_null()) {
+    if (const auto *value = ::Partout::JsonCodec::OptionalField(j, "lastUsedProfileUUID", false)) {
         std::string temporary_lastUsedProfileUUID;
-        Partout::Models::ReadJsonValue(j.at("lastUsedProfileUUID"), temporary_lastUsedProfileUUID);
+        ::Partout::JsonCodec::Read(*value, temporary_lastUsedProfileUUID);
         parsed.lastUsedProfileUUID = std::move(temporary_lastUsedProfileUUID);
     }
-    Partout::Models::ReadJsonValue(j.at("logsPrivateData"), parsed.logsPrivateData);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "logsPrivateData"), parsed.logsPrivateData);
 
-    Partout::Models::ReadJsonValue(j.at("skipsPurchases"), parsed.skipsPurchases);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "skipsPurchases"), parsed.skipsPurchases);
 
     o = std::move(parsed);
 }

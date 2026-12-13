@@ -24,7 +24,7 @@
 namespace Passepartout::Models
 {
 
-struct  ProfileEventStartRemoteImport
+struct  ProfileEventStartRemoteImport final
 {
 
     std::string type = "ProfileEventStartRemoteImport";

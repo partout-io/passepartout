@@ -28,7 +28,7 @@
 namespace Passepartout::Models
 {
 
-struct  AppBundle
+struct  AppBundle final
 {
 
     Passepartout::Models::DistributionTarget distributionTarget;

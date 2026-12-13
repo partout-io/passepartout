@@ -25,7 +25,7 @@
 namespace Passepartout::Models
 {
 
-struct  VersionRelease
+struct  VersionRelease final
 {
 
     Passepartout::Models::SemanticVersion version;

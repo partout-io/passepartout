@@ -11,6 +11,7 @@
 */
 
 #include "AppConstants_emails_recipients.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -58,20 +59,20 @@ bool AppConstants_emails_recipients::operator!=(const AppConstants_emails_recipi
 
 void to_json(nlohmann::json& j, const AppConstants_emails_recipients& o)
 {
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["issues"] = o.issues;
+        ::Partout::JsonCodec::WriteField(j, "issues", o.issues);
 
-        j["beta"] = o.beta;
+        ::Partout::JsonCodec::WriteField(j, "beta", o.beta);
 
 }
 
 void from_json(const nlohmann::json& j, AppConstants_emails_recipients& o)
 {
     AppConstants_emails_recipients parsed{};
-    Partout::Models::ReadJsonValue(j.at("issues"), parsed.issues);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "issues"), parsed.issues);
 
-    Partout::Models::ReadJsonValue(j.at("beta"), parsed.beta);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "beta"), parsed.beta);
 
     o = std::move(parsed);
 }

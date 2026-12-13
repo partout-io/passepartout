@@ -24,7 +24,7 @@
 namespace Passepartout::Models
 {
 
-struct  ProfileSharingFlag
+struct  ProfileSharingFlag final
 {
 
     enum eProfileSharingFlag {

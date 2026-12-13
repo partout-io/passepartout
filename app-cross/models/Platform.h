@@ -24,7 +24,7 @@
 namespace Passepartout::Models
 {
 
-struct  Platform
+struct  Platform final
 {
 
     enum ePlatform {

@@ -11,6 +11,7 @@
 */
 
 #include "AppErrorCode.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -139,105 +140,105 @@ AppErrorCode AppErrorCode::FromString(const std::string& token) {
 
 void to_json(nlohmann::json& j, const AppErrorCode& o)
 {
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
     switch (o.value)
     {
     case AppErrorCode::eAppErrorCode::INVALID_VALUE_OPENAPI_GENERATED:
-        j = "INVALID_VALUE_OPENAPI_GENERATED";
+        ::Partout::JsonCodec::Write(j, "INVALID_VALUE_OPENAPI_GENERATED");
         break;
     case AppErrorCode::eAppErrorCode::binaryFile:
-        j = "binaryFile";
+        ::Partout::JsonCodec::Write(j, "binaryFile");
         break;
     case AppErrorCode::eAppErrorCode::corruptProviderModule:
-        j = "corruptProviderModule";
+        ::Partout::JsonCodec::Write(j, "corruptProviderModule");
         break;
     case AppErrorCode::eAppErrorCode::couldNotLaunch:
-        j = "couldNotLaunch";
+        ::Partout::JsonCodec::Write(j, "couldNotLaunch");
         break;
     case AppErrorCode::eAppErrorCode::emptyProducts:
-        j = "emptyProducts";
+        ::Partout::JsonCodec::Write(j, "emptyProducts");
         break;
     case AppErrorCode::eAppErrorCode::emptyProfileName:
-        j = "emptyProfileName";
+        ::Partout::JsonCodec::Write(j, "emptyProfileName");
         break;
     case AppErrorCode::eAppErrorCode::encoding:
-        j = "encoding";
+        ::Partout::JsonCodec::Write(j, "encoding");
         break;
     case AppErrorCode::eAppErrorCode::importError:
-        j = "importError";
+        ::Partout::JsonCodec::Write(j, "importError");
         break;
     case AppErrorCode::eAppErrorCode::incompatibleModules:
-        j = "incompatibleModules";
+        ::Partout::JsonCodec::Write(j, "incompatibleModules");
         break;
     case AppErrorCode::eAppErrorCode::incompleteModule:
-        j = "incompleteModule";
+        ::Partout::JsonCodec::Write(j, "incompleteModule");
         break;
     case AppErrorCode::eAppErrorCode::ineligibleProfile:
-        j = "ineligibleProfile";
+        ::Partout::JsonCodec::Write(j, "ineligibleProfile");
         break;
     case AppErrorCode::eAppErrorCode::interactiveLogin:
-        j = "interactiveLogin";
+        ::Partout::JsonCodec::Write(j, "interactiveLogin");
         break;
     case AppErrorCode::eAppErrorCode::invalidField:
-        j = "invalidField";
+        ::Partout::JsonCodec::Write(j, "invalidField");
         break;
     case AppErrorCode::eAppErrorCode::malformedModule:
-        j = "malformedModule";
+        ::Partout::JsonCodec::Write(j, "malformedModule");
         break;
     case AppErrorCode::eAppErrorCode::moduleRequiresConnection:
-        j = "moduleRequiresConnection";
+        ::Partout::JsonCodec::Write(j, "moduleRequiresConnection");
         break;
     case AppErrorCode::eAppErrorCode::multipleTunnels:
-        j = "multipleTunnels";
+        ::Partout::JsonCodec::Write(j, "multipleTunnels");
         break;
     case AppErrorCode::eAppErrorCode::noActiveModules:
-        j = "noActiveModules";
+        ::Partout::JsonCodec::Write(j, "noActiveModules");
         break;
     case AppErrorCode::eAppErrorCode::notFound:
-        j = "notFound";
+        ::Partout::JsonCodec::Write(j, "notFound");
         break;
     case AppErrorCode::eAppErrorCode::other:
-        j = "other";
+        ::Partout::JsonCodec::Write(j, "other");
         break;
     case AppErrorCode::eAppErrorCode::partout:
-        j = "partout";
+        ::Partout::JsonCodec::Write(j, "partout");
         break;
     case AppErrorCode::eAppErrorCode::permissionDenied:
-        j = "permissionDenied";
+        ::Partout::JsonCodec::Write(j, "permissionDenied");
         break;
     case AppErrorCode::eAppErrorCode::providersRemoved:
-        j = "providersRemoved";
+        ::Partout::JsonCodec::Write(j, "providersRemoved");
         break;
     case AppErrorCode::eAppErrorCode::rateLimit:
-        j = "rateLimit";
+        ::Partout::JsonCodec::Write(j, "rateLimit");
         break;
     case AppErrorCode::eAppErrorCode::systemExtension:
-        j = "systemExtension";
+        ::Partout::JsonCodec::Write(j, "systemExtension");
         break;
     case AppErrorCode::eAppErrorCode::timeout:
-        j = "timeout";
+        ::Partout::JsonCodec::Write(j, "timeout");
         break;
     case AppErrorCode::eAppErrorCode::unexpectedResponse:
-        j = "unexpectedResponse";
+        ::Partout::JsonCodec::Write(j, "unexpectedResponse");
         break;
     case AppErrorCode::eAppErrorCode::urlRequestFailed:
-        j = "urlRequestFailed";
+        ::Partout::JsonCodec::Write(j, "urlRequestFailed");
         break;
     case AppErrorCode::eAppErrorCode::urlRequestUnavailable:
-        j = "urlRequestUnavailable";
+        ::Partout::JsonCodec::Write(j, "urlRequestUnavailable");
         break;
     case AppErrorCode::eAppErrorCode::verificationReceiptIsLoading:
-        j = "verificationReceiptIsLoading";
+        ::Partout::JsonCodec::Write(j, "verificationReceiptIsLoading");
         break;
     case AppErrorCode::eAppErrorCode::verificationRequiredFeatures:
-        j = "verificationRequiredFeatures";
+        ::Partout::JsonCodec::Write(j, "verificationRequiredFeatures");
         break;
     case AppErrorCode::eAppErrorCode::webReceiver:
-        j = "webReceiver";
+        ::Partout::JsonCodec::Write(j, "webReceiver");
         break;
     case AppErrorCode::eAppErrorCode::webUploader:
-        j = "webUploader";
+        ::Partout::JsonCodec::Write(j, "webUploader");
         break;
     }
 }
@@ -246,7 +247,8 @@ void from_json(const nlohmann::json& j, AppErrorCode& o)
 {
     AppErrorCode parsed{};
 
-    auto s = j.get<std::string>();
+    std::string s;
+    ::Partout::JsonCodec::Read(j, s);
     if(s == "binaryFile") {
         parsed.value = AppErrorCode::eAppErrorCode::binaryFile;
     }

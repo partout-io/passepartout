@@ -23,7 +23,7 @@
 namespace Passepartout::Models
 {
 
-struct  AppConstants_url
+struct  AppConstants_url final
 {
 
     double timeoutInterval;

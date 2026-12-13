@@ -11,6 +11,7 @@
 */
 
 #include "AppConstants_webReceiver.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -58,20 +59,20 @@ bool AppConstants_webReceiver::operator!=(const AppConstants_webReceiver& other)
 
 void to_json(nlohmann::json& j, const AppConstants_webReceiver& o)
 {
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["port"] = o.port;
+        ::Partout::JsonCodec::WriteField(j, "port", o.port);
 
-        j["passcodeLength"] = o.passcodeLength;
+        ::Partout::JsonCodec::WriteField(j, "passcodeLength", o.passcodeLength);
 
 }
 
 void from_json(const nlohmann::json& j, AppConstants_webReceiver& o)
 {
     AppConstants_webReceiver parsed{};
-    Partout::Models::ReadJsonValue(j.at("port"), parsed.port);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "port"), parsed.port);
 
-    Partout::Models::ReadJsonValue(j.at("passcodeLength"), parsed.passcodeLength);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "passcodeLength"), parsed.passcodeLength);
 
     o = std::move(parsed);
 }

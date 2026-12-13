@@ -24,7 +24,7 @@
 namespace Passepartout::Models
 {
 
-struct  Credits_notices_inner
+struct  Credits_notices_inner final
 {
 
     std::string name;

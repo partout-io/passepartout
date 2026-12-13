@@ -11,6 +11,7 @@
 */
 
 #include "IssueAttachment.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -58,21 +59,21 @@ bool IssueAttachment::operator!=(const IssueAttachment& other) const
 
 void to_json(nlohmann::json& j, const IssueAttachment& o)
 {
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["filename"] = o.filename;
+        ::Partout::JsonCodec::WriteField(j, "filename", o.filename);
 
-        j["content"] = o.content;
+        ::Partout::JsonCodec::WriteField(j, "content", o.content);
 
 }
 
 void from_json(const nlohmann::json& j, IssueAttachment& o)
 {
-    if (!j.is_object()) throw std::invalid_argument("Expected IssueAttachment object");
+    ::Partout::JsonCodec::RequireObject(j, "IssueAttachment");
     IssueAttachment parsed{};
-    Partout::Models::ReadJsonValue(j.at("filename"), parsed.filename);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "filename"), parsed.filename);
 
-    Partout::Models::ReadJsonValue(j.at("content"), parsed.content);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "content"), parsed.content);
 
     o = std::move(parsed);
 }

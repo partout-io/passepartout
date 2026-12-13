@@ -11,6 +11,7 @@
 */
 
 #include "AppConstants_tunnel.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -58,35 +59,35 @@ bool AppConstants_tunnel::operator!=(const AppConstants_tunnel& other) const
 
 void to_json(nlohmann::json& j, const AppConstants_tunnel& o)
 {
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["profileTitleFormat"] = o.profileTitleFormat;
+        ::Partout::JsonCodec::WriteField(j, "profileTitleFormat", o.profileTitleFormat);
 
-        j["refreshInterval"] = o.refreshInterval;
+        ::Partout::JsonCodec::WriteField(j, "refreshInterval", o.refreshInterval);
 
-        j["dnsFallbackServers"] = o.dnsFallbackServers;
+        ::Partout::JsonCodec::WriteField(j, "dnsFallbackServers", o.dnsFallbackServers);
     if (o.minDataCountDelta.has_value())
-        j["minDataCountDelta"] = o.minDataCountDelta.value();
+        ::Partout::JsonCodec::WriteField(j, "minDataCountDelta", o.minDataCountDelta.value());
 
-        j["verification"] = o.verification;
+        ::Partout::JsonCodec::WriteField(j, "verification", o.verification);
 
 }
 
 void from_json(const nlohmann::json& j, AppConstants_tunnel& o)
 {
     AppConstants_tunnel parsed{};
-    Partout::Models::ReadJsonValue(j.at("profileTitleFormat"), parsed.profileTitleFormat);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "profileTitleFormat"), parsed.profileTitleFormat);
 
-    Partout::Models::ReadJsonValue(j.at("refreshInterval"), parsed.refreshInterval);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "refreshInterval"), parsed.refreshInterval);
 
-    Partout::Models::ReadJsonValue(j.at("dnsFallbackServers"), parsed.dnsFallbackServers);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "dnsFallbackServers"), parsed.dnsFallbackServers);
 
-    if (j.find("minDataCountDelta") != j.end() && !j.at("minDataCountDelta").is_null()) {
+    if (const auto *value = ::Partout::JsonCodec::OptionalField(j, "minDataCountDelta", false)) {
         int64_t temporary_minDataCountDelta;
-        Partout::Models::ReadJsonValue(j.at("minDataCountDelta"), temporary_minDataCountDelta);
+        ::Partout::JsonCodec::Read(*value, temporary_minDataCountDelta);
         parsed.minDataCountDelta = std::move(temporary_minDataCountDelta);
     }
-    Partout::Models::ReadJsonValue(j.at("verification"), parsed.verification);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "verification"), parsed.verification);
 
     o = std::move(parsed);
 }

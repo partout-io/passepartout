@@ -11,6 +11,7 @@
 */
 
 #include "AppConstantsTunnelVerificationParameters.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -58,36 +59,36 @@ bool AppConstantsTunnelVerificationParameters::operator!=(const AppConstantsTunn
 
 void to_json(nlohmann::json& j, const AppConstantsTunnelVerificationParameters& o)
 {
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["defaultDelay"] = o.defaultDelay;
+        ::Partout::JsonCodec::WriteField(j, "defaultDelay", o.defaultDelay);
     if (o.tvDelay.has_value())
-        j["tvDelay"] = o.tvDelay.value();
+        ::Partout::JsonCodec::WriteField(j, "tvDelay", o.tvDelay.value());
 
-        j["interval"] = o.interval;
+        ::Partout::JsonCodec::WriteField(j, "interval", o.interval);
 
-        j["attempts"] = o.attempts;
+        ::Partout::JsonCodec::WriteField(j, "attempts", o.attempts);
 
-        j["retryInterval"] = o.retryInterval;
+        ::Partout::JsonCodec::WriteField(j, "retryInterval", o.retryInterval);
 
 }
 
 void from_json(const nlohmann::json& j, AppConstantsTunnelVerificationParameters& o)
 {
-    if (!j.is_object()) throw std::invalid_argument("Expected AppConstantsTunnelVerificationParameters object");
+    ::Partout::JsonCodec::RequireObject(j, "AppConstantsTunnelVerificationParameters");
     AppConstantsTunnelVerificationParameters parsed{};
-    Partout::Models::ReadJsonValue(j.at("defaultDelay"), parsed.defaultDelay);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "defaultDelay"), parsed.defaultDelay);
 
-    if (j.find("tvDelay") != j.end() && !j.at("tvDelay").is_null()) {
+    if (const auto *value = ::Partout::JsonCodec::OptionalField(j, "tvDelay", false)) {
         double temporary_tvDelay;
-        Partout::Models::ReadJsonValue(j.at("tvDelay"), temporary_tvDelay);
+        ::Partout::JsonCodec::Read(*value, temporary_tvDelay);
         parsed.tvDelay = std::move(temporary_tvDelay);
     }
-    Partout::Models::ReadJsonValue(j.at("interval"), parsed.interval);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "interval"), parsed.interval);
 
-    Partout::Models::ReadJsonValue(j.at("attempts"), parsed.attempts);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "attempts"), parsed.attempts);
 
-    Partout::Models::ReadJsonValue(j.at("retryInterval"), parsed.retryInterval);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "retryInterval"), parsed.retryInterval);
 
     o = std::move(parsed);
 }

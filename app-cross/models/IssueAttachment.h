@@ -24,7 +24,7 @@
 namespace Passepartout::Models
 {
 
-struct  IssueAttachment
+struct  IssueAttachment final
 {
 
     std::string filename;

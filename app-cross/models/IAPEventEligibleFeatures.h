@@ -26,7 +26,7 @@
 namespace Passepartout::Models
 {
 
-struct  IAPEventEligibleFeatures
+struct  IAPEventEligibleFeatures final
 {
 
     std::vector<Passepartout::Models::AppFeature> features;

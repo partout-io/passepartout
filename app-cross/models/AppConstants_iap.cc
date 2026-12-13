@@ -11,6 +11,7 @@
 */
 
 #include "AppConstants_iap.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -58,20 +59,20 @@ bool AppConstants_iap::operator!=(const AppConstants_iap& other) const
 
 void to_json(nlohmann::json& j, const AppConstants_iap& o)
 {
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["productsTimeoutInterval"] = o.productsTimeoutInterval;
+        ::Partout::JsonCodec::WriteField(j, "productsTimeoutInterval", o.productsTimeoutInterval);
 
-        j["receiptInvalidationInterval"] = o.receiptInvalidationInterval;
+        ::Partout::JsonCodec::WriteField(j, "receiptInvalidationInterval", o.receiptInvalidationInterval);
 
 }
 
 void from_json(const nlohmann::json& j, AppConstants_iap& o)
 {
     AppConstants_iap parsed{};
-    Partout::Models::ReadJsonValue(j.at("productsTimeoutInterval"), parsed.productsTimeoutInterval);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "productsTimeoutInterval"), parsed.productsTimeoutInterval);
 
-    Partout::Models::ReadJsonValue(j.at("receiptInvalidationInterval"), parsed.receiptInvalidationInterval);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "receiptInvalidationInterval"), parsed.receiptInvalidationInterval);
 
     o = std::move(parsed);
 }

@@ -11,6 +11,7 @@
 */
 
 #include "ProfileEventSave.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -59,28 +60,28 @@ bool ProfileEventSave::operator!=(const ProfileEventSave& other) const
 void to_json(nlohmann::json& j, const ProfileEventSave& o)
 {
     if (o.type != "ProfileEventSave") throw std::invalid_argument("Invalid constant field type in ProfileEventSave");
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["type"] = o.type;
+        ::Partout::JsonCodec::WriteField(j, "type", o.type);
 
-        j["profile"] = o.profile;
+        ::Partout::JsonCodec::WriteField(j, "profile", o.profile);
     if (o.previous.has_value())
-        j["previous"] = o.previous.value();
+        ::Partout::JsonCodec::WriteField(j, "previous", o.previous.value());
 
 }
 
 void from_json(const nlohmann::json& j, ProfileEventSave& o)
 {
-    if (!j.is_object()) throw std::invalid_argument("Expected ProfileEventSave object");
-    if (j.at("type") != "ProfileEventSave") throw std::invalid_argument("Invalid constant field type in ProfileEventSave");
+    ::Partout::JsonCodec::RequireObject(j, "ProfileEventSave");
+    ::Partout::JsonCodec::RequireConstant(j, "type", "ProfileEventSave");
     ProfileEventSave parsed{};
-    Partout::Models::ReadJsonValue(j.at("type"), parsed.type);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "type"), parsed.type);
 
-    Partout::Models::ReadJsonValue(j.at("profile"), parsed.profile);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "profile"), parsed.profile);
 
-    if (j.find("previous") != j.end() && !j.at("previous").is_null()) {
+    if (const auto *value = ::Partout::JsonCodec::OptionalField(j, "previous", false)) {
         Partout::Models::TaggedProfile temporary_previous;
-        Partout::Models::ReadJsonValue(j.at("previous"), temporary_previous);
+        ::Partout::JsonCodec::Read(*value, temporary_previous);
         parsed.previous = std::move(temporary_previous);
     }
 

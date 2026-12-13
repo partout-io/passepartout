@@ -26,7 +26,7 @@
 namespace Passepartout::Models
 {
 
-struct  ProfileEventSave
+struct  ProfileEventSave final
 {
 
     std::string type = "ProfileEventSave";

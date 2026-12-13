@@ -27,7 +27,7 @@
 namespace Passepartout::Models
 {
 
-struct  IAPEventNewReceipt
+struct  IAPEventNewReceipt final
 {
 
     std::optional<Passepartout::Models::OriginalPurchase> originalPurchase;

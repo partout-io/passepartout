@@ -11,6 +11,7 @@
 */
 
 #include "AppTunnelInfo.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -58,43 +59,43 @@ bool AppTunnelInfo::operator!=(const AppTunnelInfo& other) const
 
 void to_json(nlohmann::json& j, const AppTunnelInfo& o)
 {
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["id"] = o.id;
+        ::Partout::JsonCodec::WriteField(j, "id", o.id);
 
-        j["isEnabled"] = o.isEnabled;
+        ::Partout::JsonCodec::WriteField(j, "isEnabled", o.isEnabled);
 
-        j["status"] = o.status;
+        ::Partout::JsonCodec::WriteField(j, "status", o.status);
 
-        j["onDemand"] = o.onDemand;
+        ::Partout::JsonCodec::WriteField(j, "onDemand", o.onDemand);
     if (o.transfer.has_value())
-        j["transfer"] = o.transfer.value();
+        ::Partout::JsonCodec::WriteField(j, "transfer", o.transfer.value());
     if (o.lastErrorCode.has_value())
-        j["lastErrorCode"] = o.lastErrorCode.value();
+        ::Partout::JsonCodec::WriteField(j, "lastErrorCode", o.lastErrorCode.value());
 
 }
 
 void from_json(const nlohmann::json& j, AppTunnelInfo& o)
 {
-    if (!j.is_object()) throw std::invalid_argument("Expected AppTunnelInfo object");
+    ::Partout::JsonCodec::RequireObject(j, "AppTunnelInfo");
     AppTunnelInfo parsed{};
-    Partout::Models::ReadJsonValue(j.at("id"), parsed.id);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "id"), parsed.id);
 
-    Partout::Models::ReadJsonValue(j.at("isEnabled"), parsed.isEnabled);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "isEnabled"), parsed.isEnabled);
 
-    Partout::Models::ReadJsonValue(j.at("status"), parsed.status);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "status"), parsed.status);
 
-    Partout::Models::ReadJsonValue(j.at("onDemand"), parsed.onDemand);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "onDemand"), parsed.onDemand);
 
-    if (j.find("transfer") != j.end() && !j.at("transfer").is_null()) {
+    if (const auto *value = ::Partout::JsonCodec::OptionalField(j, "transfer", false)) {
         Passepartout::Models::ProfileTransfer temporary_transfer;
-        Partout::Models::ReadJsonValue(j.at("transfer"), temporary_transfer);
+        ::Partout::JsonCodec::Read(*value, temporary_transfer);
         parsed.transfer = std::move(temporary_transfer);
     }
 
-    if (j.find("lastErrorCode") != j.end() && !j.at("lastErrorCode").is_null()) {
+    if (const auto *value = ::Partout::JsonCodec::OptionalField(j, "lastErrorCode", false)) {
         std::string temporary_lastErrorCode;
-        Partout::Models::ReadJsonValue(j.at("lastErrorCode"), temporary_lastErrorCode);
+        ::Partout::JsonCodec::Read(*value, temporary_lastErrorCode);
         parsed.lastErrorCode = std::move(temporary_lastErrorCode);
     }
 

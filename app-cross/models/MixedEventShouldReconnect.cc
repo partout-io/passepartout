@@ -11,6 +11,7 @@
 */
 
 #include "MixedEventShouldReconnect.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -59,22 +60,22 @@ bool MixedEventShouldReconnect::operator!=(const MixedEventShouldReconnect& othe
 void to_json(nlohmann::json& j, const MixedEventShouldReconnect& o)
 {
     if (o.type != "MixedEventShouldReconnect") throw std::invalid_argument("Invalid constant field type in MixedEventShouldReconnect");
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["type"] = o.type;
+        ::Partout::JsonCodec::WriteField(j, "type", o.type);
 
-        j["profile"] = o.profile;
+        ::Partout::JsonCodec::WriteField(j, "profile", o.profile);
 
 }
 
 void from_json(const nlohmann::json& j, MixedEventShouldReconnect& o)
 {
-    if (!j.is_object()) throw std::invalid_argument("Expected MixedEventShouldReconnect object");
-    if (j.at("type") != "MixedEventShouldReconnect") throw std::invalid_argument("Invalid constant field type in MixedEventShouldReconnect");
+    ::Partout::JsonCodec::RequireObject(j, "MixedEventShouldReconnect");
+    ::Partout::JsonCodec::RequireConstant(j, "type", "MixedEventShouldReconnect");
     MixedEventShouldReconnect parsed{};
-    Partout::Models::ReadJsonValue(j.at("type"), parsed.type);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "type"), parsed.type);
 
-    Partout::Models::ReadJsonValue(j.at("profile"), parsed.profile);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "profile"), parsed.profile);
 
     o = std::move(parsed);
 }

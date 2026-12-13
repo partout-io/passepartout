@@ -24,7 +24,7 @@
 namespace Passepartout::Models
 {
 
-struct  AppConstants_formats
+struct  AppConstants_formats final
 {
 
     std::string timestamp;

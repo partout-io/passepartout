@@ -11,6 +11,7 @@
 */
 
 #include "AppConstants_github.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -58,28 +59,28 @@ bool AppConstants_github::operator!=(const AppConstants_github& other) const
 
 void to_json(nlohmann::json& j, const AppConstants_github& o)
 {
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["discussionsURL"] = o.discussionsURL;
+        ::Partout::JsonCodec::WriteField(j, "discussionsURL", o.discussionsURL);
 
-        j["issuesURL"] = o.issuesURL;
+        ::Partout::JsonCodec::WriteField(j, "issuesURL", o.issuesURL);
 
-        j["rawURL"] = o.rawURL;
+        ::Partout::JsonCodec::WriteField(j, "rawURL", o.rawURL);
 
-        j["latestReleaseURL"] = o.latestReleaseURL;
+        ::Partout::JsonCodec::WriteField(j, "latestReleaseURL", o.latestReleaseURL);
 
 }
 
 void from_json(const nlohmann::json& j, AppConstants_github& o)
 {
     AppConstants_github parsed{};
-    Partout::Models::ReadJsonValue(j.at("discussionsURL"), parsed.discussionsURL);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "discussionsURL"), parsed.discussionsURL);
 
-    Partout::Models::ReadJsonValue(j.at("issuesURL"), parsed.issuesURL);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "issuesURL"), parsed.issuesURL);
 
-    Partout::Models::ReadJsonValue(j.at("rawURL"), parsed.rawURL);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "rawURL"), parsed.rawURL);
 
-    Partout::Models::ReadJsonValue(j.at("latestReleaseURL"), parsed.latestReleaseURL);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "latestReleaseURL"), parsed.latestReleaseURL);
 
     o = std::move(parsed);
 }

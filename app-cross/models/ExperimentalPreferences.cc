@@ -11,6 +11,7 @@
 */
 
 #include "ExperimentalPreferences.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -83,21 +84,21 @@ bool ExperimentalPreferences::operator!=(const ExperimentalPreferences& other) c
 
 void to_json(nlohmann::json& j, const ExperimentalPreferences& o)
 {
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["ignoredConfigFlags"] = o.ignoredConfigFlags;
+        ::Partout::JsonCodec::WriteField(j, "ignoredConfigFlags", o.ignoredConfigFlags);
 
-        j["enabledConfigFlags"] = o.enabledConfigFlags;
+        ::Partout::JsonCodec::WriteField(j, "enabledConfigFlags", o.enabledConfigFlags);
 
 }
 
 void from_json(const nlohmann::json& j, ExperimentalPreferences& o)
 {
-    if (!j.is_object()) throw std::invalid_argument("Expected ExperimentalPreferences object");
+    ::Partout::JsonCodec::RequireObject(j, "ExperimentalPreferences");
     ExperimentalPreferences parsed{};
-    Partout::Models::ReadJsonValue(j.at("ignoredConfigFlags"), parsed.ignoredConfigFlags);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "ignoredConfigFlags"), parsed.ignoredConfigFlags);
 
-    Partout::Models::ReadJsonValue(j.at("enabledConfigFlags"), parsed.enabledConfigFlags);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "enabledConfigFlags"), parsed.enabledConfigFlags);
 
     o = std::move(parsed);
 }

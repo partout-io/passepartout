@@ -24,7 +24,7 @@
 namespace Passepartout::Models
 {
 
-struct  AppConstants_log_filenames
+struct  AppConstants_log_filenames final
 {
 
     std::string app;

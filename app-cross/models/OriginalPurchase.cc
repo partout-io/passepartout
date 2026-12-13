@@ -11,6 +11,7 @@
 */
 
 #include "OriginalPurchase.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -58,21 +59,21 @@ bool OriginalPurchase::operator!=(const OriginalPurchase& other) const
 
 void to_json(nlohmann::json& j, const OriginalPurchase& o)
 {
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["buildNumber"] = o.buildNumber;
+        ::Partout::JsonCodec::WriteField(j, "buildNumber", o.buildNumber);
 
-        j["purchaseDate"] = o.purchaseDate;
+        ::Partout::JsonCodec::WriteField(j, "purchaseDate", o.purchaseDate);
 
 }
 
 void from_json(const nlohmann::json& j, OriginalPurchase& o)
 {
-    if (!j.is_object()) throw std::invalid_argument("Expected OriginalPurchase object");
+    ::Partout::JsonCodec::RequireObject(j, "OriginalPurchase");
     OriginalPurchase parsed{};
-    Partout::Models::ReadJsonValue(j.at("buildNumber"), parsed.buildNumber);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "buildNumber"), parsed.buildNumber);
 
-    Partout::Models::ReadJsonValue(j.at("purchaseDate"), parsed.purchaseDate);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "purchaseDate"), parsed.purchaseDate);
 
     o = std::move(parsed);
 }

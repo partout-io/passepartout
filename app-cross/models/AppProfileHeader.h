@@ -29,7 +29,7 @@
 namespace Passepartout::Models
 {
 
-struct  AppProfileHeader
+struct  AppProfileHeader final
 {
 
     std::string id;

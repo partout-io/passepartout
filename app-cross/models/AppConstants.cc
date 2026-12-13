@@ -11,6 +11,7 @@
 */
 
 #include "AppConstants.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -58,57 +59,57 @@ bool AppConstants::operator!=(const AppConstants& other) const
 
 void to_json(nlohmann::json& j, const AppConstants& o)
 {
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["deviceIdLength"] = o.deviceIdLength;
+        ::Partout::JsonCodec::WriteField(j, "deviceIdLength", o.deviceIdLength);
 
-        j["containers"] = o.containers;
+        ::Partout::JsonCodec::WriteField(j, "containers", o.containers);
 
-        j["websites"] = o.websites;
+        ::Partout::JsonCodec::WriteField(j, "websites", o.websites);
 
-        j["github"] = o.github;
+        ::Partout::JsonCodec::WriteField(j, "github", o.github);
 
-        j["emails"] = o.emails;
+        ::Partout::JsonCodec::WriteField(j, "emails", o.emails);
 
-        j["formats"] = o.formats;
+        ::Partout::JsonCodec::WriteField(j, "formats", o.formats);
 
-        j["tunnel"] = o.tunnel;
+        ::Partout::JsonCodec::WriteField(j, "tunnel", o.tunnel);
 
-        j["url"] = o.url;
+        ::Partout::JsonCodec::WriteField(j, "url", o.url);
 
-        j["iap"] = o.iap;
+        ::Partout::JsonCodec::WriteField(j, "iap", o.iap);
 
-        j["webReceiver"] = o.webReceiver;
+        ::Partout::JsonCodec::WriteField(j, "webReceiver", o.webReceiver);
 
-        j["log"] = o.log;
+        ::Partout::JsonCodec::WriteField(j, "log", o.log);
 
 }
 
 void from_json(const nlohmann::json& j, AppConstants& o)
 {
-    if (!j.is_object()) throw std::invalid_argument("Expected AppConstants object");
+    ::Partout::JsonCodec::RequireObject(j, "AppConstants");
     AppConstants parsed{};
-    Partout::Models::ReadJsonValue(j.at("deviceIdLength"), parsed.deviceIdLength);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "deviceIdLength"), parsed.deviceIdLength);
 
-    Partout::Models::ReadJsonValue(j.at("containers"), parsed.containers);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "containers"), parsed.containers);
 
-    Partout::Models::ReadJsonValue(j.at("websites"), parsed.websites);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "websites"), parsed.websites);
 
-    Partout::Models::ReadJsonValue(j.at("github"), parsed.github);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "github"), parsed.github);
 
-    Partout::Models::ReadJsonValue(j.at("emails"), parsed.emails);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "emails"), parsed.emails);
 
-    Partout::Models::ReadJsonValue(j.at("formats"), parsed.formats);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "formats"), parsed.formats);
 
-    Partout::Models::ReadJsonValue(j.at("tunnel"), parsed.tunnel);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "tunnel"), parsed.tunnel);
 
-    Partout::Models::ReadJsonValue(j.at("url"), parsed.url);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "url"), parsed.url);
 
-    Partout::Models::ReadJsonValue(j.at("iap"), parsed.iap);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "iap"), parsed.iap);
 
-    Partout::Models::ReadJsonValue(j.at("webReceiver"), parsed.webReceiver);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "webReceiver"), parsed.webReceiver);
 
-    Partout::Models::ReadJsonValue(j.at("log"), parsed.log);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "log"), parsed.log);
 
     o = std::move(parsed);
 }

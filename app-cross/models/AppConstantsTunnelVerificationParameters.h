@@ -24,7 +24,7 @@
 namespace Passepartout::Models
 {
 
-struct  AppConstantsTunnelVerificationParameters
+struct  AppConstantsTunnelVerificationParameters final
 {
 
     double defaultDelay;

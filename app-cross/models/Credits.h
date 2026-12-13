@@ -28,7 +28,7 @@
 namespace Passepartout::Models
 {
 
-struct  Credits
+struct  Credits final
 {
 
     std::vector<Passepartout::Models::Credits_licenses_inner> licenses;

@@ -11,6 +11,7 @@
 */
 
 #include "WebReceiverEventNewUpload.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -59,22 +60,22 @@ bool WebReceiverEventNewUpload::operator!=(const WebReceiverEventNewUpload& othe
 void to_json(nlohmann::json& j, const WebReceiverEventNewUpload& o)
 {
     if (o.type != "WebReceiverEventNewUpload") throw std::invalid_argument("Invalid constant field type in WebReceiverEventNewUpload");
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["file"] = o.file;
+        ::Partout::JsonCodec::WriteField(j, "file", o.file);
 
-        j["type"] = o.type;
+        ::Partout::JsonCodec::WriteField(j, "type", o.type);
 
 }
 
 void from_json(const nlohmann::json& j, WebReceiverEventNewUpload& o)
 {
-    if (!j.is_object()) throw std::invalid_argument("Expected WebReceiverEventNewUpload object");
-    if (j.at("type") != "WebReceiverEventNewUpload") throw std::invalid_argument("Invalid constant field type in WebReceiverEventNewUpload");
+    ::Partout::JsonCodec::RequireObject(j, "WebReceiverEventNewUpload");
+    ::Partout::JsonCodec::RequireConstant(j, "type", "WebReceiverEventNewUpload");
     WebReceiverEventNewUpload parsed{};
-    Partout::Models::ReadJsonValue(j.at("file"), parsed.file);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "file"), parsed.file);
 
-    Partout::Models::ReadJsonValue(j.at("type"), parsed.type);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "type"), parsed.type);
 
     o = std::move(parsed);
 }

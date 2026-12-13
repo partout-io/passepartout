@@ -23,7 +23,7 @@
 namespace Passepartout::Models
 {
 
-struct  SemanticVersion
+struct  SemanticVersion final
 {
 
     int32_t major;

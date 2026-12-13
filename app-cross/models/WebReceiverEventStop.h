@@ -24,7 +24,7 @@
 namespace Passepartout::Models
 {
 
-struct  WebReceiverEventStop
+struct  WebReceiverEventStop final
 {
 
     std::string type = "WebReceiverEventStop";

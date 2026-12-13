@@ -11,6 +11,7 @@
 */
 
 #include "WebReceiverEventUploadFailure.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -59,22 +60,22 @@ bool WebReceiverEventUploadFailure::operator!=(const WebReceiverEventUploadFailu
 void to_json(nlohmann::json& j, const WebReceiverEventUploadFailure& o)
 {
     if (o.type != "WebReceiverEventUploadFailure") throw std::invalid_argument("Invalid constant field type in WebReceiverEventUploadFailure");
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["error"] = o.error;
+        ::Partout::JsonCodec::WriteField(j, "error", o.error);
 
-        j["type"] = o.type;
+        ::Partout::JsonCodec::WriteField(j, "type", o.type);
 
 }
 
 void from_json(const nlohmann::json& j, WebReceiverEventUploadFailure& o)
 {
-    if (!j.is_object()) throw std::invalid_argument("Expected WebReceiverEventUploadFailure object");
-    if (j.at("type") != "WebReceiverEventUploadFailure") throw std::invalid_argument("Invalid constant field type in WebReceiverEventUploadFailure");
+    ::Partout::JsonCodec::RequireObject(j, "WebReceiverEventUploadFailure");
+    ::Partout::JsonCodec::RequireConstant(j, "type", "WebReceiverEventUploadFailure");
     WebReceiverEventUploadFailure parsed{};
-    Partout::Models::ReadJsonValue(j.at("error"), parsed.error);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "error"), parsed.error);
 
-    Partout::Models::ReadJsonValue(j.at("type"), parsed.type);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "type"), parsed.type);
 
     o = std::move(parsed);
 }

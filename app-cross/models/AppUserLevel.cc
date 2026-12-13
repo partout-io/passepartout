@@ -11,6 +11,7 @@
 */
 
 #include "AppUserLevel.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -87,27 +88,27 @@ AppUserLevel AppUserLevel::FromString(const std::string& token) {
 
 void to_json(nlohmann::json& j, const AppUserLevel& o)
 {
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
     switch (o.value)
     {
     case AppUserLevel::eAppUserLevel::INVALID_VALUE_OPENAPI_GENERATED:
-        j = "INVALID_VALUE_OPENAPI_GENERATED";
+        ::Partout::JsonCodec::Write(j, "INVALID_VALUE_OPENAPI_GENERATED");
         break;
     case AppUserLevel::eAppUserLevel::undefined:
-        j = "undefined";
+        ::Partout::JsonCodec::Write(j, "undefined");
         break;
     case AppUserLevel::eAppUserLevel::freemium:
-        j = "freemium";
+        ::Partout::JsonCodec::Write(j, "freemium");
         break;
     case AppUserLevel::eAppUserLevel::beta:
-        j = "beta";
+        ::Partout::JsonCodec::Write(j, "beta");
         break;
     case AppUserLevel::eAppUserLevel::essentials:
-        j = "essentials";
+        ::Partout::JsonCodec::Write(j, "essentials");
         break;
     case AppUserLevel::eAppUserLevel::complete:
-        j = "complete";
+        ::Partout::JsonCodec::Write(j, "complete");
         break;
     }
 }
@@ -116,7 +117,8 @@ void from_json(const nlohmann::json& j, AppUserLevel& o)
 {
     AppUserLevel parsed{};
 
-    auto s = j.get<std::string>();
+    std::string s;
+    ::Partout::JsonCodec::Read(j, s);
     if(s == "undefined") {
         parsed.value = AppUserLevel::eAppUserLevel::undefined;
     }

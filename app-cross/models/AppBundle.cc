@@ -11,6 +11,7 @@
 */
 
 #include "AppBundle.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -58,43 +59,43 @@ bool AppBundle::operator!=(const AppBundle& other) const
 
 void to_json(nlohmann::json& j, const AppBundle& o)
 {
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["distributionTarget"] = o.distributionTarget;
+        ::Partout::JsonCodec::WriteField(j, "distributionTarget", o.distributionTarget);
 
-        j["displayName"] = o.displayName;
+        ::Partout::JsonCodec::WriteField(j, "displayName", o.displayName);
 
-        j["versionNumber"] = o.versionNumber;
+        ::Partout::JsonCodec::WriteField(j, "versionNumber", o.versionNumber);
 
-        j["buildNumber"] = o.buildNumber;
+        ::Partout::JsonCodec::WriteField(j, "buildNumber", o.buildNumber);
     if (o.customUserLevel.has_value())
-        j["customUserLevel"] = o.customUserLevel.value();
+        ::Partout::JsonCodec::WriteField(j, "customUserLevel", o.customUserLevel.value());
     if (o.bundleStrings.has_value())
-        j["bundleStrings"] = o.bundleStrings.value();
+        ::Partout::JsonCodec::WriteField(j, "bundleStrings", o.bundleStrings.value());
 
 }
 
 void from_json(const nlohmann::json& j, AppBundle& o)
 {
-    if (!j.is_object()) throw std::invalid_argument("Expected AppBundle object");
+    ::Partout::JsonCodec::RequireObject(j, "AppBundle");
     AppBundle parsed{};
-    Partout::Models::ReadJsonValue(j.at("distributionTarget"), parsed.distributionTarget);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "distributionTarget"), parsed.distributionTarget);
 
-    Partout::Models::ReadJsonValue(j.at("displayName"), parsed.displayName);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "displayName"), parsed.displayName);
 
-    Partout::Models::ReadJsonValue(j.at("versionNumber"), parsed.versionNumber);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "versionNumber"), parsed.versionNumber);
 
-    Partout::Models::ReadJsonValue(j.at("buildNumber"), parsed.buildNumber);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "buildNumber"), parsed.buildNumber);
 
-    if (j.find("customUserLevel") != j.end() && !j.at("customUserLevel").is_null()) {
+    if (const auto *value = ::Partout::JsonCodec::OptionalField(j, "customUserLevel", false)) {
         Passepartout::Models::AppUserLevel temporary_customUserLevel;
-        Partout::Models::ReadJsonValue(j.at("customUserLevel"), temporary_customUserLevel);
+        ::Partout::JsonCodec::Read(*value, temporary_customUserLevel);
         parsed.customUserLevel = std::move(temporary_customUserLevel);
     }
 
-    if (j.find("bundleStrings") != j.end() && !j.at("bundleStrings").is_null()) {
+    if (const auto *value = ::Partout::JsonCodec::OptionalField(j, "bundleStrings", false)) {
         std::map<std::string, std::string> temporary_bundleStrings;
-        Partout::Models::ReadJsonValue(j.at("bundleStrings"), temporary_bundleStrings);
+        ::Partout::JsonCodec::Read(*value, temporary_bundleStrings);
         parsed.bundleStrings = std::move(temporary_bundleStrings);
     }
 

@@ -11,6 +11,7 @@
 */
 
 #include "ProfileSharingFlag.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -81,18 +82,18 @@ ProfileSharingFlag ProfileSharingFlag::FromString(const std::string& token) {
 
 void to_json(nlohmann::json& j, const ProfileSharingFlag& o)
 {
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
     switch (o.value)
     {
     case ProfileSharingFlag::eProfileSharingFlag::INVALID_VALUE_OPENAPI_GENERATED:
-        j = "INVALID_VALUE_OPENAPI_GENERATED";
+        ::Partout::JsonCodec::Write(j, "INVALID_VALUE_OPENAPI_GENERATED");
         break;
     case ProfileSharingFlag::eProfileSharingFlag::shared:
-        j = "shared";
+        ::Partout::JsonCodec::Write(j, "shared");
         break;
     case ProfileSharingFlag::eProfileSharingFlag::tv:
-        j = "tv";
+        ::Partout::JsonCodec::Write(j, "tv");
         break;
     }
 }
@@ -101,7 +102,8 @@ void from_json(const nlohmann::json& j, ProfileSharingFlag& o)
 {
     ProfileSharingFlag parsed{};
 
-    auto s = j.get<std::string>();
+    std::string s;
+    ::Partout::JsonCodec::Read(j, s);
     if(s == "shared") {
         parsed.value = ProfileSharingFlag::eProfileSharingFlag::shared;
     }

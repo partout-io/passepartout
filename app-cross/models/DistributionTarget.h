@@ -24,7 +24,7 @@
 namespace Passepartout::Models
 {
 
-struct  DistributionTarget
+struct  DistributionTarget final
 {
 
     enum eDistributionTarget {

@@ -11,6 +11,7 @@
 */
 
 #include "ProfileEventDelete.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -59,22 +60,22 @@ bool ProfileEventDelete::operator!=(const ProfileEventDelete& other) const
 void to_json(nlohmann::json& j, const ProfileEventDelete& o)
 {
     if (o.type != "ProfileEventDelete") throw std::invalid_argument("Invalid constant field type in ProfileEventDelete");
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["type"] = o.type;
+        ::Partout::JsonCodec::WriteField(j, "type", o.type);
 
-        j["ids"] = o.ids;
+        ::Partout::JsonCodec::WriteField(j, "ids", o.ids);
 
 }
 
 void from_json(const nlohmann::json& j, ProfileEventDelete& o)
 {
-    if (!j.is_object()) throw std::invalid_argument("Expected ProfileEventDelete object");
-    if (j.at("type") != "ProfileEventDelete") throw std::invalid_argument("Invalid constant field type in ProfileEventDelete");
+    ::Partout::JsonCodec::RequireObject(j, "ProfileEventDelete");
+    ::Partout::JsonCodec::RequireConstant(j, "type", "ProfileEventDelete");
     ProfileEventDelete parsed{};
-    Partout::Models::ReadJsonValue(j.at("type"), parsed.type);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "type"), parsed.type);
 
-    Partout::Models::ReadJsonValue(j.at("ids"), parsed.ids);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "ids"), parsed.ids);
 
     o = std::move(parsed);
 }

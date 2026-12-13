@@ -11,6 +11,7 @@
 */
 
 #include "VersionRelease.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -58,21 +59,21 @@ bool VersionRelease::operator!=(const VersionRelease& other) const
 
 void to_json(nlohmann::json& j, const VersionRelease& o)
 {
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["version"] = o.version;
+        ::Partout::JsonCodec::WriteField(j, "version", o.version);
 
-        j["url"] = o.url;
+        ::Partout::JsonCodec::WriteField(j, "url", o.url);
 
 }
 
 void from_json(const nlohmann::json& j, VersionRelease& o)
 {
-    if (!j.is_object()) throw std::invalid_argument("Expected VersionRelease object");
+    ::Partout::JsonCodec::RequireObject(j, "VersionRelease");
     VersionRelease parsed{};
-    Partout::Models::ReadJsonValue(j.at("version"), parsed.version);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "version"), parsed.version);
 
-    Partout::Models::ReadJsonValue(j.at("url"), parsed.url);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "url"), parsed.url);
 
     o = std::move(parsed);
 }

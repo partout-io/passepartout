@@ -11,6 +11,7 @@
 */
 
 #include "AppProfileHeader.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -83,48 +84,48 @@ bool AppProfileHeader::operator!=(const AppProfileHeader& other) const
 
 void to_json(nlohmann::json& j, const AppProfileHeader& o)
 {
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["id"] = o.id;
+        ::Partout::JsonCodec::WriteField(j, "id", o.id);
 
-        j["name"] = o.name;
+        ::Partout::JsonCodec::WriteField(j, "name", o.name);
 
-        j["moduleTypes"] = o.moduleTypes;
+        ::Partout::JsonCodec::WriteField(j, "moduleTypes", o.moduleTypes);
     if (o.primaryModuleType.has_value())
-        j["primaryModuleType"] = o.primaryModuleType.value();
+        ::Partout::JsonCodec::WriteField(j, "primaryModuleType", o.primaryModuleType.value());
 
-        j["secondaryModuleTypes"] = o.secondaryModuleTypes;
+        ::Partout::JsonCodec::WriteField(j, "secondaryModuleTypes", o.secondaryModuleTypes);
 
-        j["fingerprint"] = o.fingerprint;
+        ::Partout::JsonCodec::WriteField(j, "fingerprint", o.fingerprint);
 
-        j["sharingFlags"] = o.sharingFlags;
+        ::Partout::JsonCodec::WriteField(j, "sharingFlags", o.sharingFlags);
 
-        j["requiredFeatures"] = o.requiredFeatures;
+        ::Partout::JsonCodec::WriteField(j, "requiredFeatures", o.requiredFeatures);
 
 }
 
 void from_json(const nlohmann::json& j, AppProfileHeader& o)
 {
-    if (!j.is_object()) throw std::invalid_argument("Expected AppProfileHeader object");
+    ::Partout::JsonCodec::RequireObject(j, "AppProfileHeader");
     AppProfileHeader parsed{};
-    Partout::Models::ReadJsonValue(j.at("id"), parsed.id);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "id"), parsed.id);
 
-    Partout::Models::ReadJsonValue(j.at("name"), parsed.name);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "name"), parsed.name);
 
-    Partout::Models::ReadJsonValue(j.at("moduleTypes"), parsed.moduleTypes);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "moduleTypes"), parsed.moduleTypes);
 
-    if (j.find("primaryModuleType") != j.end() && !j.at("primaryModuleType").is_null()) {
+    if (const auto *value = ::Partout::JsonCodec::OptionalField(j, "primaryModuleType", false)) {
         Partout::Models::ModuleType temporary_primaryModuleType;
-        Partout::Models::ReadJsonValue(j.at("primaryModuleType"), temporary_primaryModuleType);
+        ::Partout::JsonCodec::Read(*value, temporary_primaryModuleType);
         parsed.primaryModuleType = std::move(temporary_primaryModuleType);
     }
-    Partout::Models::ReadJsonValue(j.at("secondaryModuleTypes"), parsed.secondaryModuleTypes);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "secondaryModuleTypes"), parsed.secondaryModuleTypes);
 
-    Partout::Models::ReadJsonValue(j.at("fingerprint"), parsed.fingerprint);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "fingerprint"), parsed.fingerprint);
 
-    Partout::Models::ReadJsonValue(j.at("sharingFlags"), parsed.sharingFlags);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "sharingFlags"), parsed.sharingFlags);
 
-    Partout::Models::ReadJsonValue(j.at("requiredFeatures"), parsed.requiredFeatures);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "requiredFeatures"), parsed.requiredFeatures);
 
     o = std::move(parsed);
 }

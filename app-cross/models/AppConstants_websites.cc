@@ -11,6 +11,7 @@
 */
 
 #include "AppConstants_websites.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -58,44 +59,44 @@ bool AppConstants_websites::operator!=(const AppConstants_websites& other) const
 
 void to_json(nlohmann::json& j, const AppConstants_websites& o)
 {
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["partoutURL"] = o.partoutURL;
+        ::Partout::JsonCodec::WriteField(j, "partoutURL", o.partoutURL);
 
-        j["homeURL"] = o.homeURL;
+        ::Partout::JsonCodec::WriteField(j, "homeURL", o.homeURL);
 
-        j["eulaURL"] = o.eulaURL;
+        ::Partout::JsonCodec::WriteField(j, "eulaURL", o.eulaURL);
 
-        j["appStoreDownloadURL"] = o.appStoreDownloadURL;
+        ::Partout::JsonCodec::WriteField(j, "appStoreDownloadURL", o.appStoreDownloadURL);
 
-        j["androidPlayDownloadURL"] = o.androidPlayDownloadURL;
+        ::Partout::JsonCodec::WriteField(j, "androidPlayDownloadURL", o.androidPlayDownloadURL);
 
-        j["macDownloadURL"] = o.macDownloadURL;
+        ::Partout::JsonCodec::WriteField(j, "macDownloadURL", o.macDownloadURL);
 
-        j["configTTL"] = o.configTTL;
+        ::Partout::JsonCodec::WriteField(j, "configTTL", o.configTTL);
 
-        j["betaTTLFactor"] = o.betaTTLFactor;
+        ::Partout::JsonCodec::WriteField(j, "betaTTLFactor", o.betaTTLFactor);
 
 }
 
 void from_json(const nlohmann::json& j, AppConstants_websites& o)
 {
     AppConstants_websites parsed{};
-    Partout::Models::ReadJsonValue(j.at("partoutURL"), parsed.partoutURL);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "partoutURL"), parsed.partoutURL);
 
-    Partout::Models::ReadJsonValue(j.at("homeURL"), parsed.homeURL);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "homeURL"), parsed.homeURL);
 
-    Partout::Models::ReadJsonValue(j.at("eulaURL"), parsed.eulaURL);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "eulaURL"), parsed.eulaURL);
 
-    Partout::Models::ReadJsonValue(j.at("appStoreDownloadURL"), parsed.appStoreDownloadURL);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "appStoreDownloadURL"), parsed.appStoreDownloadURL);
 
-    Partout::Models::ReadJsonValue(j.at("androidPlayDownloadURL"), parsed.androidPlayDownloadURL);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "androidPlayDownloadURL"), parsed.androidPlayDownloadURL);
 
-    Partout::Models::ReadJsonValue(j.at("macDownloadURL"), parsed.macDownloadURL);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "macDownloadURL"), parsed.macDownloadURL);
 
-    Partout::Models::ReadJsonValue(j.at("configTTL"), parsed.configTTL);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "configTTL"), parsed.configTTL);
 
-    Partout::Models::ReadJsonValue(j.at("betaTTLFactor"), parsed.betaTTLFactor);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "betaTTLFactor"), parsed.betaTTLFactor);
 
     o = std::move(parsed);
 }

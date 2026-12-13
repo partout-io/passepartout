@@ -33,7 +33,7 @@
 namespace Passepartout::Models
 {
 
-struct  AppConstants
+struct  AppConstants final
 {
 
     int32_t deviceIdLength;

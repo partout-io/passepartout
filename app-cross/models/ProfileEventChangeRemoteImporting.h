@@ -24,7 +24,7 @@
 namespace Passepartout::Models
 {
 
-struct  ProfileEventChangeRemoteImporting
+struct  ProfileEventChangeRemoteImporting final
 {
 
     bool isImporting;

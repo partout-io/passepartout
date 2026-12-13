@@ -11,6 +11,7 @@
 */
 
 #include "AppConstants_formats.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -58,16 +59,16 @@ bool AppConstants_formats::operator!=(const AppConstants_formats& other) const
 
 void to_json(nlohmann::json& j, const AppConstants_formats& o)
 {
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["timestamp"] = o.timestamp;
+        ::Partout::JsonCodec::WriteField(j, "timestamp", o.timestamp);
 
 }
 
 void from_json(const nlohmann::json& j, AppConstants_formats& o)
 {
     AppConstants_formats parsed{};
-    Partout::Models::ReadJsonValue(j.at("timestamp"), parsed.timestamp);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "timestamp"), parsed.timestamp);
 
     o = std::move(parsed);
 }

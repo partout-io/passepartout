@@ -11,6 +11,7 @@
 */
 
 #include "IAPEventLoadReceipt.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -59,22 +60,22 @@ bool IAPEventLoadReceipt::operator!=(const IAPEventLoadReceipt& other) const
 void to_json(nlohmann::json& j, const IAPEventLoadReceipt& o)
 {
     if (o.type != "IAPEventLoadReceipt") throw std::invalid_argument("Invalid constant field type in IAPEventLoadReceipt");
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["isLoading"] = o.isLoading;
+        ::Partout::JsonCodec::WriteField(j, "isLoading", o.isLoading);
 
-        j["type"] = o.type;
+        ::Partout::JsonCodec::WriteField(j, "type", o.type);
 
 }
 
 void from_json(const nlohmann::json& j, IAPEventLoadReceipt& o)
 {
-    if (!j.is_object()) throw std::invalid_argument("Expected IAPEventLoadReceipt object");
-    if (j.at("type") != "IAPEventLoadReceipt") throw std::invalid_argument("Invalid constant field type in IAPEventLoadReceipt");
+    ::Partout::JsonCodec::RequireObject(j, "IAPEventLoadReceipt");
+    ::Partout::JsonCodec::RequireConstant(j, "type", "IAPEventLoadReceipt");
     IAPEventLoadReceipt parsed{};
-    Partout::Models::ReadJsonValue(j.at("isLoading"), parsed.isLoading);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "isLoading"), parsed.isLoading);
 
-    Partout::Models::ReadJsonValue(j.at("type"), parsed.type);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "type"), parsed.type);
 
     o = std::move(parsed);
 }

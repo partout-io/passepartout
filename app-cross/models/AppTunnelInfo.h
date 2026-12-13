@@ -27,7 +27,7 @@
 namespace Passepartout::Models
 {
 
-struct  AppTunnelInfo
+struct  AppTunnelInfo final
 {
 
     std::string id;

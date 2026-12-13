@@ -11,6 +11,7 @@
 */
 
 #include "ProfileEventStartRemoteImport.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -59,18 +60,18 @@ bool ProfileEventStartRemoteImport::operator!=(const ProfileEventStartRemoteImpo
 void to_json(nlohmann::json& j, const ProfileEventStartRemoteImport& o)
 {
     if (o.type != "ProfileEventStartRemoteImport") throw std::invalid_argument("Invalid constant field type in ProfileEventStartRemoteImport");
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["type"] = o.type;
+        ::Partout::JsonCodec::WriteField(j, "type", o.type);
 
 }
 
 void from_json(const nlohmann::json& j, ProfileEventStartRemoteImport& o)
 {
-    if (!j.is_object()) throw std::invalid_argument("Expected ProfileEventStartRemoteImport object");
-    if (j.at("type") != "ProfileEventStartRemoteImport") throw std::invalid_argument("Invalid constant field type in ProfileEventStartRemoteImport");
+    ::Partout::JsonCodec::RequireObject(j, "ProfileEventStartRemoteImport");
+    ::Partout::JsonCodec::RequireConstant(j, "type", "ProfileEventStartRemoteImport");
     ProfileEventStartRemoteImport parsed{};
-    Partout::Models::ReadJsonValue(j.at("type"), parsed.type);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "type"), parsed.type);
 
     o = std::move(parsed);
 }

@@ -25,7 +25,7 @@
 namespace Passepartout::Models
 {
 
-struct  AppConstants_emails
+struct  AppConstants_emails final
 {
 
     std::string domain;

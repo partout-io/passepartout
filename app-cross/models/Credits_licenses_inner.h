@@ -27,7 +27,7 @@
 namespace Passepartout::Models
 {
 
-struct  Credits_licenses_inner
+struct  Credits_licenses_inner final
 {
 
     std::string name;

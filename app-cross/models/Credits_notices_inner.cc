@@ -11,6 +11,7 @@
 */
 
 #include "Credits_notices_inner.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -58,20 +59,20 @@ bool Credits_notices_inner::operator!=(const Credits_notices_inner& other) const
 
 void to_json(nlohmann::json& j, const Credits_notices_inner& o)
 {
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["name"] = o.name;
+        ::Partout::JsonCodec::WriteField(j, "name", o.name);
 
-        j["message"] = o.message;
+        ::Partout::JsonCodec::WriteField(j, "message", o.message);
 
 }
 
 void from_json(const nlohmann::json& j, Credits_notices_inner& o)
 {
     Credits_notices_inner parsed{};
-    Partout::Models::ReadJsonValue(j.at("name"), parsed.name);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "name"), parsed.name);
 
-    Partout::Models::ReadJsonValue(j.at("message"), parsed.message);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "message"), parsed.message);
 
     o = std::move(parsed);
 }

@@ -11,6 +11,7 @@
 */
 
 #include "WebFileUpload.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -58,21 +59,21 @@ bool WebFileUpload::operator!=(const WebFileUpload& other) const
 
 void to_json(nlohmann::json& j, const WebFileUpload& o)
 {
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["name"] = o.name;
+        ::Partout::JsonCodec::WriteField(j, "name", o.name);
 
-        j["contents"] = o.contents;
+        ::Partout::JsonCodec::WriteField(j, "contents", o.contents);
 
 }
 
 void from_json(const nlohmann::json& j, WebFileUpload& o)
 {
-    if (!j.is_object()) throw std::invalid_argument("Expected WebFileUpload object");
+    ::Partout::JsonCodec::RequireObject(j, "WebFileUpload");
     WebFileUpload parsed{};
-    Partout::Models::ReadJsonValue(j.at("name"), parsed.name);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "name"), parsed.name);
 
-    Partout::Models::ReadJsonValue(j.at("contents"), parsed.contents);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "contents"), parsed.contents);
 
     o = std::move(parsed);
 }

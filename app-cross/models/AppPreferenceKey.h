@@ -24,7 +24,7 @@
 namespace Passepartout::Models
 {
 
-struct  AppPreferenceKey
+struct  AppPreferenceKey final
 {
 
     enum eAppPreferenceKey {

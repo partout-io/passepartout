@@ -23,7 +23,7 @@
 namespace Passepartout::Models
 {
 
-struct  ProfileTransfer
+struct  ProfileTransfer final
 {
 
     int64_t received;

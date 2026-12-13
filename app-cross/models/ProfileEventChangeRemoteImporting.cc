@@ -11,6 +11,7 @@
 */
 
 #include "ProfileEventChangeRemoteImporting.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -59,22 +60,22 @@ bool ProfileEventChangeRemoteImporting::operator!=(const ProfileEventChangeRemot
 void to_json(nlohmann::json& j, const ProfileEventChangeRemoteImporting& o)
 {
     if (o.type != "ProfileEventChangeRemoteImporting") throw std::invalid_argument("Invalid constant field type in ProfileEventChangeRemoteImporting");
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["isImporting"] = o.isImporting;
+        ::Partout::JsonCodec::WriteField(j, "isImporting", o.isImporting);
 
-        j["type"] = o.type;
+        ::Partout::JsonCodec::WriteField(j, "type", o.type);
 
 }
 
 void from_json(const nlohmann::json& j, ProfileEventChangeRemoteImporting& o)
 {
-    if (!j.is_object()) throw std::invalid_argument("Expected ProfileEventChangeRemoteImporting object");
-    if (j.at("type") != "ProfileEventChangeRemoteImporting") throw std::invalid_argument("Invalid constant field type in ProfileEventChangeRemoteImporting");
+    ::Partout::JsonCodec::RequireObject(j, "ProfileEventChangeRemoteImporting");
+    ::Partout::JsonCodec::RequireConstant(j, "type", "ProfileEventChangeRemoteImporting");
     ProfileEventChangeRemoteImporting parsed{};
-    Partout::Models::ReadJsonValue(j.at("isImporting"), parsed.isImporting);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "isImporting"), parsed.isImporting);
 
-    Partout::Models::ReadJsonValue(j.at("type"), parsed.type);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "type"), parsed.type);
 
     o = std::move(parsed);
 }

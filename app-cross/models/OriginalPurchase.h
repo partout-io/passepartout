@@ -23,7 +23,7 @@
 namespace Passepartout::Models
 {
 
-struct  OriginalPurchase
+struct  OriginalPurchase final
 {
 
     int32_t buildNumber;

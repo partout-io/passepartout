@@ -11,6 +11,7 @@
 */
 
 #include "IAPEventNewReceipt.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -59,34 +60,34 @@ bool IAPEventNewReceipt::operator!=(const IAPEventNewReceipt& other) const
 void to_json(nlohmann::json& j, const IAPEventNewReceipt& o)
 {
     if (o.type != "IAPEventNewReceipt") throw std::invalid_argument("Invalid constant field type in IAPEventNewReceipt");
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
     if (o.originalPurchase.has_value())
-        j["originalPurchase"] = o.originalPurchase.value();
+        ::Partout::JsonCodec::WriteField(j, "originalPurchase", o.originalPurchase.value());
 
-        j["products"] = o.products;
+        ::Partout::JsonCodec::WriteField(j, "products", o.products);
 
-        j["isBeta"] = o.isBeta;
+        ::Partout::JsonCodec::WriteField(j, "isBeta", o.isBeta);
 
-        j["type"] = o.type;
+        ::Partout::JsonCodec::WriteField(j, "type", o.type);
 
 }
 
 void from_json(const nlohmann::json& j, IAPEventNewReceipt& o)
 {
-    if (!j.is_object()) throw std::invalid_argument("Expected IAPEventNewReceipt object");
-    if (j.at("type") != "IAPEventNewReceipt") throw std::invalid_argument("Invalid constant field type in IAPEventNewReceipt");
+    ::Partout::JsonCodec::RequireObject(j, "IAPEventNewReceipt");
+    ::Partout::JsonCodec::RequireConstant(j, "type", "IAPEventNewReceipt");
     IAPEventNewReceipt parsed{};
 
-    if (j.find("originalPurchase") != j.end() && !j.at("originalPurchase").is_null()) {
+    if (const auto *value = ::Partout::JsonCodec::OptionalField(j, "originalPurchase", false)) {
         Passepartout::Models::OriginalPurchase temporary_originalPurchase;
-        Partout::Models::ReadJsonValue(j.at("originalPurchase"), temporary_originalPurchase);
+        ::Partout::JsonCodec::Read(*value, temporary_originalPurchase);
         parsed.originalPurchase = std::move(temporary_originalPurchase);
     }
-    Partout::Models::ReadJsonValue(j.at("products"), parsed.products);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "products"), parsed.products);
 
-    Partout::Models::ReadJsonValue(j.at("isBeta"), parsed.isBeta);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "isBeta"), parsed.isBeta);
 
-    Partout::Models::ReadJsonValue(j.at("type"), parsed.type);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "type"), parsed.type);
 
     o = std::move(parsed);
 }

@@ -25,7 +25,7 @@
 namespace Passepartout::Models
 {
 
-struct  WebReceiverEventNewUpload
+struct  WebReceiverEventNewUpload final
 {
 
     Passepartout::Models::WebFileUpload file;

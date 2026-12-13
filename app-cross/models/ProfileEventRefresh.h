@@ -26,7 +26,7 @@
 namespace Passepartout::Models
 {
 
-struct  ProfileEventRefresh
+struct  ProfileEventRefresh final
 {
 
     std::map<std::string, Passepartout::Models::AppProfileHeader> headers;

@@ -11,6 +11,7 @@
 */
 
 #include "AppFeature.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -91,33 +92,33 @@ AppFeature AppFeature::FromString(const std::string& token) {
 
 void to_json(nlohmann::json& j, const AppFeature& o)
 {
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
     switch (o.value)
     {
     case AppFeature::eAppFeature::INVALID_VALUE_OPENAPI_GENERATED:
-        j = "INVALID_VALUE_OPENAPI_GENERATED";
+        ::Partout::JsonCodec::Write(j, "INVALID_VALUE_OPENAPI_GENERATED");
         break;
     case AppFeature::eAppFeature::appleTV:
-        j = "appleTV";
+        ::Partout::JsonCodec::Write(j, "appleTV");
         break;
     case AppFeature::eAppFeature::dns:
-        j = "dns";
+        ::Partout::JsonCodec::Write(j, "dns");
         break;
     case AppFeature::eAppFeature::httpProxy:
-        j = "httpProxy";
+        ::Partout::JsonCodec::Write(j, "httpProxy");
         break;
     case AppFeature::eAppFeature::onDemand:
-        j = "onDemand";
+        ::Partout::JsonCodec::Write(j, "onDemand");
         break;
     case AppFeature::eAppFeature::otp:
-        j = "otp";
+        ::Partout::JsonCodec::Write(j, "otp");
         break;
     case AppFeature::eAppFeature::routing:
-        j = "routing";
+        ::Partout::JsonCodec::Write(j, "routing");
         break;
     case AppFeature::eAppFeature::sharing:
-        j = "sharing";
+        ::Partout::JsonCodec::Write(j, "sharing");
         break;
     }
 }
@@ -126,7 +127,8 @@ void from_json(const nlohmann::json& j, AppFeature& o)
 {
     AppFeature parsed{};
 
-    auto s = j.get<std::string>();
+    std::string s;
+    ::Partout::JsonCodec::Read(j, s);
     if(s == "appleTV") {
         parsed.value = AppFeature::eAppFeature::appleTV;
     }

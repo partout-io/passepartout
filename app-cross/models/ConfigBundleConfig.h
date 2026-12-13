@@ -26,7 +26,7 @@
 namespace Passepartout::Models
 {
 
-struct  ConfigBundleConfig
+struct  ConfigBundleConfig final
 {
 
     int32_t rate;

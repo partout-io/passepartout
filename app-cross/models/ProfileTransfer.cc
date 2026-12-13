@@ -11,6 +11,7 @@
 */
 
 #include "ProfileTransfer.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -58,21 +59,21 @@ bool ProfileTransfer::operator!=(const ProfileTransfer& other) const
 
 void to_json(nlohmann::json& j, const ProfileTransfer& o)
 {
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["received"] = o.received;
+        ::Partout::JsonCodec::WriteField(j, "received", o.received);
 
-        j["sent"] = o.sent;
+        ::Partout::JsonCodec::WriteField(j, "sent", o.sent);
 
 }
 
 void from_json(const nlohmann::json& j, ProfileTransfer& o)
 {
-    if (!j.is_object()) throw std::invalid_argument("Expected ProfileTransfer object");
+    ::Partout::JsonCodec::RequireObject(j, "ProfileTransfer");
     ProfileTransfer parsed{};
-    Partout::Models::ReadJsonValue(j.at("received"), parsed.received);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "received"), parsed.received);
 
-    Partout::Models::ReadJsonValue(j.at("sent"), parsed.sent);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "sent"), parsed.sent);
 
     o = std::move(parsed);
 }

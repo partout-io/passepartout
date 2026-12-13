@@ -24,7 +24,7 @@
 namespace Passepartout::Models
 {
 
-struct  AppErrorCode
+struct  AppErrorCode final
 {
 
     enum eAppErrorCode {

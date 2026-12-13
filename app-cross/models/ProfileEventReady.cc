@@ -11,6 +11,7 @@
 */
 
 #include "ProfileEventReady.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -59,18 +60,18 @@ bool ProfileEventReady::operator!=(const ProfileEventReady& other) const
 void to_json(nlohmann::json& j, const ProfileEventReady& o)
 {
     if (o.type != "ProfileEventReady") throw std::invalid_argument("Invalid constant field type in ProfileEventReady");
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["type"] = o.type;
+        ::Partout::JsonCodec::WriteField(j, "type", o.type);
 
 }
 
 void from_json(const nlohmann::json& j, ProfileEventReady& o)
 {
-    if (!j.is_object()) throw std::invalid_argument("Expected ProfileEventReady object");
-    if (j.at("type") != "ProfileEventReady") throw std::invalid_argument("Invalid constant field type in ProfileEventReady");
+    ::Partout::JsonCodec::RequireObject(j, "ProfileEventReady");
+    ::Partout::JsonCodec::RequireConstant(j, "type", "ProfileEventReady");
     ProfileEventReady parsed{};
-    Partout::Models::ReadJsonValue(j.at("type"), parsed.type);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "type"), parsed.type);
 
     o = std::move(parsed);
 }

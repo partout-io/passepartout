@@ -24,7 +24,7 @@
 namespace Passepartout::Models
 {
 
-struct  AppConstants_tunnel_verification
+struct  AppConstants_tunnel_verification final
 {
 
     Passepartout::Models::AppConstantsTunnelVerificationParameters production;

@@ -24,7 +24,7 @@
 namespace Passepartout::Models
 {
 
-struct  AppConstants_containers
+struct  AppConstants_containers final
 {
 
     std::string local;

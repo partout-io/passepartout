@@ -11,6 +11,7 @@
 */
 
 #include "AppConstants_containers.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -58,24 +59,24 @@ bool AppConstants_containers::operator!=(const AppConstants_containers& other) c
 
 void to_json(nlohmann::json& j, const AppConstants_containers& o)
 {
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["local"] = o.local;
+        ::Partout::JsonCodec::WriteField(j, "local", o.local);
 
-        j["remote"] = o.remote;
+        ::Partout::JsonCodec::WriteField(j, "remote", o.remote);
 
-        j["backup"] = o.backup;
+        ::Partout::JsonCodec::WriteField(j, "backup", o.backup);
 
 }
 
 void from_json(const nlohmann::json& j, AppConstants_containers& o)
 {
     AppConstants_containers parsed{};
-    Partout::Models::ReadJsonValue(j.at("local"), parsed.local);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "local"), parsed.local);
 
-    Partout::Models::ReadJsonValue(j.at("remote"), parsed.remote);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "remote"), parsed.remote);
 
-    Partout::Models::ReadJsonValue(j.at("backup"), parsed.backup);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "backup"), parsed.backup);
 
     o = std::move(parsed);
 }

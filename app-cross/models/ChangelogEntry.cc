@@ -11,6 +11,7 @@
 */
 
 #include "ChangelogEntry.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -58,27 +59,27 @@ bool ChangelogEntry::operator!=(const ChangelogEntry& other) const
 
 void to_json(nlohmann::json& j, const ChangelogEntry& o)
 {
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["id"] = o.id;
+        ::Partout::JsonCodec::WriteField(j, "id", o.id);
 
-        j["comment"] = o.comment;
+        ::Partout::JsonCodec::WriteField(j, "comment", o.comment);
     if (o.issue.has_value())
-        j["issue"] = o.issue.value();
+        ::Partout::JsonCodec::WriteField(j, "issue", o.issue.value());
 
 }
 
 void from_json(const nlohmann::json& j, ChangelogEntry& o)
 {
-    if (!j.is_object()) throw std::invalid_argument("Expected ChangelogEntry object");
+    ::Partout::JsonCodec::RequireObject(j, "ChangelogEntry");
     ChangelogEntry parsed{};
-    Partout::Models::ReadJsonValue(j.at("id"), parsed.id);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "id"), parsed.id);
 
-    Partout::Models::ReadJsonValue(j.at("comment"), parsed.comment);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "comment"), parsed.comment);
 
-    if (j.find("issue") != j.end() && !j.at("issue").is_null()) {
+    if (const auto *value = ::Partout::JsonCodec::OptionalField(j, "issue", false)) {
         int32_t temporary_issue;
-        Partout::Models::ReadJsonValue(j.at("issue"), temporary_issue);
+        ::Partout::JsonCodec::Read(*value, temporary_issue);
         parsed.issue = std::move(temporary_issue);
     }
 

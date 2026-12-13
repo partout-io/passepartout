@@ -11,6 +11,7 @@
 */
 
 #include "DistributionTarget.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -83,21 +84,21 @@ DistributionTarget DistributionTarget::FromString(const std::string& token) {
 
 void to_json(nlohmann::json& j, const DistributionTarget& o)
 {
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
     switch (o.value)
     {
     case DistributionTarget::eDistributionTarget::INVALID_VALUE_OPENAPI_GENERATED:
-        j = "INVALID_VALUE_OPENAPI_GENERATED";
+        ::Partout::JsonCodec::Write(j, "INVALID_VALUE_OPENAPI_GENERATED");
         break;
     case DistributionTarget::eDistributionTarget::appStore:
-        j = "appStore";
+        ::Partout::JsonCodec::Write(j, "appStore");
         break;
     case DistributionTarget::eDistributionTarget::developerID:
-        j = "developerID";
+        ::Partout::JsonCodec::Write(j, "developerID");
         break;
     case DistributionTarget::eDistributionTarget::enterprise:
-        j = "enterprise";
+        ::Partout::JsonCodec::Write(j, "enterprise");
         break;
     }
 }
@@ -106,7 +107,8 @@ void from_json(const nlohmann::json& j, DistributionTarget& o)
 {
     DistributionTarget parsed{};
 
-    auto s = j.get<std::string>();
+    std::string s;
+    ::Partout::JsonCodec::Read(j, s);
     if(s == "appStore") {
         parsed.value = DistributionTarget::eDistributionTarget::appStore;
     }

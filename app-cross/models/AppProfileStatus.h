@@ -24,7 +24,7 @@
 namespace Passepartout::Models
 {
 
-struct  AppProfileStatus
+struct  AppProfileStatus final
 {
 
     enum eAppProfileStatus {

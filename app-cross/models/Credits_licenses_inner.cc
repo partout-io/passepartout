@@ -11,6 +11,7 @@
 */
 
 #include "Credits_licenses_inner.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -72,31 +73,31 @@ bool Credits_licenses_inner::operator!=(const Credits_licenses_inner& other) con
 
 void to_json(nlohmann::json& j, const Credits_licenses_inner& o)
 {
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["name"] = o.name;
+        ::Partout::JsonCodec::WriteField(j, "name", o.name);
     if (o.platforms.has_value())
-        j["platforms"] = o.platforms.value();
+        ::Partout::JsonCodec::WriteField(j, "platforms", o.platforms.value());
 
-        j["licenseName"] = o.licenseName;
+        ::Partout::JsonCodec::WriteField(j, "licenseName", o.licenseName);
 
-        j["licenseURL"] = o.licenseURL;
+        ::Partout::JsonCodec::WriteField(j, "licenseURL", o.licenseURL);
 
 }
 
 void from_json(const nlohmann::json& j, Credits_licenses_inner& o)
 {
     Credits_licenses_inner parsed{};
-    Partout::Models::ReadJsonValue(j.at("name"), parsed.name);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "name"), parsed.name);
 
-    if (j.find("platforms") != j.end() && !j.at("platforms").is_null()) {
+    if (const auto *value = ::Partout::JsonCodec::OptionalField(j, "platforms", false)) {
         std::vector<Passepartout::Models::Platform> temporary_platforms;
-        Partout::Models::ReadJsonValue(j.at("platforms"), temporary_platforms);
+        ::Partout::JsonCodec::Read(*value, temporary_platforms);
         parsed.platforms = std::move(temporary_platforms);
     }
-    Partout::Models::ReadJsonValue(j.at("licenseName"), parsed.licenseName);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "licenseName"), parsed.licenseName);
 
-    Partout::Models::ReadJsonValue(j.at("licenseURL"), parsed.licenseURL);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "licenseURL"), parsed.licenseURL);
 
     o = std::move(parsed);
 }

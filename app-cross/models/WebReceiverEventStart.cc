@@ -11,6 +11,7 @@
 */
 
 #include "WebReceiverEventStart.h"
+#include <partout/JsonCodec.h>
 
 namespace Passepartout::Models
 {
@@ -59,22 +60,22 @@ bool WebReceiverEventStart::operator!=(const WebReceiverEventStart& other) const
 void to_json(nlohmann::json& j, const WebReceiverEventStart& o)
 {
     if (o.type != "WebReceiverEventStart") throw std::invalid_argument("Invalid constant field type in WebReceiverEventStart");
-    j = nlohmann::json::object();
+    ::Partout::JsonCodec::Object(j);
 
-        j["website"] = o.website;
+        ::Partout::JsonCodec::WriteField(j, "website", o.website);
 
-        j["type"] = o.type;
+        ::Partout::JsonCodec::WriteField(j, "type", o.type);
 
 }
 
 void from_json(const nlohmann::json& j, WebReceiverEventStart& o)
 {
-    if (!j.is_object()) throw std::invalid_argument("Expected WebReceiverEventStart object");
-    if (j.at("type") != "WebReceiverEventStart") throw std::invalid_argument("Invalid constant field type in WebReceiverEventStart");
+    ::Partout::JsonCodec::RequireObject(j, "WebReceiverEventStart");
+    ::Partout::JsonCodec::RequireConstant(j, "type", "WebReceiverEventStart");
     WebReceiverEventStart parsed{};
-    Partout::Models::ReadJsonValue(j.at("website"), parsed.website);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "website"), parsed.website);
 
-    Partout::Models::ReadJsonValue(j.at("type"), parsed.type);
+    ::Partout::JsonCodec::Read(::Partout::JsonCodec::RequiredField(j, "type"), parsed.type);
 
     o = std::move(parsed);
 }

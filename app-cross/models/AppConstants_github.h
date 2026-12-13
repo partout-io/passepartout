@@ -24,7 +24,7 @@
 namespace Passepartout::Models
 {
 
-struct  AppConstants_github
+struct  AppConstants_github final
 {
 
     std::string discussionsURL;

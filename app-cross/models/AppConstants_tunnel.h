@@ -27,7 +27,7 @@
 namespace Passepartout::Models
 {
 
-struct  AppConstants_tunnel
+struct  AppConstants_tunnel final
 {
 
     std::string profileTitleFormat;

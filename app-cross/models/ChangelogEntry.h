@@ -25,7 +25,7 @@
 namespace Passepartout::Models
 {
 
-struct  ChangelogEntry
+struct  ChangelogEntry final
 {
 
     int32_t id;

@@ -25,7 +25,7 @@
 namespace Passepartout::Models
 {
 
-struct  WebsiteWithPasscode
+struct  WebsiteWithPasscode final
 {
 
     std::string url;

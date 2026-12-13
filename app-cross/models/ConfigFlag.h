@@ -24,7 +24,7 @@
 namespace Passepartout::Models
 {
 
-struct  ConfigFlag
+struct  ConfigFlag final
 {
 
     enum eConfigFlag {
