@@ -213,44 +213,33 @@ struct ChannelSession {
 
     void Cancel() noexcept {
         canceled.store(true);
-        // FIXME: ### Restore VpnChannelRuntime::Cancel after 39140181 is merged.
-        // Partout master cannot interrupt startup; Connect observes this flag
-        // on completion and performs teardown on its owning thread.
+        if (starting) runtime->Cancel();
     }
 };
 
-struct PluginState {
-    std::mutex mutex;
-    std::shared_ptr<ChannelSession> session;
-};
-
 struct VpnPlugin : winrt::implements<VpnPlugin, winrt::Windows::Networking::Vpn::IVpnPlugIn> {
-    explicit VpnPlugin(std::shared_ptr<PluginState> state) : state_(std::move(state)) {}
-
     void Connect(winrt::Windows::Networking::Vpn::VpnChannel const &channel) {
         std::shared_ptr<ChannelSession> session;
         {
-            std::scoped_lock lock(state_->mutex);
-            if (canceled_) throw winrt::hresult_canceled();
-            if (state_->session) throw winrt::hresult_illegal_method_call(L"A VPN channel is already active.");
+            std::scoped_lock lock(mutex_);
+            if (session_) throw winrt::hresult_illegal_method_call(L"A VPN channel is already active.");
             session = std::make_shared<ChannelSession>(channel);
-            state_->session = session;
-            startup_ = session;
+            session_ = session;
         }
         // No ownership mutex is held through startup or native callbacks.
         try {
             session->runtime->Connect(channel);
             bool stop = false;
             {
-                std::scoped_lock lock(state_->mutex);
+                std::scoped_lock lock(mutex_);
                 session->starting = false;
                 stop = session->canceled.load();
-                if (stop && state_->session == session) state_->session.reset();
+                if (stop && session_ == session) session_.reset();
             }
             if (stop) session->runtime->Disconnect(channel);
         } catch (...) {
-            std::scoped_lock lock(state_->mutex);
-            if (state_->session == session) state_->session.reset();
+            std::scoped_lock lock(mutex_);
+            if (session_ == session) session_.reset();
             throw;
         }
     }
@@ -259,24 +248,15 @@ struct VpnPlugin : winrt::implements<VpnPlugin, winrt::Windows::Networking::Vpn:
         std::shared_ptr<ChannelSession> session;
         bool stop = false;
         {
-            std::scoped_lock lock(state_->mutex);
-            if (!state_->session || state_->session->channel != channel) return;
-            session = std::move(state_->session);
+            std::scoped_lock lock(mutex_);
+            if (!session_ || session_->channel != channel) return;
+            session = std::move(session_);
             session->Cancel();
             stop = !session->starting;
         }
         // Startup owns teardown while connecting. Never wait on a reentrant
         // callback from Connect/Stop; the last borrowed session releases it.
         if (stop) session->runtime->Disconnect(channel);
-    }
-
-    void CancelStartup() noexcept {
-        try {
-            std::scoped_lock lock(state_->mutex);
-            canceled_ = true;
-            const auto session = startup_.lock();
-            if (session && session->starting) session->Cancel();
-        } catch (...) {}
     }
 
     void GetKeepAlivePayload(winrt::Windows::Networking::Vpn::VpnChannel const &channel, winrt::Windows::Networking::Vpn::VpnPacketBuffer &packet) {
@@ -302,37 +282,28 @@ struct VpnPlugin : winrt::implements<VpnPlugin, winrt::Windows::Networking::Vpn:
 
 private:
     std::shared_ptr<ChannelSession> Borrow(winrt::Windows::Networking::Vpn::VpnChannel const &channel) {
-        std::scoped_lock lock(state_->mutex);
-        const auto &session = state_->session;
+        std::scoped_lock lock(mutex_);
+        const auto &session = session_;
         return session && session->channel == channel && !session->canceled.load() ? session : nullptr;
     }
-    std::shared_ptr<PluginState> state_;
-    // One plugin adapter per background event. Cancellation can only affect
-    // startup initiated by that event, never a later connection.
-    std::weak_ptr<ChannelSession> startup_;
-    bool canceled_ = false;
+    std::mutex mutex_;
+    std::shared_ptr<ChannelSession> session_;
 };
 
 struct VpnBackgroundTask : winrt::implements<VpnBackgroundTask, winrt::Windows::ApplicationModel::Background::IBackgroundTask> {
     void Run(winrt::Windows::ApplicationModel::Background::IBackgroundTaskInstance const &task) {
-        const auto deferral = task.GetDeferral();
         try {
-            static const auto state = std::make_shared<PluginState>();
-            const auto plugin = winrt::make_self<VpnPlugin>(state);
-            const auto cancellation = task.Canceled(winrt::auto_revoke, [plugin](auto const &, auto) {
-                plugin->CancelStartup();
-            });
-            winrt::Windows::Networking::Vpn::VpnChannel::ProcessEventAsync(plugin.as<winrt::Windows::Networking::Vpn::IVpnPlugIn>(), task.TriggerDetails());
+            // Route every background activation through the same IVpnPlugIn.
+            // Let the VPN platform manage event completion and host suspension.
+            static const auto plugin = winrt::make<VpnPlugin>();
+            winrt::Windows::Networking::Vpn::VpnChannel::ProcessEventAsync(plugin, task.TriggerDetails());
         } catch (winrt::hresult_error const &error) {
             Partout::Log::AppendInfo("Background task failed: HRESULT=%ld", static_cast<long>(error.code().value));
-            deferral.Complete();
             throw;
         } catch (...) {
             Partout::Log::AppendInfo("Background task failed with an unknown exception");
-            deferral.Complete();
             throw;
         }
-        deferral.Complete();
     }
 };
 
