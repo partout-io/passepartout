@@ -200,7 +200,7 @@ struct ChannelSession {
         Partout::Runtime::DaemonOptions options{};
         options.cache_dir = temporary;
         options.starts_immediately = true;
-        options.crypto = Partout::Runtime::CryptoBackend::MbedTLS;
+        options.crypto = Partout::Runtime::CryptoBackend::Native;
         Partout::Models::TunnelControllerOptions controller_options{};
         if (preferences.dnsFallsBack) {
             for (const auto &server : Partout::Json::Parse(Passepartout::DNSFallbackServers).Elements()) {
