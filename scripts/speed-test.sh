@@ -23,4 +23,4 @@ case "$2" in
         exit 1
         ;;
 esac
-iperf3-darwin -c $ADDR -P 8 -t 600 $DIRECTION_FLAGS
+iperf3-darwin -c $ADDR -t 30 -u -b 50M -i 1 $DIRECTION_FLAGS
