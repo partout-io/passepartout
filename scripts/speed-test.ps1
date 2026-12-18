@@ -1,6 +1,7 @@
 param(
     [string] $Direction,
-    [string] $Protocol
+    [string] $Protocol,
+    [string] $Bitrate
 )
 
 $ErrorActionPreference = "Stop"
@@ -14,14 +15,17 @@ if ($Direction -notin @("up", "down") -or $Protocol -notin @("udp", "tcp")) {
 $serverAddress = switch ($Protocol) {
     "udp" { "10.12.0.1" }       # OpenVPN
     # "udp" { "192.168.50.1" }  # WireGuard
-    # "udp" { "10.42.0.1" }     # No VPN
+    # "udp" { "10.42.0.1" }     # No VPN (Wi-Fi)
+    # "udp" { "192.168.100.1" } # No VPN (Ethernet)
     "tcp" { "10.13.0.1" }
 }
 
-$iperfArguments = @("-c", $serverAddress, "-t", "30", "-u", "-b", "50M", "-i", "1")
+$iperfArguments = @("-c", $serverAddress, "-t", "30", "-u", "-i", "1")
 if ($Direction -eq "down") {
     $iperfArguments += "-R"
 }
+$iperfArguments += "-b"
+$iperfArguments += $Bitrate
 
 & iperf3 @iperfArguments
 exit $LASTEXITCODE
