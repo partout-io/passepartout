@@ -1,1 +1,1 @@
-* Generic bugfixing
+* Fine-tune crypto vendors by platform

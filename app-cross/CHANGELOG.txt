@@ -1,1 +1,4 @@
-* Generic bugfixing
+* Cross: Fine-tune crypto vendors by platform
+* Windows: Default to native crypto (BCrypt)
+* Partout: Update for Windows improvements
+* Windows: Fix plugin consistently locking up (#2025)
