@@ -6,8 +6,8 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-if ($Direction -notin @("up", "down") -or $Protocol -notin @("udp", "tcp")) {
-    Write-Error "Usage: $($MyInvocation.MyCommand.Name) up|down udp|tcp"
+if ($Direction -notin @("up", "down") -or $Protocol -notin @("udp", "tcp") -or !$Bitrate) {
+    Write-Error "Usage: $($MyInvocation.MyCommand.Name) up|down udp|tcp <bitrate>"
     exit 1
 }
 
