@@ -208,7 +208,9 @@ struct ChannelSession {
             }
         }
         runtime = std::make_unique<Partout::VpnChannelRuntime>(
-            channel, profile, options, std::move(controller_options));
+            channel, profile, options, Passepartout::CrossConstants.app.name,
+            std::move(controller_options)
+        );
     }
 
     void Cancel() noexcept {

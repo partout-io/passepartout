@@ -66,7 +66,7 @@ std::unique_ptr<Partout::Tunnel> MakeTunnel([[maybe_unused]] bool demo, [[maybe_
 #ifdef _WIN32
     if (!demo) {
         return std::make_unique<Partout::Tunnel>(
-            std::make_unique<Partout::WinRTTunnelStrategy>(constants.tunnel.server_uri)
+            std::make_unique<Partout::WinRTTunnelStrategy>(constants.tunnel.server_uri, constants.app.name)
         );
     }
 #else

@@ -32,8 +32,19 @@ public:
 class Strategy final : public Partout::TunnelStrategy {
 public:
     std::function<void()> failure = [] {};
+    std::vector<Partout::Models::TunnelSnapshot> snapshots;
+    std::map<std::string, std::string> values;
     std::vector<Partout::Models::TunnelSnapshot> Fetch() override {
-        return {};
+        auto result = snapshots;
+        const Partout::TunnelEnvironmentReader reader([this](const std::string &key) -> std::optional<std::string> {
+            const auto it = values.find(key);
+            if (it == values.end()) return {};
+            return it->second;
+        });
+        for (auto &snapshot : result) {
+            if (snapshot.id == "vpn") snapshot.environment = reader.SnapshotEnvironment(snapshot.status);
+        }
+        return result;
     }
 
     void Save(const Partout::Models::TaggedProfile &) override {}
@@ -89,6 +100,51 @@ void Wait(Passepartout::Tests::ObservableFixture &session) {
 }
 
 void Passepartout::Tests::TestErrorPipeline() {
+    {
+        using SystemStatus = Partout::Models::TunnelStatus;
+        auto strategy = std::make_unique<Strategy>();
+        auto &snapshot = strategy->snapshots.emplace_back();
+        snapshot.id = "vpn";
+        snapshot.isEnabled = true;
+        snapshot.status.value = SystemStatus::active;
+        auto &values = strategy->values;
+        values["connectionStatus"] = R"("connecting")";
+        values["dataCount"] = R"({"received":123,"sent":45})";
+        values["lastErrorCode"] = R"("openVPN.tlsFailure")";
+        Partout::Tunnel tunnel(std::move(strategy));
+        TunnelObservable::State state;
+        state.available = true;
+        state.pending_profile = snapshot.id;
+        const auto refresh = [&] {
+            state.tunnels = Tunnels::Info(tunnel.Fetch());
+            return Tunnels::StateForProfile(state, snapshot.id);
+        };
+        auto toggle = refresh();
+        Require(toggle.status == Status::connecting && toggle.is_on && !toggle.can_interact, "Can toggle during pending activation");
+        Require(!Tunnels::StateForProfile(state, "other").can_interact, "Unexpected handover during activation");
+        const auto &info = state.tunnels.at(0);
+        Require(info.transfer && info.transfer->received == 123 && info.transfer->sent == 45, "Missing shared count");
+        Require(info.lastErrorCode == "openVPN.tlsFailure", "Missing shared error");
+        state.pending_profile.reset();
+        Require(refresh().can_interact, "Connecting status alone blocked the toggle");
+        values["connectionStatus"] = R"("disconnecting")";
+        values["lastErrorCode"] = "null";
+        toggle = refresh();
+        Require(toggle.status == Status::disconnecting && !toggle.can_interact, "Can toggle while deactivating");
+        Require(!state.tunnels.at(0).lastErrorCode, "Stale shared error");
+        values["connectionStatus"] = "invalid";
+        toggle = refresh();
+        Require(toggle.status == Status::connected, "Invalid plugin status masked system status");
+        Require(toggle.can_interact, "Cannot toggle after activation");
+        snapshot.status.value = SystemStatus::inactive;
+        snapshot.isEnabled = false;
+        values["connectionStatus"] = R"("connecting")";
+        Require(refresh().status == Status::disconnected, "Stale plugin status masked inactive tunnel");
+        values.clear();
+        values["lastErrorCode"] = R"("timeout")";
+        Require(refresh().status == Status::disconnected && state.tunnels.at(0).lastErrorCode == "timeout",
+                "Inactive snapshot lost its error without a connection status");
+    }
     Require(Errors::LocalizedMessage(AppError(Models::AppErrorCode::invalidField)) ==
             Localized(StringKey::ErrorsAppInvalidFields), "Invalid-field wording differs from Android"
     );
@@ -211,6 +267,39 @@ void Passepartout::Tests::TestErrorPipeline() {
     present_tunnel_failure([] {
         throw std::runtime_error("PRIVATE_SECRET");
     }, StringKey::ErrorsAppOther);
+
+    // WinRT reports ioFailure even when the plugin has a specific connection error.
+    native->failure = [] {
+        throw Partout::PartoutError({Partout::Models::PartoutErrorCode::ioFailure});
+    };
+    auto &vpn = native->snapshots.emplace_back();
+    vpn.id = "vpn";
+    vpn.status.value = Partout::Models::TunnelStatus::inactive;
+    native->values["lastErrorCode"] = R"("timeout")";
+    Profile target{};
+    target.id = vpn.id;
+    session.tunnel.Connect(target);
+    Wait(session);
+    const auto failed = session.tunnel.Snapshot().errors.failure;
+    Require(failed && failed->PartoutError() &&
+            failed->PartoutError()->Code().value == Partout::Models::PartoutErrorCode::ioFailure,
+            "Lost native connection failure");
+    PresentError(nullptr, *failed);
+    const auto timeout_message = Localized(StringKey::ErrorsAppTunnel) + " " + Localized(StringKey::GlobalNounsTimeout) + ".";
+    Require(dialogs.messages.back() == timeout_message,
+            "Connection alert ignored the plugin timeout");
+    session.tunnel.ClearOperationError();
+
+    target.id = "other";
+    session.tunnel.Connect(target);
+    Wait(session);
+    const auto other = session.tunnel.Snapshot().errors.failure;
+    Require(other && !other->ConnectionErrorCode(), "Connection alert used another profile's error");
+    PresentError(nullptr, *other);
+    auto fallback = Localized(StringKey::ErrorsAppPartout);
+    fallback.Replace("%@", "ioFailure");
+    Require(dialogs.messages.back() == fallback, "Missing connection error lost its fallback");
+    session.tunnel.ClearOperationError();
 
     native->failure = [] {
         throw Partout::PartoutError({Partout::Models::PartoutErrorCode::operationCancelled});

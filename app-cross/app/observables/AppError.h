@@ -14,6 +14,14 @@ public:
     Models::AppErrorCode Code() const;
     std::exception_ptr Cause() const;
     std::optional<Partout::PartoutError> PartoutError() const;
+    const std::optional<std::string> &ConnectionErrorCode() const {
+        return connection_error_code_;
+    }
+
+    void SetConnectionErrorCode(const std::string &code) {
+        connection_error_code_ = code;
+    }
+
     bool IsCancellation() const;
     std::string DiagnosticCode() const;
     static std::optional<Models::AppErrorCode> ParseCode(const std::string &code);
@@ -25,5 +33,6 @@ public:
 private:
     Models::AppErrorCode code_;
     std::exception_ptr cause_;
+    std::optional<std::string> connection_error_code_;
 };
 }

@@ -199,6 +199,9 @@ wxString LocalizedConnectionDescription(const std::string &code) {
 }
 
 wxString LocalizedMessage(const AppError &error) {
+    if (const auto &code = error.ConnectionErrorCode()) {
+        return Localized(StringKey::ErrorsAppTunnel) + " " + LocalizedConnectionDescription(*code) + ".";
+    }
     if (const auto message = ImportDescription(error.Cause())) return *message;
     const auto module = Localized(StringKey::GlobalNounsUnknown);
     using AppCode = Models::AppErrorCode;

@@ -58,7 +58,9 @@ void TunnelObservable::Cancel() {
     tunnel_->Cancel();
 }
 
-void TunnelObservable::Post(std::function<void()> operation, bool foreground) {
+void TunnelObservable::Post(
+    std::function<void()> operation, bool foreground, std::optional<std::string> connecting_id
+) {
     MainThread::Assert();
     if (foreground) {
         snapshot_.errors.failure.reset();
@@ -66,10 +68,12 @@ void TunnelObservable::Post(std::function<void()> operation, bool foreground) {
         ++pending_operations_;
         changes.Emit();
     }
-    const auto accepted = executor_.Post([this, operation = std::move(operation), foreground] {
+    const auto accepted = executor_.Post([this, operation = std::move(operation), foreground, connecting_id]() mutable {
         std::optional<AppError> failure;
         try {
             operation();
+            // Advance clears the pending profile on failure, including during a later poll.
+            connecting_id = tunnel_->PendingProfile();
             tunnel_->Advance();
         } catch (...) {
             const auto error = AppError::FromCurrentException();
@@ -79,6 +83,14 @@ void TunnelObservable::Post(std::function<void()> operation, bool foreground) {
             }
         }
         auto state = ReadState(*tunnel_);
+        if (failure && connecting_id && !state.errors.unobservable_profiles.count(*connecting_id)) {
+            for (const auto &info : state.tunnels) {
+                if (info.id == *connecting_id && info.lastErrorCode) {
+                    failure->SetConnectionErrorCode(*info.lastErrorCode);
+                    break;
+                }
+            }
+        }
         delivery_.Post([this, state = std::move(state), foreground, failure]() mutable {
             state.errors.failure = failure ? failure : snapshot_.errors.failure;
             state.busy = snapshot_.busy;
@@ -105,10 +117,11 @@ std::optional<InteractiveLogin> TunnelObservable::Connect(
         auto login = Profiles::InteractiveLoginFor(profile);
         if (login) return login;
     }
+    const auto id = profile.id;
     Post([this, profile = std::move(profile), credentials = std::move(credentials)] {
         // Preserve the installed profile; the VPN plugin suppresses unimplemented features.
         tunnel_->Connect(profile, credentials);
-    });
+    }, true, id);
     return {};
 }
 
