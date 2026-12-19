@@ -317,26 +317,30 @@ void Passepartout::Tests::TestErrorPipeline() {
     Require(Tunnels::TransferText(session.tunnel.Snapshot(), vpn.id) == Localized(StringKey::GlobalNounsTimeout),
             "Dismissing the alert cleared the inactive profile's error");
 
-    // The profile disappears for one poll, then returns before registration fails.
-    std::vector<Partout::Models::TunnelSnapshot> saved;
-    saved.swap(native->snapshots);
-    session.tunnel.Refresh();
-    Wait(session);
-    Require(session.tunnel.Snapshot().tunnels.empty(), "Expected an empty poll before retry");
-    saved.swap(native->snapshots);
-
+    // The last poll missed either both profiles or just the other profile.
     native->reject_registration = true;
     auto &other_values = (*native->stores)["second"];
-    other_values["lastErrorCode"] = R"("dnsFailure")";
-    native->values["dataCount"] = R"({"received":123,"sent":45})";
-    session.tunnel.Connect(target);
-    Wait(session);
-    const auto rejected = session.tunnel.Snapshot().errors.failure;
-    Require(rejected && !rejected->ConnectionErrorCode(), "Registration failure reused the previous timeout");
-    Require(native->values.count("dataCount") == 1, "App cleared the transfer count before plugin startup");
-    Require(!other_values.count("lastErrorCode"), "App left another profile's error behind");
-    Require(Tunnels::TransferText(session.tunnel.Snapshot(), vpn.id).empty(), "Stale timeout after failed registration");
-    session.tunnel.ClearOperationError();
+    for (bool target_visible : {false, true}) {
+        native->values["lastErrorCode"] = R"("timeout")";
+        native->values["dataCount"] = R"({"received":123,"sent":45})";
+        other_values["lastErrorCode"] = R"("dnsFailure")";
+        std::vector<Partout::Models::TunnelSnapshot> poll;
+        if (target_visible) poll.push_back(vpn);
+        poll.swap(native->snapshots);
+        session.tunnel.Refresh();
+        Wait(session);
+        poll.swap(native->snapshots);
+        Require(session.tunnel.Snapshot().tunnels.size() == poll.size(), "Unexpected profile count before retry");
+
+        session.tunnel.Connect(target);
+        Wait(session);
+        const auto rejected = session.tunnel.Snapshot().errors.failure;
+        Require(rejected && !rejected->ConnectionErrorCode(), "Registration failure reused the previous timeout");
+        Require(native->values.count("dataCount") == 1, "App cleared the transfer count before plugin startup");
+        Require(!other_values.count("lastErrorCode"), "App left another profile's error behind");
+        Require(Tunnels::TransferText(session.tunnel.Snapshot(), vpn.id).empty(), "Stale timeout after failed registration");
+        session.tunnel.ClearOperationError();
+    }
     native->reject_registration = false;
     native->values["lastErrorCode"] = R"("timeout")";
     session.tunnel.Refresh();
