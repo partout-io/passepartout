@@ -6,7 +6,6 @@
 #include "../../strings/Strings.h"
 #include "../extensions/Models+UI.h"
 #include <algorithm>
-#include <wx/numformatter.h>
 #include "../theme/Theme.h"
 
 namespace {
@@ -29,19 +28,6 @@ wxString StatusText(Passepartout::Status status) {
         case Passepartout::Status::disconnecting: return Passepartout::Localized(Passepartout::StringKey::EntitiesTunnelStatusDeactivating);
         default: return Passepartout::Localized(Passepartout::StringKey::GlobalNounsUnknown);
     }
-}
-
-wxString TransferText(const Passepartout::TunnelObservable::State &state, const std::string &id) {
-    if (!state.available) return {};
-    for (const auto &tunnel : state.tunnels) {
-        if (tunnel.id != id || tunnel.status.value != Passepartout::Status::connected || !tunnel.transfer) continue;
-        const auto &transfer = *tunnel.transfer;
-        if (transfer.received < 0 || transfer.sent < 0) return {};
-        return Text(Passepartout::Profiles::TransferText(transfer, [](double value, int precision) {
-            return wxNumberFormatter::ToString(value, precision, wxNumberFormatter::Style_WithThousandsSep).ToStdString(wxConvUTF8);
-        }));
-    }
-    return {};
 }
 }
 
@@ -147,7 +133,7 @@ void ProfileListView::RenderRows() {
         auto status = tunnels_.available &&
             tunnels_.errors.unobservable_profiles.find(profile.id) == tunnels_.errors.unobservable_profiles.end()
             ? StatusText(toggle.status) : wxString();
-        const auto transfer = TransferText(tunnels_, profile.id);
+        const auto transfer = Tunnels::TransferText(tunnels_, profile.id);
         const bool enabled = toggle.can_interact && !profiles_.busy && !picking_;
         if (rebuild) AppendProfile(Text(profile.name), status, toggle.is_on, enabled, transfer);
         else UpdateProfile(row, Text(profile.name), status, toggle.is_on, enabled, transfer);

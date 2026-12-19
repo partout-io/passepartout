@@ -34,6 +34,7 @@
 #include <winrt/Windows.System.UserProfile.h>
 #include <winrt/base.h>
 
+#include <partout/tunnel/TunnelEnvironmentReader.h>
 #include <partout/winrt/VpnChannelRuntime.h>
 
 namespace {
@@ -45,6 +46,30 @@ std::string LocalizeError(const Partout::Models::PartoutErrorPair &error) {
     const auto languages = winrt::Windows::System::UserProfile::GlobalizationPreferences::Languages();
     const auto locale = languages.Size() ? winrt::to_string(languages.GetAt(0)) : "en";
     return Passepartout::Strings::LocalizedUTF8(key, locale);
+}
+
+void ClearPreviousEnvironments(const winrt::Windows::Storage::ApplicationDataContainer &settings) noexcept {
+    using Reader = Partout::TunnelEnvironmentReader;
+    try {
+        const auto prefix = Passepartout::CrossConstants.app.name + ".";
+        const auto error_key = winrt::to_hstring(Reader::LastErrorCodeKey);
+        const auto status_key = winrt::to_hstring(Reader::ConnectionStatusKey);
+        for (const auto &entry : settings.Containers()) {
+            if (!winrt::to_string(entry.Key()).starts_with(prefix)) continue;
+            try {
+                const auto values = entry.Value().Values();
+                if (values.HasKey(error_key)) values.Remove(error_key);
+                // Preserve live or unrecognized environments. The plugin stores JSON strings.
+                if (!values.HasKey(status_key)) continue;
+                const auto status = winrt::unbox_value<winrt::hstring>(values.Lookup(status_key));
+                if (status == LR"("disconnected")") values.Clear();
+            } catch (...) {
+                Partout::Log::AppendError("Unable to clear a previous tunnel environment");
+            }
+        }
+    } catch (...) {
+        Partout::Log::AppendError("Unable to enumerate tunnel environments");
+    }
 }
 
 void LogPartoutModulePath() noexcept {
@@ -175,7 +200,9 @@ struct ChannelSession {
     std::unique_ptr<Partout::VpnChannelRuntime> runtime;
 
     explicit ChannelSession(winrt::Windows::Networking::Vpn::VpnChannel const &value) : channel(value) {
-        const auto values = winrt::Windows::Storage::ApplicationData::Current().LocalSettings().Values();
+        const auto settings = winrt::Windows::Storage::ApplicationData::Current().LocalSettings();
+        ClearPreviousEnvironments(settings);
+        const auto values = settings.Values();
         // Before the first app preference write, use the tunnel's default behavior.
         Passepartout::Models::AppPreferences preferences{};
         preferences.dnsFallsBack = true;

@@ -61,5 +61,6 @@ struct ToggleState final {
 };
 
 ToggleState StateForProfile(const TunnelObservable::State &state, const std::string &id);
+wxString TransferText(const TunnelObservable::State &state, const std::string &id);
 std::optional<InteractiveLogin> SetEnabled(TunnelObservable &tunnel, Profile profile, bool enabled);
 }

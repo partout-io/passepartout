@@ -64,6 +64,9 @@ void TunnelObservable::Post(
     MainThread::Assert();
     if (foreground) {
         snapshot_.errors.failure.reset();
+        if (connecting_id) {
+            for (auto &info : snapshot_.tunnels) info.lastErrorCode.reset();
+        }
         snapshot_.busy = true;
         ++pending_operations_;
         changes.Emit();

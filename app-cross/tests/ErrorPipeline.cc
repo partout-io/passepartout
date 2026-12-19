@@ -50,6 +50,8 @@ public:
     void Save(const Partout::Models::TaggedProfile &) override {}
 
     void Connect(const std::string &) override {
+        // Simulate the Windows plugin starting a new session.
+        values.clear();
         failure();
     }
 
@@ -136,6 +138,11 @@ void Passepartout::Tests::TestErrorPipeline() {
         toggle = refresh();
         Require(toggle.status == Status::connected, "Invalid plugin status masked system status");
         Require(toggle.can_interact, "Cannot toggle after activation");
+        Require(!Tunnels::TransferText(state, snapshot.id).empty(), "Missing transfer while connected");
+        values["lastErrorCode"] = R"("openVPN.tlsFailure")";
+        refresh();
+        Require(Tunnels::TransferText(state, snapshot.id) == Localized(StringKey::ErrorsTunnelTls),
+                "Asynchronous error did not replace the transfer count");
         snapshot.status.value = SystemStatus::inactive;
         snapshot.isEnabled = false;
         values["connectionStatus"] = R"("connecting")";
@@ -269,13 +276,13 @@ void Passepartout::Tests::TestErrorPipeline() {
     }, StringKey::ErrorsAppOther);
 
     // WinRT reports ioFailure even when the plugin has a specific connection error.
-    native->failure = [] {
+    native->failure = [native] {
+        native->values["lastErrorCode"] = R"("timeout")";
         throw Partout::PartoutError({Partout::Models::PartoutErrorCode::ioFailure});
     };
     auto &vpn = native->snapshots.emplace_back();
     vpn.id = "vpn";
     vpn.status.value = Partout::Models::TunnelStatus::inactive;
-    native->values["lastErrorCode"] = R"("timeout")";
     Profile target{};
     target.id = vpn.id;
     session.tunnel.Connect(target);
@@ -289,10 +296,17 @@ void Passepartout::Tests::TestErrorPipeline() {
     Require(dialogs.messages.back() == timeout_message,
             "Connection alert ignored the plugin timeout");
     session.tunnel.ClearOperationError();
+    Require(Tunnels::TransferText(session.tunnel.Snapshot(), vpn.id) == Localized(StringKey::GlobalNounsTimeout),
+            "Dismissing the alert cleared the inactive profile's error");
 
+    native->failure = [] {
+        throw Partout::PartoutError({Partout::Models::PartoutErrorCode::ioFailure});
+    };
     target.id = "other";
     session.tunnel.Connect(target);
+    Require(Tunnels::TransferText(session.tunnel.Snapshot(), vpn.id).empty(), "Old error visible during new attempt");
     Wait(session);
+    Require(Tunnels::TransferText(session.tunnel.Snapshot(), vpn.id).empty(), "Old error returned after refresh");
     const auto other = session.tunnel.Snapshot().errors.failure;
     Require(other && !other->ConnectionErrorCode(), "Connection alert used another profile's error");
     PresentError(nullptr, *other);
