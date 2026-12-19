@@ -317,7 +317,14 @@ void Passepartout::Tests::TestErrorPipeline() {
     Require(Tunnels::TransferText(session.tunnel.Snapshot(), vpn.id) == Localized(StringKey::GlobalNounsTimeout),
             "Dismissing the alert cleared the inactive profile's error");
 
-    // Retrying the same profile can fail before the plugin's Connect callback.
+    // The profile disappears for one poll, then returns before registration fails.
+    std::vector<Partout::Models::TunnelSnapshot> saved;
+    saved.swap(native->snapshots);
+    session.tunnel.Refresh();
+    Wait(session);
+    Require(session.tunnel.Snapshot().tunnels.empty(), "Expected an empty poll before retry");
+    saved.swap(native->snapshots);
+
     native->reject_registration = true;
     auto &other_values = (*native->stores)["second"];
     other_values["lastErrorCode"] = R"("dnsFailure")";

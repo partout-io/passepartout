@@ -122,8 +122,13 @@ std::optional<InteractiveLogin> TunnelObservable::Connect(
     }
     const auto id = profile.id;
     Post([this, profile = std::move(profile), credentials = std::move(credentials)] {
-        // A registration or handover failure can precede plugin startup.
-        last_error_cleared_ = true;
+        // AllEnvironments reflects the last poll, which may have missed this profile.
+        last_error_cleared_ = false;
+        if (!tunnel_->Environment(profile.id)) {
+            tunnel_->Fetch();
+            // A new profile has no previous error. An unobservable one might.
+            last_error_cleared_ = !tunnel_->ObservationErrors().count(profile.id);
+        }
         for (const auto &[id, environment] : tunnel_->AllEnvironments()) {
             const bool removed = environment.RemoveEnvironmentValue(Partout::TunnelEnvironment::LastErrorCodeKey);
             if (id == profile.id) last_error_cleared_ = removed;
