@@ -9,6 +9,38 @@ import Testing
 
 @MainActor
 struct InteractiveObservableTests {
+    @Test(arguments: [OpenVPN.Credentials.OTPMethod.append, .encode])
+    func otpLoginRequestsMissingUsername(method: OpenVPN.Credentials.OTPMethod) throws {
+        var configuration = OpenVPN.Configuration.Builder()
+        configuration.ca = OpenVPN.CryptoContainer(pem: "ca")
+        configuration.remotes = [try ExtendedEndpoint("vpn.example.com", EndpointProtocol(.udp, 1194))]
+        configuration.authUserPass = true
+        var credentials = OpenVPN.Credentials.Builder(password: "base", otpMethod: method)
+        let module = try OpenVPNModule.Builder(
+            configurationBuilder: configuration,
+            credentials: credentials.build()
+        ).build()
+        let profile = try Profile.Builder(name: "OTP", modules: [module], activatingModules: true).build()
+        let observable = InteractiveObservable()
+        var submitted: Profile?
+        observable.present(with: profile) { submitted = $0 }
+        #expect(observable.moduleId == module.id)
+        #expect(OpenVPNCredentialsGroup.loginFields(for: credentials, authUserPass: true) == [.username, .otp])
+        #expect(OpenVPNCredentialsGroup.loginFields(for: credentials, authUserPass: false) == [.otp])
+        credentials.username = "user"
+        credentials.otp = "123456"
+        #expect(OpenVPNCredentialsGroup.loginFields(for: credentials, authUserPass: true) == [.otp])
+        var edited = try #require(observable.editor.module(withId: module.id) as? OpenVPNModule.Builder)
+        edited.credentials = credentials.build()
+        observable.editor.saveModule(edited, activating: false)
+        try observable.complete()
+        let result = try #require((submitted?.activeModules.first as? OpenVPNModule)?.credentials)
+        #expect(result.username == "user")
+        #expect(result.password == "base")
+        #expect(result.otp == "123456")
+        #expect(result.otpMethod == method)
+    }
+
     @Test(arguments: [OpenVPN.Credentials.OTPMethod.none, .append, .encode])
     func submitsEditedProfileAcrossRepeatedPresentations(method: OpenVPN.Credentials.OTPMethod) throws {
         var configuration = OpenVPN.Configuration.Builder()

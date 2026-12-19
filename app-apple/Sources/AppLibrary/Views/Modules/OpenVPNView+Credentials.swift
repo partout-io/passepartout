@@ -6,13 +6,23 @@ import CommonLibrary
 import SwiftUI
 
 public struct OpenVPNCredentialsGroup: View {
-    private enum Field: Hashable {
+    enum Field: Hashable {
         case username
 
         case password
 
         case otp
     }
+
+    static func loginFields(for credentials: OpenVPN.Credentials.Builder, authUserPass: Bool) -> [Field] {
+        if credentials.otpMethod == .none {
+            return [.username, .password]
+        }
+        return authUserPass && credentials.username.isEmpty ? [.username, .otp] : [.otp]
+    }
+
+    @State
+    private var fields: [Field] = [.username, .password]
 
     @Environment(\.appConfiguration)
     private var appConfiguration
@@ -90,11 +100,13 @@ private extension OpenVPNCredentialsGroup {
 
     var inputSection: some View {
         Group {
-            if !isAuthenticating || builder.otpMethod == .none {
+            if fields.contains(.username) {
                 usernameField
+            }
+            if fields.contains(.password) {
                 passwordField
             }
-            if isAuthenticating, builder.otpMethod != .none {
+            if fields.contains(.otp) {
                 otpField
             }
         }
@@ -155,13 +167,14 @@ private extension OpenVPNCredentialsGroup {
         builder = draft.module.credentials?.builder() ?? OpenVPN.Credentials.Builder()
         builder.otp = nil
         if isAuthenticating {
-            switch builder.otpMethod {
-            case .none:
+            fields = Self.loginFields(
+                for: builder,
+                authUserPass: draft.module.configurationBuilder?.authUserPass == true
+            )
+            if fields.contains(.password) {
                 builder.password = ""
-                focusedField = .username
-            default:
-                focusedField = .otp
             }
+            focusedField = fields.first
         }
     }
 
