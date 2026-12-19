@@ -20,7 +20,7 @@ $serverAddress = switch ($Protocol) {
     "tcp" { "10.13.0.1" }
 }
 
-$iperfArguments = @("-c", $serverAddress, "-t", "30", "-u", "-i", "1")
+$iperfArguments = @("-c", $serverAddress, "-u", "-i", "1", "-t", "60")
 if ($Direction -eq "down") {
     $iperfArguments += "-R"
 }
