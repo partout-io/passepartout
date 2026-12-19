@@ -108,6 +108,26 @@ struct ProfileImporterTests {
         #expect(sut.urlsRequiringPassphrase == [url])
     }
 
+    @Test(arguments: [OpenVPNErrorCode.passphraseRequired, .unableToDecrypt], [false, true])
+    func givenWrongPassphrase_whenReImport_thenKeepsURLWithoutThrowing(code: OpenVPNErrorCode, wrapped: Bool) async throws {
+        let sut = ProfileImporter()
+        let url = URL(string: "file:///filename.encrypted")!
+        try await sut.tryImport(urls: [url]) { _, _ in
+            throw try openVPNParseError(.passphraseRequired)
+        }
+
+        sut.currentPassphrase = "wrong"
+        try await sut.reImport(url: url) { _, passphrase in
+            #expect(passphrase == "wrong")
+            let error = try openVPNParseError(code)
+            if wrapped {
+                throw ABI.AppError(error)
+            }
+            throw error
+        }
+        #expect(sut.nextURL == url)
+    }
+
     @Test
     func givenUnsupportedCompression_whenImport_thenThrowsWithoutPrompting() async {
         let sut = ProfileImporter()
