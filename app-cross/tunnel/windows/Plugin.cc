@@ -230,18 +230,6 @@ struct ChannelSession {
 };
 
 struct VpnPlugin : winrt::implements<VpnPlugin, winrt::Windows::Networking::Vpn::IVpnPlugIn> {
-    void Process(winrt::Windows::ApplicationModel::Background::IBackgroundTaskInstance const &task) {
-        winrt::Windows::Networking::Vpn::VpnChannel::ProcessEventAsync(
-            get_strong().as<winrt::Windows::Networking::Vpn::IVpnPlugIn>(), task.TriggerDetails()
-        );
-        std::shared_ptr<ChannelSession> session;
-        {
-            std::scoped_lock lock(mutex_);
-            if (session_ && !session_->starting) session = session_;
-        }
-        if (session) session->runtime->RetainBackgroundTask(task);
-    }
-
     void Connect(winrt::Windows::Networking::Vpn::VpnChannel const &channel) {
         std::shared_ptr<ChannelSession> session;
         {
@@ -318,8 +306,9 @@ struct VpnBackgroundTask : winrt::implements<VpnBackgroundTask, winrt::Windows::
     void Run(winrt::Windows::ApplicationModel::Background::IBackgroundTaskInstance const &task) {
         try {
             // Route every background activation through the same IVpnPlugIn.
-            static const auto plugin = winrt::make_self<VpnPlugin>();
-            plugin->Process(task);
+            // Let the VPN platform manage event completion and host suspension.
+            static const auto plugin = winrt::make<VpnPlugin>();
+            winrt::Windows::Networking::Vpn::VpnChannel::ProcessEventAsync(plugin, task.TriggerDetails());
         } catch (winrt::hresult_error const &error) {
             Partout::Log::AppendInfo("Background task failed: HRESULT=%ld", static_cast<long>(error.code().value));
             throw;
