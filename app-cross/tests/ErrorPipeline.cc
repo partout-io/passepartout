@@ -32,13 +32,41 @@ public:
 class Strategy final : public Partout::TunnelStrategy {
 public:
     std::function<void()> failure = [] {};
+    std::vector<Partout::Models::TunnelSnapshot> snapshots;
+    using Values = std::map<std::string, std::string>;
+    std::shared_ptr<std::map<std::string, Values>> stores = std::make_shared<std::map<std::string, Values>>();
+    Values &values = (*stores)["vpn"];
     std::vector<Partout::Models::TunnelSnapshot> Fetch() override {
-        return {};
+        auto result = snapshots;
+        for (auto &snapshot : result) {
+            snapshot.environment = Environment(snapshot.id)->SnapshotEnvironment(snapshot.status);
+        }
+        return result;
     }
 
-    void Save(const Partout::Models::TaggedProfile &) override {}
+    std::optional<Partout::TunnelEnvironment> Environment(const std::string &id) const override {
+        return Partout::TunnelEnvironment(
+            [stores = stores, id](const std::string &key) -> std::optional<std::string> {
+                const auto &store = (*stores)[id];
+                const auto it = store.find(key);
+                if (it == store.end()) return {};
+                return it->second;
+            },
+            [stores = stores, id](const std::string &key) {
+                (*stores)[id].erase(key);
+                return true;
+            }
+        );
+    }
 
-    void Connect(const std::string &) override {
+    bool reject_registration = false;
+    void Save(const Partout::Models::TaggedProfile &) override {
+        if (reject_registration) throw Partout::PartoutError({Partout::Models::PartoutErrorCode::ioFailure});
+    }
+
+    void Connect(const std::string &id) override {
+        // The plugin resets only the environment of the profile being started.
+        (*stores)[id].clear();
         failure();
     }
 
@@ -89,6 +117,56 @@ void Wait(Passepartout::Tests::ObservableFixture &session) {
 }
 
 void Passepartout::Tests::TestErrorPipeline() {
+    {
+        using SystemStatus = Partout::Models::TunnelStatus;
+        auto strategy = std::make_unique<Strategy>();
+        auto &snapshot = strategy->snapshots.emplace_back();
+        snapshot.id = "vpn";
+        snapshot.isEnabled = true;
+        snapshot.status.value = SystemStatus::active;
+        auto &values = strategy->values;
+        values["connectionStatus"] = R"("connecting")";
+        values["dataCount"] = R"({"received":123,"sent":45})";
+        values["lastErrorCode"] = R"("openVPN.tlsFailure")";
+        Partout::Tunnel tunnel(std::move(strategy));
+        TunnelObservable::State state;
+        state.available = true;
+        state.pending_profile = snapshot.id;
+        const auto refresh = [&] {
+            state.tunnels = Tunnels::Info(tunnel.Fetch());
+            return Tunnels::StateForProfile(state, snapshot.id);
+        };
+        auto toggle = refresh();
+        Require(toggle.status == Status::connecting && toggle.is_on && !toggle.can_interact, "Can toggle during pending activation");
+        Require(!Tunnels::StateForProfile(state, "other").can_interact, "Unexpected handover during activation");
+        const auto &info = state.tunnels.at(0);
+        Require(info.transfer && info.transfer->received == 123 && info.transfer->sent == 45, "Missing shared count");
+        Require(info.lastErrorCode == "openVPN.tlsFailure", "Missing shared error");
+        state.pending_profile.reset();
+        Require(refresh().can_interact, "Connecting status alone blocked the toggle");
+        values["connectionStatus"] = R"("disconnecting")";
+        values["lastErrorCode"] = "null";
+        toggle = refresh();
+        Require(toggle.status == Status::disconnecting && !toggle.can_interact, "Can toggle while deactivating");
+        Require(!state.tunnels.at(0).lastErrorCode, "Stale shared error");
+        values["connectionStatus"] = "invalid";
+        toggle = refresh();
+        Require(toggle.status == Status::connected, "Invalid plugin status masked system status");
+        Require(toggle.can_interact, "Cannot toggle after activation");
+        Require(!Tunnels::TransferText(state, snapshot.id).empty(), "Missing transfer while connected");
+        values["lastErrorCode"] = R"("openVPN.tlsFailure")";
+        refresh();
+        Require(Tunnels::TransferText(state, snapshot.id) == Localized(StringKey::ErrorsTunnelTls),
+                "Asynchronous error did not replace the transfer count");
+        snapshot.status.value = SystemStatus::inactive;
+        snapshot.isEnabled = false;
+        values["connectionStatus"] = R"("connecting")";
+        Require(refresh().status == Status::disconnected, "Stale plugin status masked inactive tunnel");
+        values.clear();
+        values["lastErrorCode"] = R"("timeout")";
+        Require(refresh().status == Status::disconnected && state.tunnels.at(0).lastErrorCode == "timeout",
+                "Inactive snapshot lost its error without a connection status");
+    }
     Require(Errors::LocalizedMessage(AppError(Models::AppErrorCode::invalidField)) ==
             Localized(StringKey::ErrorsAppInvalidFields), "Invalid-field wording differs from Android"
     );
@@ -211,6 +289,77 @@ void Passepartout::Tests::TestErrorPipeline() {
     present_tunnel_failure([] {
         throw std::runtime_error("PRIVATE_SECRET");
     }, StringKey::ErrorsAppOther);
+
+    // WinRT reports ioFailure even when the plugin has a specific connection error.
+    native->failure = [native] {
+        native->values["lastErrorCode"] = R"("timeout")";
+        throw Partout::PartoutError({Partout::Models::PartoutErrorCode::ioFailure});
+    };
+    auto &second = native->snapshots.emplace_back();
+    second.id = "second";
+    second.status.value = Partout::Models::TunnelStatus::inactive;
+    auto &vpn = native->snapshots.emplace_back();
+    vpn.id = "vpn";
+    vpn.status.value = Partout::Models::TunnelStatus::inactive;
+    Profile target{};
+    target.id = vpn.id;
+    session.tunnel.Connect(target);
+    Wait(session);
+    const auto failed = session.tunnel.Snapshot().errors.failure;
+    Require(failed && failed->PartoutError() &&
+            failed->PartoutError()->Code().value == Partout::Models::PartoutErrorCode::ioFailure,
+            "Lost native connection failure");
+    PresentError(nullptr, *failed);
+    const auto timeout_message = Localized(StringKey::ErrorsAppTunnel) + " " + Localized(StringKey::GlobalNounsTimeout) + ".";
+    Require(dialogs.messages.back() == timeout_message,
+            "Connection alert ignored the plugin timeout");
+    session.tunnel.ClearOperationError();
+    Require(Tunnels::TransferText(session.tunnel.Snapshot(), vpn.id) == Localized(StringKey::GlobalNounsTimeout),
+            "Dismissing the alert cleared the inactive profile's error");
+
+    // The last poll missed either both profiles or just the other profile.
+    native->reject_registration = true;
+    auto &other_values = (*native->stores)["second"];
+    for (bool target_visible : {false, true}) {
+        native->values["lastErrorCode"] = R"("timeout")";
+        native->values["dataCount"] = R"({"received":123,"sent":45})";
+        other_values["lastErrorCode"] = R"("dnsFailure")";
+        std::vector<Partout::Models::TunnelSnapshot> poll;
+        if (target_visible) poll.push_back(vpn);
+        poll.swap(native->snapshots);
+        session.tunnel.Refresh();
+        Wait(session);
+        poll.swap(native->snapshots);
+        Require(session.tunnel.Snapshot().tunnels.size() == poll.size(), "Unexpected profile count before retry");
+
+        session.tunnel.Connect(target);
+        Wait(session);
+        const auto rejected = session.tunnel.Snapshot().errors.failure;
+        Require(rejected && !rejected->ConnectionErrorCode(), "Registration failure reused the previous timeout");
+        Require(native->values.count("dataCount") == 1, "App cleared the transfer count before plugin startup");
+        Require(!other_values.count("lastErrorCode"), "App left another profile's error behind");
+        Require(Tunnels::TransferText(session.tunnel.Snapshot(), vpn.id).empty(), "Stale timeout after failed registration");
+        session.tunnel.ClearOperationError();
+    }
+    native->reject_registration = false;
+    native->values["lastErrorCode"] = R"("timeout")";
+    session.tunnel.Refresh();
+    Wait(session);
+    native->failure = [] {
+        throw Partout::PartoutError({Partout::Models::PartoutErrorCode::ioFailure});
+    };
+    target.id = "other";
+    session.tunnel.Connect(target);
+    Require(Tunnels::TransferText(session.tunnel.Snapshot(), vpn.id).empty(), "Old error visible during new attempt");
+    Wait(session);
+    Require(Tunnels::TransferText(session.tunnel.Snapshot(), vpn.id).empty(), "Old error returned after refresh");
+    const auto other = session.tunnel.Snapshot().errors.failure;
+    Require(other && !other->ConnectionErrorCode(), "Connection alert used another profile's error");
+    PresentError(nullptr, *other);
+    auto fallback = Localized(StringKey::ErrorsAppPartout);
+    fallback.Replace("%@", "ioFailure");
+    Require(dialogs.messages.back() == fallback, "Missing connection error lost its fallback");
+    session.tunnel.ClearOperationError();
 
     native->failure = [] {
         throw Partout::PartoutError({Partout::Models::PartoutErrorCode::operationCancelled});

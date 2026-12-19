@@ -10,6 +10,8 @@
 #include "AppConstants_log.h"
 #include <partout/Json.h>
 #include "../../app/context/CrossConstants.h"
+#include "../../app/strings/Catalog.h"
+#include "../../app/strings/ErrorKeys.h"
 
 #include <atomic>
 #include <chrono>
@@ -29,6 +31,7 @@
 #include <winrt/Windows.Networking.Vpn.h>
 #include <winrt/Windows.Storage.h>
 #include <winrt/Windows.System.Threading.h>
+#include <winrt/Windows.System.UserProfile.h>
 #include <winrt/base.h>
 
 #include <partout/winrt/VpnChannelRuntime.h>
@@ -36,6 +39,13 @@
 namespace {
 
 constexpr std::wstring_view BackgroundTaskClass = Passepartout::PackageConstants::BackgroundTask;
+
+std::string LocalizeError(const Partout::Models::PartoutErrorPair &error) {
+    const auto key = Passepartout::Strings::ConnectionStatusKey(error).value_or(Passepartout::StringKey::ErrorsTunnelGeneric);
+    const auto languages = winrt::Windows::System::UserProfile::GlobalizationPreferences::Languages();
+    const auto locale = languages.Size() ? winrt::to_string(languages.GetAt(0)) : "en";
+    return Passepartout::Strings::LocalizedUTF8(key, locale);
+}
 
 void LogPartoutModulePath() noexcept {
     try {
@@ -208,7 +218,9 @@ struct ChannelSession {
             }
         }
         runtime = std::make_unique<Partout::VpnChannelRuntime>(
-            channel, profile, options, std::move(controller_options));
+            channel, profile, options, Passepartout::CrossConstants.app.name,
+            std::move(controller_options), LocalizeError
+        );
     }
 
     void Cancel() noexcept {

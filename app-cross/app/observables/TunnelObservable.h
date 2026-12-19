@@ -49,10 +49,12 @@ private:
     void Remove(std::string id);
     ProfileManager &profiles_;
     std::size_t profile_subscription_;
-    void Post(std::function<void()> operation, bool foreground = true);
+    void Post(std::function<void()> operation, bool foreground = true,
+        std::optional<std::string> connecting_id = {});
     void FinishOperation();
     Worker &executor_;
     std::unique_ptr<Partout::Tunnel> tunnel_;
+    bool last_error_cleared_ = true;
     State snapshot_;
     std::size_t pending_operations_ = 0;
 };

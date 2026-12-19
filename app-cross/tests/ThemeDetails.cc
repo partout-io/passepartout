@@ -53,6 +53,9 @@ int main(int argc, char **argv) {
     {
         using namespace Passepartout;
         using Code = Partout::Models::PartoutErrorCode;
+        if (Localized(StringKey::GlobalNounsTimeout, "fr-FR") != wxString::FromUTF8("Délai d'attente")) return 92;
+        if (Localized(StringKey::ErrorsTunnelGeneric, "zh-Hans-CN") != wxString::FromUTF8("失败")) return 93;
+        if (Localized(StringKey::ErrorsTunnelGeneric, "und") != "Failed") return 94;
         if (Errors::LocalizedConnectionDescription("openVPN.tlsFailure") != Localized(StringKey::ErrorsTunnelTls)) return 30;
         if (Errors::LocalizedConnectionDescription("openVPN.future") != Localized(StringKey::ErrorsTunnelGeneric)) return 31;
         if (Errors::LocalizedConnectionDescription("App.providersRemoved") != Localized(StringKey::ErrorsTunnelGeneric)) return 32;

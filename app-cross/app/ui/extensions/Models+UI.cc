@@ -9,6 +9,7 @@
 #include "../../strings/Strings.h"
 #include "../../strings/Unlocalized.h"
 #include <wx/string.h>
+#include <wx/numformatter.h>
 #include <algorithm>
 #include <iomanip>
 #include <sstream>
@@ -58,6 +59,21 @@ std::string Profiles::TransferText(
 }
 
 namespace Passepartout::Tunnels {
+wxString TransferText(const TunnelObservable::State &state, const std::string &id) {
+    if (!state.available || state.errors.unobservable_profiles.count(id)) return {};
+    for (const auto &tunnel : state.tunnels) {
+        if (tunnel.id != id) continue;
+        if (tunnel.lastErrorCode) return Errors::LocalizedConnectionDescription(*tunnel.lastErrorCode);
+        if (tunnel.status.value != Status::connected || !tunnel.transfer) return {};
+        const auto &transfer = *tunnel.transfer;
+        if (transfer.received < 0 || transfer.sent < 0) return {};
+        return wxString::FromUTF8(Profiles::TransferText(transfer, [](double value, int precision) {
+            return wxNumberFormatter::ToString(value, precision, wxNumberFormatter::Style_WithThousandsSep).ToStdString(wxConvUTF8);
+        }));
+    }
+    return {};
+}
+
 ToggleState StateForProfile(const TunnelObservable::State &state, const std::string &id) {
     ToggleState result;
     for (const auto &tunnel : state.tunnels) {
@@ -199,6 +215,9 @@ wxString LocalizedConnectionDescription(const std::string &code) {
 }
 
 wxString LocalizedMessage(const AppError &error) {
+    if (const auto &code = error.ConnectionErrorCode()) {
+        return Localized(StringKey::ErrorsAppTunnel) + " " + LocalizedConnectionDescription(*code) + ".";
+    }
     if (const auto message = ImportDescription(error.Cause())) return *message;
     const auto module = Localized(StringKey::GlobalNounsUnknown);
     using AppCode = Models::AppErrorCode;

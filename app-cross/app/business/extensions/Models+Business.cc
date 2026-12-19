@@ -178,6 +178,7 @@ void Credits::Filter(Models::Credits &credits, Models::Platform::ePlatform platf
 }
 
 std::vector<AppTunnelInfo> Passepartout::Tunnels::Info(const std::vector<Partout::Models::TunnelSnapshot> &snapshots) {
+    using Connection = Partout::Models::ConnectionStatus;
     std::vector<AppTunnelInfo> result;
     for (const auto &snapshot : snapshots) {
         AppTunnelInfo info{};
@@ -200,6 +201,15 @@ std::vector<AppTunnelInfo> Passepartout::Tunnels::Info(const std::vector<Partout
                 break;
             case Partout::Models::TunnelStatus::active:
                 info.status.value = Status::connected;
+                // Like Swift's TunnelStatus.considering, only refine an active OS tunnel.
+                if (snapshot.environment) {
+                    switch (snapshot.environment->connectionStatus.value) {
+                        case Connection::connecting: info.status.value = Status::connecting; break;
+                        case Connection::disconnecting: info.status.value = Status::disconnecting; break;
+                        case Connection::disconnected: info.status.value = Status::disconnected; break;
+                        default: break;
+                    }
+                }
                 break;
             case Partout::Models::TunnelStatus::deactivating:
                 info.status.value = Status::disconnecting;
