@@ -86,7 +86,7 @@ void TunnelObservable::Post(
             }
         }
         auto state = ReadState(*tunnel_);
-        if (failure && connecting_id && !state.errors.unobservable_profiles.count(*connecting_id)) {
+        if (failure && connecting_id && last_error_cleared_ && !state.errors.unobservable_profiles.count(*connecting_id)) {
             for (const auto &info : state.tunnels) {
                 if (info.id == *connecting_id && info.lastErrorCode) {
                     failure->SetConnectionErrorCode(*info.lastErrorCode);
@@ -122,6 +122,12 @@ std::optional<InteractiveLogin> TunnelObservable::Connect(
     }
     const auto id = profile.id;
     Post([this, profile = std::move(profile), credentials = std::move(credentials)] {
+        // A registration or handover failure can precede plugin startup.
+        last_error_cleared_ = true;
+        for (const auto &[id, environment] : tunnel_->AllEnvironments()) {
+            const bool removed = environment.RemoveEnvironmentValue(Partout::TunnelEnvironment::LastErrorCodeKey);
+            if (id == profile.id) last_error_cleared_ = removed;
+        }
         // Preserve the installed profile; the VPN plugin suppresses unimplemented features.
         tunnel_->Connect(profile, credentials);
     }, true, id);

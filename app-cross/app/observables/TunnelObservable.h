@@ -54,6 +54,7 @@ private:
     void FinishOperation();
     Worker &executor_;
     std::unique_ptr<Partout::Tunnel> tunnel_;
+    bool last_error_cleared_ = true;
     State snapshot_;
     std::size_t pending_operations_ = 0;
 };

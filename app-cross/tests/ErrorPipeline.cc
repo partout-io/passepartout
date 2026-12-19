@@ -33,25 +33,40 @@ class Strategy final : public Partout::TunnelStrategy {
 public:
     std::function<void()> failure = [] {};
     std::vector<Partout::Models::TunnelSnapshot> snapshots;
-    std::map<std::string, std::string> values;
+    using Values = std::map<std::string, std::string>;
+    std::shared_ptr<std::map<std::string, Values>> stores = std::make_shared<std::map<std::string, Values>>();
+    Values &values = (*stores)["vpn"];
     std::vector<Partout::Models::TunnelSnapshot> Fetch() override {
         auto result = snapshots;
-        const Partout::TunnelEnvironmentReader reader([this](const std::string &key) -> std::optional<std::string> {
-            const auto it = values.find(key);
-            if (it == values.end()) return {};
-            return it->second;
-        });
         for (auto &snapshot : result) {
-            if (snapshot.id == "vpn") snapshot.environment = reader.SnapshotEnvironment(snapshot.status);
+            snapshot.environment = Environment(snapshot.id)->SnapshotEnvironment(snapshot.status);
         }
         return result;
     }
 
-    void Save(const Partout::Models::TaggedProfile &) override {}
+    std::optional<Partout::TunnelEnvironment> Environment(const std::string &id) const override {
+        return Partout::TunnelEnvironment(
+            [stores = stores, id](const std::string &key) -> std::optional<std::string> {
+                const auto &store = (*stores)[id];
+                const auto it = store.find(key);
+                if (it == store.end()) return {};
+                return it->second;
+            },
+            [stores = stores, id](const std::string &key) {
+                (*stores)[id].erase(key);
+                return true;
+            }
+        );
+    }
 
-    void Connect(const std::string &) override {
-        // Simulate the Windows plugin starting a new session.
-        values.clear();
+    bool reject_registration = false;
+    void Save(const Partout::Models::TaggedProfile &) override {
+        if (reject_registration) throw Partout::PartoutError({Partout::Models::PartoutErrorCode::ioFailure});
+    }
+
+    void Connect(const std::string &id) override {
+        // The plugin resets only the environment of the profile being started.
+        (*stores)[id].clear();
         failure();
     }
 
@@ -280,6 +295,9 @@ void Passepartout::Tests::TestErrorPipeline() {
         native->values["lastErrorCode"] = R"("timeout")";
         throw Partout::PartoutError({Partout::Models::PartoutErrorCode::ioFailure});
     };
+    auto &second = native->snapshots.emplace_back();
+    second.id = "second";
+    second.status.value = Partout::Models::TunnelStatus::inactive;
     auto &vpn = native->snapshots.emplace_back();
     vpn.id = "vpn";
     vpn.status.value = Partout::Models::TunnelStatus::inactive;
@@ -299,6 +317,23 @@ void Passepartout::Tests::TestErrorPipeline() {
     Require(Tunnels::TransferText(session.tunnel.Snapshot(), vpn.id) == Localized(StringKey::GlobalNounsTimeout),
             "Dismissing the alert cleared the inactive profile's error");
 
+    // Retrying the same profile can fail before the plugin's Connect callback.
+    native->reject_registration = true;
+    auto &other_values = (*native->stores)["second"];
+    other_values["lastErrorCode"] = R"("dnsFailure")";
+    native->values["dataCount"] = R"({"received":123,"sent":45})";
+    session.tunnel.Connect(target);
+    Wait(session);
+    const auto rejected = session.tunnel.Snapshot().errors.failure;
+    Require(rejected && !rejected->ConnectionErrorCode(), "Registration failure reused the previous timeout");
+    Require(native->values.count("dataCount") == 1, "App cleared the transfer count before plugin startup");
+    Require(!other_values.count("lastErrorCode"), "App left another profile's error behind");
+    Require(Tunnels::TransferText(session.tunnel.Snapshot(), vpn.id).empty(), "Stale timeout after failed registration");
+    session.tunnel.ClearOperationError();
+    native->reject_registration = false;
+    native->values["lastErrorCode"] = R"("timeout")";
+    session.tunnel.Refresh();
+    Wait(session);
     native->failure = [] {
         throw Partout::PartoutError({Partout::Models::PartoutErrorCode::ioFailure});
     };
