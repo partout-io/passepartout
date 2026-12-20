@@ -4,7 +4,7 @@
 
 #include "business/strategy/ConfigurationFiles.h"
 #include "ui/platform/FileActivationInbox.h"
-#include "business/extensions/Models+Business.h"
+#include "../shared/business/extensions/Models+Business.h"
 #include "observables/AppError.h"
 #include <cassert>
 #include <iostream>

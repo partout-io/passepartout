@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "Models+UI.h"
-#include "../../business/extensions/Models+Business.h"
+#include "../../../shared/business/extensions/Models+Business.h"
 #include "../../observables/ProfileObservable.h"
-#include "../../strings/ErrorKeys.h"
+#include "../../../shared/strings/ErrorKeys.h"
 #include "../../strings/Strings.h"
 #include "../../strings/Unlocalized.h"
 #include <wx/string.h>

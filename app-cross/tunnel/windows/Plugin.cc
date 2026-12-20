@@ -4,14 +4,14 @@
 
 #include <partout/Log.h>
 #include "PackageConstants.h"
-#include "../UnimplementedFeatures.h"
+#include "../../shared/UnimplementedFeatures.h"
 #include "TunnelDefaults.h"
 #include "AppPreferences.h"
 #include "AppConstants_log.h"
 #include <partout/Json.h>
-#include "../../app/context/CrossConstants.h"
-#include "../../app/strings/Catalog.h"
-#include "../../app/strings/ErrorKeys.h"
+#include "../../shared/context/CrossConstants.h"
+#include "../../shared/strings/Catalog.h"
+#include "../../shared/strings/ErrorKeys.h"
 
 #include <atomic>
 #include <chrono>

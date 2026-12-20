@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "Issue.h"
-#include "../../business/extensions/Models+Business.h"
+#include "../../../shared/business/extensions/Models+Business.h"
 #include "SettingsResources.h"
 #include <random>
 #include <windows.h>

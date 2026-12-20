@@ -4,7 +4,7 @@
 
 #pragma once
 #include "../theme/ThemeDetailView.h"
-#include "../../business/models/InteractiveLogin.h"
+#include "../../../shared/business/models/InteractiveLogin.h"
 
 namespace Passepartout {
 class InteractiveLoginView final : public ThemeDetailView {

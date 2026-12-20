@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "Strings.h"
-#include "Catalog.h"
+#include "../../shared/strings/Catalog.h"
 #include <wx/intl.h>
 
 wxString Passepartout::Localized(StringKey key, const wxString &locale) {

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "WindowsPreferencesRepository.h"
-#include "../extensions/Models+Business.h"
+#include "../../../shared/business/extensions/Models+Business.h"
 #include <roapi.h>
 #include <winrt/Windows.Foundation.Collections.h>
 #include <winrt/Windows.Storage.h>

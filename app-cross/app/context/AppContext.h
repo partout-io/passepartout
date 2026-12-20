@@ -6,7 +6,7 @@
 #include "../observables/ProfileObservable.h"
 #include "../observables/TunnelObservable.h"
 #include "ContextExtensions.h"
-#include "CrossConstants.h"
+#include "../../shared/context/CrossConstants.h"
 #include "../business/strategy/WireGuardKeyGenerator.h"
 #include "../observables/UserPreferencesObservable.h"
 #include "../observables/ConfigObservable.h"

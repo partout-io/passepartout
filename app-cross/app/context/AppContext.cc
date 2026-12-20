@@ -10,9 +10,9 @@
 #include "../business/strategy/PartoutWireGuardKeyGenerator.h"
 #include "ContextExtensions.h"
 #include "../business/managers/ProfileManager.h"
-#include "../business/strategy/FileProfileRepository.h"
+#include "../../shared/business/strategy/FileProfileRepository.h"
 #include "SettingsResources.h"
-#include "../business/extensions/Models+Business.h"
+#include "../../shared/business/extensions/Models+Business.h"
 #include <partout/Runtime.h>
 #include <stdexcept>
 

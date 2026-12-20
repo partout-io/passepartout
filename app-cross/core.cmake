@@ -24,7 +24,7 @@ function(configure_application_core)
     include("${CMAKE_CURRENT_FUNCTION_LIST_DIR}/filenames.cmake")
     include("${CMAKE_CURRENT_FUNCTION_LIST_DIR}/files.cmake")
 
-    include("${CMAKE_CURRENT_FUNCTION_LIST_DIR}/models.cmake")
+    include("${CMAKE_CURRENT_FUNCTION_LIST_DIR}/shared.cmake")
 
     # Shared application state and persistence
     find_package(Threads REQUIRED)
@@ -51,7 +51,7 @@ function(configure_application_core)
         PASSEPARTOUT_APP_VERSION="${PASSEPARTOUT_APP_VERSION}"
         PASSEPARTOUT_APP_BUILD=${PASSEPARTOUT_APP_BUILD})
     target_link_libraries(passepartout-core
-        PUBLIC passepartout-identity passepartout-models Partout::Partout Threads::Threads
+        PUBLIC passepartout-shared Threads::Threads
         PRIVATE Partout::Headers)
     if(WIN32)
         target_link_libraries(passepartout-core PRIVATE ole32)

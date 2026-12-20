@@ -6,7 +6,7 @@
 #include "MainThread.h"
 #include "AppError.h"
 #include "../business/extensions/EventEmitter.h"
-#include "../business/extensions/Models+Business.h"
+#include "../../shared/business/extensions/Models+Business.h"
 
 namespace Passepartout {
 class ProfileEditor final {

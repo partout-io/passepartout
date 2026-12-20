@@ -5,7 +5,7 @@
 #pragma once
 #include "MainThread.h"
 #include "Issue.h"
-#include "../context/CrossConstants.h"
+#include "../../shared/context/CrossConstants.h"
 #include <functional>
 #include <string>
 #include <optional>
