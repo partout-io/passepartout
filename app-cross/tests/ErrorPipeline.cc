@@ -170,6 +170,12 @@ void Passepartout::Tests::TestErrorPipeline() {
     Require(Errors::LocalizedMessage(AppError(Models::AppErrorCode::invalidField)) ==
             Localized(StringKey::ErrorsAppInvalidFields), "Invalid-field wording differs from Android"
     );
+    const auto unrelated = AppError::FromException(std::make_exception_ptr(
+        Partout::PartoutError({Partout::Models::PartoutErrorCode::conflict})
+    ));
+    Require(unrelated.Code().value == Models::AppErrorCode::partout &&
+            Errors::LocalizedMessage(unrelated) != Localized(StringKey::ErrorsAppDuplicateProfileName),
+            "An unrelated conflict was presented as a duplicate VPN name");
     Require(Errors::LocalizedMessage(AppError(Models::AppErrorCode::importError)) ==
             Localized(StringKey::ErrorsAppImportGeneric), "Missing import alert");
     Require(Errors::LocalizedMessage(AppError(Models::AppErrorCode::ioFailure)) ==
@@ -352,6 +358,10 @@ void Passepartout::Tests::TestErrorPipeline() {
         Wait(session);
         const auto rejected = session.tunnel.Snapshot().errors.failure;
         Require(rejected && !rejected->ConnectionErrorCode(), "Registration failure reused the previous timeout");
+        Require(rejected->Code().value == Models::AppErrorCode::existingProfileName &&
+                rejected->DiagnosticCode() == "App.existingProfileName" && rejected->PartoutError() &&
+                rejected->PartoutError()->Code().value == Partout::Models::PartoutErrorCode::conflict,
+                "Registration conflict lost its app code or underlying cause");
         PresentError(nullptr, *rejected);
         Require(dialogs.messages.back() == Localized(StringKey::ErrorsAppDuplicateProfileName),
                 "A VPN name conflict should tell the user to rename the profile");
@@ -360,6 +370,20 @@ void Passepartout::Tests::TestErrorPipeline() {
         Require(Tunnels::TransferText(session.tunnel.Snapshot(), vpn.id).empty(), "Stale timeout after failed registration");
         session.tunnel.ClearOperationError();
     }
+    // The previous VPN is still disconnecting, so registration runs on the next poll.
+    native->snapshots.front().status.value = Partout::Models::TunnelStatus::deactivating;
+    session.tunnel.Connect(target);
+    Wait(session);
+    Require(session.tunnel.Snapshot().pending_profile == target.id, "Registration was not deferred");
+    native->snapshots.front().status.value = Partout::Models::TunnelStatus::inactive;
+    native->values["lastErrorCode"] = R"("timeout")";
+    session.tunnel.Refresh();
+    Wait(session);
+    const auto deferred = session.tunnel.Snapshot().errors.failure;
+    Require(deferred && deferred->Code().value == Models::AppErrorCode::existingProfileName &&
+            Errors::LocalizedMessage(*deferred) == Localized(StringKey::ErrorsAppDuplicateProfileName),
+            "Deferred registration lost the name conflict");
+    session.tunnel.ClearOperationError();
     native->reject_registration = false;
     native->values["lastErrorCode"] = R"("timeout")";
     session.tunnel.Refresh();

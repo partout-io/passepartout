@@ -31,7 +31,7 @@ import kotlinx.serialization.Serializable
 /**
  * 
  *
- * Values: binaryFile,corruptProviderModule,couldNotLaunch,emptyProducts,emptyProfileName,encoding,importError,incompatibleModules,incompleteModule,ineligibleProfile,interactiveLogin,invalidField,ioFailure,malformedModule,moduleRequiresConnection,multipleTunnels,noActiveModules,notFound,other,partout,permissionDenied,providersRemoved,rateLimit,systemExtension,timeout,unexpectedResponse,urlRequestFailed,urlRequestUnavailable,verificationReceiptIsLoading,verificationRequiredFeatures,webReceiver,webUploader
+ * Values: binaryFile,corruptProviderModule,couldNotLaunch,emptyProducts,emptyProfileName,encoding,existingProfileName,importError,incompatibleModules,incompleteModule,ineligibleProfile,interactiveLogin,invalidField,ioFailure,malformedModule,moduleRequiresConnection,multipleTunnels,noActiveModules,notFound,other,partout,permissionDenied,providersRemoved,rateLimit,systemExtension,timeout,unexpectedResponse,urlRequestFailed,urlRequestUnavailable,verificationReceiptIsLoading,verificationRequiredFeatures,webReceiver,webUploader
  */
 @Serializable
 enum class AppErrorCode(val value: kotlin.String) {
@@ -53,6 +53,9 @@ enum class AppErrorCode(val value: kotlin.String) {
 
     @SerialName(value = "encoding")
     encoding("encoding"),
+
+    @SerialName(value = "existingProfileName")
+    existingProfileName("existingProfileName"),
 
     @SerialName(value = "importError")
     importError("importError"),

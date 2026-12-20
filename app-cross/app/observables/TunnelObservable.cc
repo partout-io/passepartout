@@ -7,6 +7,20 @@
 #include <algorithm>
 
 namespace {
+void RunTunnelOperation(
+    Partout::Tunnel &tunnel, const std::function<void()> &operation, std::optional<std::string> &connecting_id
+) try {
+    operation();
+    // Registration can also happen on a later poll. Advance clears the pending ID on failure.
+    connecting_id = tunnel.PendingProfile();
+    tunnel.Advance();
+} catch (const Partout::PartoutError &error) {
+    if (!connecting_id || error.Code().value != Partout::Models::PartoutErrorCode::conflict) throw;
+    // Registration failed before the plugin started. Ignore any previous connection error.
+    connecting_id.reset();
+    throw Passepartout::AppError(Passepartout::Models::AppErrorCode::existingProfileName, std::current_exception());
+}
+
 Passepartout::TunnelObservable::State ReadState(Partout::Tunnel &tunnel) {
     Passepartout::TunnelObservable::State state;
     try {
@@ -74,10 +88,7 @@ void TunnelObservable::Post(
     const auto accepted = executor_.Post([this, operation = std::move(operation), foreground, connecting_id]() mutable {
         std::optional<AppError> failure;
         try {
-            operation();
-            // Advance clears the pending profile on failure, including during a later poll.
-            connecting_id = tunnel_->PendingProfile();
-            tunnel_->Advance();
+            RunTunnelOperation(*tunnel_, operation, connecting_id);
         } catch (...) {
             const auto error = AppError::FromCurrentException();
             if (!error.IsCancellation()) {

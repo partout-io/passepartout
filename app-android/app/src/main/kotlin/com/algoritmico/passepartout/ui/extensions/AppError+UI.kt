@@ -34,6 +34,7 @@ fun AppError.localizedMessage(): String {
         AppErrorCode.emptyProducts -> stringResource(R.string.errors_app_empty_products)
         AppErrorCode.emptyProfileName -> stringResource(R.string.errors_app_empty_profile_name)
         AppErrorCode.encoding -> detail ?: stringResource(R.string.errors_app_other)
+        AppErrorCode.existingProfileName -> stringResource(R.string.errors_app_duplicate_profile_name)
         AppErrorCode.importError -> stringResource(R.string.errors_app_parsing)
             .appending(detail, separator = " ")
         AppErrorCode.incompatibleModules -> stringResource(R.string.errors_app_incompatible_modules)

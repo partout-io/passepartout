@@ -86,7 +86,9 @@ bool AppError::IsCancellation() const {
 
 std::string AppError::DiagnosticCode() const {
     // Only schema-owned codes are logged; parser details and native causes stay private.
-    if (const auto native = PartoutError()) return std::string(PartoutCodePrefix) + native->Code().ToString();
+    if (code_.value == Models::AppErrorCode::partout) {
+        if (const auto native = PartoutError()) return std::string(PartoutCodePrefix) + native->Code().ToString();
+    }
     return std::string(AppCodePrefix) + code_.ToString();
 }
 
