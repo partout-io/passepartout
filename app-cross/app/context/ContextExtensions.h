@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #pragma once
-#include "../business/extensions/Models+Business.h"
+#include "../../shared/business/extensions/Models+Business.h"
 #include "../business/strategy/HttpClient.h"
 #include "../business/strategy/PreferencesRepository.h"
 #include "AppConstants.h"

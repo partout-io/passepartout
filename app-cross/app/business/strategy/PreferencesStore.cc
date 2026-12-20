@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "PreferencesStore.h"
-#include "../extensions/Models+Business.h"
+#include "../../../shared/business/extensions/Models+Business.h"
 
 namespace Passepartout {
 PreferencesStore::PreferencesStore(std::unique_ptr<PreferencesRepository> repository)

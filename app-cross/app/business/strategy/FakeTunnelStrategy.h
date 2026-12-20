@@ -4,7 +4,7 @@
 
 #pragma once
 #include <partout/tunnel/TunnelStrategy.h>
-#include "../extensions/Models+Business.h"
+#include "../../../shared/business/extensions/Models+Business.h"
 
 namespace Passepartout {
 // A deterministic development dependency; never selected silently in production.

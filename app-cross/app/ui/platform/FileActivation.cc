@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "FileActivation.h"
-#include "../../business/extensions/Models+Business.h"
+#include "../../../shared/business/extensions/Models+Business.h"
 #include "../../observables/AppError.h"
 #ifdef _WIN32
 #include <windows.h>

@@ -4,7 +4,7 @@
 
 #include "ContextExtensions.h"
 #include "AppConstantsResource.h"
-#include "CrossConstants.h"
+#include "../../shared/context/CrossConstants.h"
 #include "../business/extensions/AppConstantsExtensions.h"
 #include "../business/strategy/FakeTunnelStrategy.h"
 #include <partout/Runtime.h>

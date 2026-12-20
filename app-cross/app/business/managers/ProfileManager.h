@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #pragma once
-#include "../strategy/ProfileRepository.h"
+#include "../../../shared/business/strategy/ProfileRepository.h"
 #include "../extensions/EventEmitter.h"
 #include "Event.h"
 #include <functional>

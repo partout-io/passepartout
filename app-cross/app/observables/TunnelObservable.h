@@ -6,8 +6,8 @@
 #include "MainThread.h"
 #include "AppError.h"
 #include "../business/extensions/EventEmitter.h"
-#include "../business/extensions/Models+Business.h"
-#include "../business/models/InteractiveLogin.h"
+#include "../../shared/business/extensions/Models+Business.h"
+#include "../../shared/business/models/InteractiveLogin.h"
 #include "Worker.h"
 #include "../business/managers/ProfileManager.h"
 #include <partout/tunnel/Tunnel.h>

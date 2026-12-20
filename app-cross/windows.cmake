@@ -57,8 +57,6 @@ function(configure_windows_targets)
 
     # The host loads the plugin dynamically; only the plugin links to Partout.
     add_library(passepartout-vpnplugin SHARED
-        "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/app/strings/Catalog.cc"
-        "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/app/strings/ErrorKeys.cc"
         "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/tunnel/windows/Plugin.cc"
         "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/tunnel/windows/plugin.def"
     )
@@ -79,8 +77,9 @@ function(configure_windows_targets)
         target_link_libraries(${PLUGIN_TARGET} PRIVATE windowsapp runtimeobject)
     endforeach()
     target_compile_options(passepartout-vpnplugin PRIVATE /utf-8)
-    include("${CMAKE_CURRENT_FUNCTION_LIST_DIR}/models.cmake")
-    target_link_libraries(passepartout-vpnplugin PRIVATE passepartout-identity passepartout-models)
+    include("${CMAKE_CURRENT_FUNCTION_LIST_DIR}/shared.cmake")
+    target_link_libraries(passepartout-vpnplugin PRIVATE passepartout-shared)
+    target_link_options(passepartout-vpnplugin PRIVATE /OPT:REF)
     target_link_partout_runtime(passepartout-vpnplugin)
     set_target_properties(passepartout-vpnplugin PROPERTIES
         PREFIX ""

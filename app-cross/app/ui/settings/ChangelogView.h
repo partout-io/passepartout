@@ -6,7 +6,7 @@
 #include "../extensions/StateObserver.h"
 #include "../../observables/VersionObservable.h"
 #include "../theme/ThemeDetailView.h"
-#include "../../context/CrossConstants.h"
+#include "../../../shared/context/CrossConstants.h"
 #include "AppConstants_github.h"
 
 namespace Passepartout {

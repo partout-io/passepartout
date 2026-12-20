@@ -4,7 +4,7 @@
 
 #pragma once
 #include <wx/string.h>
-#include "StringKey.h"
+#include "../../shared/strings/StringKey.h"
 
 namespace Passepartout {
 // Apple resource keys, with the system language and then English as fallback.

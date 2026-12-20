@@ -3,12 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "MainThreadQueue.h"
-#include "../tunnel/UnimplementedFeatures.h"
+#include "../shared/UnimplementedFeatures.h"
 #include <partout/extensions/ProfileExtensions.h>
-#include "business/strategy/FileProfileRepository.h"
+#include "../shared/business/strategy/FileProfileRepository.h"
 #include "business/strategy/FakeTunnelStrategy.h"
 #include "observables/ProfileEditor.h"
-#include "business/models/InteractiveLogin.h"
+#include "../shared/business/models/InteractiveLogin.h"
 #include "observables/TunnelObservable.h"
 #include "observables/ProfileObservable.h"
 #include "ObservableFixture.h"

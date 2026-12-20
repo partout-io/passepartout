@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "ConfigurationFiles.h"
-#include "../extensions/Models+Business.h"
+#include "../../../shared/business/extensions/Models+Business.h"
 #include <utility>
 
 namespace Passepartout {

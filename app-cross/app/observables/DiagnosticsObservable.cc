@@ -6,7 +6,7 @@
 #include "../context/AppLog.h"
 #include "SettingsResources.h"
 #include "AppError.h"
-#include "../business/extensions/Models+Business.h"
+#include "../../shared/business/extensions/Models+Business.h"
 #include <cerrno>
 #include <algorithm>
 #include <fstream>

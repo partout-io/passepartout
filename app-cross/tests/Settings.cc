@@ -14,7 +14,7 @@
 #include "observables/DiagnosticsObservable.h"
 #include "SettingsResources.h"
 #include "context/AppLog.h"
-#include "business/extensions/Models+Business.h"
+#include "../shared/business/extensions/Models+Business.h"
 #include "observables/UserPreferencesObservable.h"
 #include "observables/ConfigObservable.h"
 #include "observables/CreditsObservable.h"
