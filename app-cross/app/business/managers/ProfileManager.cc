@@ -30,7 +30,7 @@ Profile ProfileManager::ImportText(const std::string &text, const std::string &n
         throw ProfileException(ProfileException::Code::BinaryConfiguration);
     auto profile = importer_(text, name, passphrase);
     if (profile.name.empty()) profile.name = name;
-    Profiles::ValidateIdentity(profile);
+    Profiles::Validate(profile);
     // An import must not silently replace an existing profile, especially one
     // currently in use. Explicit replacement can be added as a separate action.
     for (const auto &existing : profiles_) {
@@ -51,7 +51,7 @@ Profile ProfileManager::ImportText(const std::string &text, const std::string &n
 void ProfileManager::Update(const Profile &original, const Profile &replacement) {
     if (original.id != replacement.id || Find(original.id) != original)
         throw std::runtime_error("The profile changed while it was being edited.");
-    Profiles::ValidateIdentity(replacement);
+    Profiles::Validate(replacement);
     if (original == replacement) throw std::runtime_error("The profile has no changes.");
     auto committed = profiles_;
     for (auto &profile : committed) {

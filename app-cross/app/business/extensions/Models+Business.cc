@@ -6,7 +6,6 @@
 #include <partout.h>
 #include <algorithm>
 #include <type_traits>
-#include <cctype>
 #include <fstream>
 #include <stdexcept>
 #include <limits>
@@ -61,21 +60,6 @@ std::string Passepartout::Profiles::ConfigurationName(const std::filesystem::pat
     return std::string(reinterpret_cast<const char *>(name.data()), name.size());
 }
 
-bool Passepartout::Profiles::IsSafeId(const std::string &id) {
-    auto upper = id;
-    std::transform(upper.begin(), upper.end(), upper.begin(), [](unsigned char c) {
-        return static_cast<char>(std::toupper(c));
-    });
-    if (upper == "CON" || upper == "PRN" || upper == "AUX" || upper == "NUL" ||
-        (upper.size() == 4 && (upper.substr(0, 3) == "COM" || upper.substr(0, 3) == "LPT") &&
-         upper[3] >= '0' && upper[3] <= '9')) return false;
-    return !id.empty() && id.size() <= 128 &&
-        std::all_of(id.begin(), id.end(), [](unsigned char c) {
-            return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
-                (c >= '0' && c <= '9') || c == '-' || c == '_';
-        });
-}
-
 std::optional<Passepartout::InteractiveLogin> Passepartout::Profiles::InteractiveLoginFor(const Profile &profile) {
     for (const auto &tagged : profile.modules) {
         const auto *openvpn = std::get_if<Partout::Models::TaggedModuleOpenVpn>(&tagged);
@@ -119,9 +103,8 @@ void Passepartout::Profiles::Sort(std::vector<Profile> &profiles) {
 
 Passepartout::ProfileException::ProfileException(Code value, std::exception_ptr cause) : code(value), reason(cause) {}
 
-void Passepartout::Profiles::ValidateIdentity(const Profile &profile) {
+void Passepartout::Profiles::Validate(const Profile &profile) {
     if (profile.name.empty()) throw ProfileException(ProfileException::Code::EmptyName);
-    if (!IsSafeId(profile.id)) throw ProfileException(ProfileException::Code::InvalidId);
 }
 
 std::string Passepartout::Profiles::ReadConfiguration(const std::filesystem::path &path) {

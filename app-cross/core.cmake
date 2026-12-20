@@ -53,6 +53,9 @@ function(configure_application_core)
     target_link_libraries(passepartout-core
         PUBLIC passepartout-identity passepartout-models Partout::Partout Threads::Threads
         PRIVATE Partout::Headers)
+    if(WIN32)
+        target_link_libraries(passepartout-core PRIVATE ole32)
+    endif()
     target_include_directories(passepartout-core PUBLIC "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/app"
         "${CMAKE_CURRENT_BINARY_DIR}/generated")
 

@@ -21,7 +21,7 @@
 namespace {
 Passepartout::Profile Example() {
     Passepartout::Profile profile{};
-    profile.id = "editor-id";
+    profile.id = "abcdef01-2345-4678-9abc-000000000001";
     profile.name = "Original";
     Partout::Models::TaggedModuleOpenVpn openvpn{};
     openvpn.value.id = "openvpn-id";
@@ -239,7 +239,7 @@ int main() {
         assert(backend->saved.name == "Saved while active");
         // Reload changes stored profiles only; deletion explicitly removes native registrations.
         auto imported = original;
-        imported.id = "saved-import";
+        imported.id = "abcdef01-2345-4678-9abc-000000000002";
         repository.Save(imported);
         auto untracked = original;
         untracked.id = "untracked";
