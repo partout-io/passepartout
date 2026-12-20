@@ -33,7 +33,7 @@ AppCode::eAppErrorCode StorageCode(const Passepartout::StorageException &error) 
         case Code::Read:
         case Code::Write: return SystemCode(error.native, AppCode::ioFailure);
         case Code::Missing: return AppCode::notFound;
-        case Code::Binary: return AppCode::binaryFile;
+        case Code::Binary:
         case Code::Encoding: return AppCode::encoding;
         case Code::InvalidFile:
         case Code::Empty:

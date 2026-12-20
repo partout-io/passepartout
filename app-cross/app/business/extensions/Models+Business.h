@@ -6,7 +6,10 @@
 #include "../models/InteractiveLogin.h"
 #include <optional>
 #include <exception>
+#include <stdexcept>
 #include <system_error>
+#include <partout/Json.h>
+#include <partout/models/Helpers.h>
 #include <partout/models/TaggedProfile.h>
 #include <filesystem>
 #include "AppPreferences.h"
@@ -41,9 +44,12 @@ template<typename Action>
 auto WithCodec(Action action) {
     try {
         return action();
-    } catch (const StorageException &) {
-        throw;
-    } catch (const std::exception &) {
+    } catch (const Partout::Json::Error &) {
+        throw StorageException(StorageException::Code::Encoding, {}, std::current_exception());
+    } catch (const Partout::Helpers::ValidationException &) {
+        throw StorageException(StorageException::Code::Encoding, {}, std::current_exception());
+    } catch (const std::invalid_argument &) {
+        // Generated model codecs reject invalid enum tokens and field values.
         throw StorageException(StorageException::Code::Encoding, {}, std::current_exception());
     }
 }

@@ -27,6 +27,7 @@
 #include <chrono>
 #include <iostream>
 #include <future>
+#include <new>
 #ifdef _MSC_VER
 #include <crtdbg.h>
 #endif
@@ -868,7 +869,7 @@ void TestTypedErrors(const std::filesystem::path &root) {
     for (const auto &[domain, expected] : std::vector<std::pair<StorageCode, AppCode::eAppErrorCode>>{
         {StorageCode::Read, AppCode::ioFailure}, {StorageCode::Write, AppCode::ioFailure},
         {StorageCode::Missing, AppCode::notFound}, {StorageCode::Encoding, AppCode::encoding},
-        {StorageCode::Binary, AppCode::binaryFile}, {StorageCode::InvalidFile, AppCode::invalidField},
+        {StorageCode::Binary, AppCode::encoding}, {StorageCode::InvalidFile, AppCode::invalidField},
         {StorageCode::Empty, AppCode::invalidField}, {StorageCode::TooLarge, AppCode::invalidField},
         {StorageCode::InvalidIdentity, AppCode::invalidField}
     }) {
@@ -896,6 +897,14 @@ void TestTypedErrors(const std::filesystem::path &root) {
         assert(false);
     } catch (...) {
         assert(AppError::FromCurrentException().DiagnosticCode() == "App.notFound");
+    }
+    // A transient failure must never look like corrupted data to index recovery.
+    const auto allocation = std::make_exception_ptr(std::bad_alloc{});
+    try {
+        Storage::WithCodec([&] { std::rethrow_exception(allocation); });
+        assert(false);
+    } catch (const std::bad_alloc &) {
+        // Propagated unchanged.
     }
     const auto corrupt = root / "invalid-preferences.json";
     std::ofstream(corrupt) << "PRIVATE_SECRET";
@@ -1104,6 +1113,14 @@ int main() {
             assert(false);
         } catch (const ProfileException &error) {
             assert(error.code == ProfileException::Code::BinaryConfiguration);
+            assert(AppError::FromCurrentException().Code().value == Models::AppErrorCode::binaryFile);
+        }
+        try {
+            FilePreferencesRepository(file).Fetch();
+            assert(false);
+        } catch (const StorageException &error) {
+            assert(error.code == StorageException::Code::Binary);
+            assert(AppError::FromCurrentException().Code().value == Models::AppErrorCode::encoding);
         }
         CheckSuppressionPersistence(root);
         TestTypedErrors(root);
