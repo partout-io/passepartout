@@ -11,10 +11,33 @@
 #include "platform/ConfigurationPicker.h"
 #include "../strings/Strings.h"
 #include <wx/stdpaths.h>
+#ifdef _WIN32
+#include <appmodel.h>
+#include <roapi.h>
+#include <winrt/Windows.Storage.h>
+#endif
 #include <wx/weakref.h>
 #include <wx/uilocale.h>
 
 namespace {
+std::filesystem::path DataRoot() {
+#ifdef _WIN32
+    UINT32 length = 0;
+    if (GetCurrentPackageFullName(&length, nullptr) != APPMODEL_ERROR_NO_PACKAGE) {
+        const auto result = RoInitialize(RO_INIT_SINGLETHREADED);
+        if (result != RPC_E_CHANGED_MODE) winrt::check_hresult(result);
+        struct ApartmentScope final {
+            HRESULT result;
+            ~ApartmentScope() {
+                if (SUCCEEDED(result)) RoUninitialize();
+            }
+        } scope{result};
+        return winrt::Windows::Storage::ApplicationData::Current().LocalFolder().Path().c_str();
+    }
+#endif
+    return Passepartout::Paths::FromString(wxStandardPaths::Get().GetUserLocalDataDir());
+}
+
 std::string SingleInstanceKey() {
     // Scope both the instance lock and activation channel to the user.
     auto key = Passepartout::CrossConstants.app.name + "-" + wxGetUserId().ToStdString(wxConvUTF8);
@@ -53,7 +76,6 @@ bool PassepartoutApp::OnInit() {
     if (!activation_files) activation_files = std::make_shared<FileConfigurationFiles>(files);
 
     // Forward to the existing instance, or claim this launch as the primary instance.
-    const auto data_root = Paths::FromString(wxStandardPaths::Get().GetUserLocalDataDir());
     const auto instance_key = SingleInstanceKey();
     instance_ = std::make_unique<wxSingleInstanceChecker>(wxString::FromUTF8(instance_key));
     if (instance_->IsAnotherRunning()) {
@@ -69,7 +91,7 @@ bool PassepartoutApp::OnInit() {
     try {
         // Assemble shared state and create the main presentation surface.
         context_ = std::make_unique<AppContext>(
-            data_root, Constants::Load(), CrossConstants, demo
+            DataRoot(), Constants::Load(), CrossConstants, demo
         );
         AppLog::Append(AppLog::Level::info, AppLog::Category::core, "Start application");
         stage = "creating main window";

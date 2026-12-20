@@ -49,7 +49,7 @@ AppContext::AppContext(
                     }
                 );
         },
-        [tunnel_log = AppLog::TunnelFile(data_root, constants.log.filenames.tunnel)] {
+        [tunnel_log = AppLog::File(data_root, constants.log.filenames.tunnel)] {
             Partout::Log::Reset(tunnel_log);
         }
     ),
@@ -91,7 +91,7 @@ AppContext::AppContext(
     credits(CreditsResource, MakeHttpClient(constants), ApplicationPlatform()),
     diagnostics([recipient = Constants::BetaEmail(constants.emails)](const Models::Issue &issue) {
         return ReportIssue(recipient, issue);
-    }, AppLog::TunnelFile(data_root, constants.log.filenames.tunnel)) {
+    }, AppLog::File(data_root, constants.log.filenames.tunnel)) {
     try {
         const auto log_level = [default_level = constants.log.options.maxLevel](const auto &value) {
             return value.extensiveLogging ? Partout::Models::LogLevel{Partout::Models::LogLevel::debug} : default_level;

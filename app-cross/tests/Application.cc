@@ -66,27 +66,26 @@ Passepartout::Profile Example(std::string id = TestId, std::string name = "Examp
 }
 
 // A file-backed stand-in for OS registration; connection applies the same
-// transformation as the Windows plugin after reopening the installed profile.
+// transformation as the Windows plugin after reading the saved profile by ID.
 class PersistedTunnel final : public Partout::TunnelStrategy {
 public:
-    Passepartout::FileProfileRepository installed;
+    std::filesystem::path directory;
     Passepartout::FakeTunnelStrategy state;
     Passepartout::Profile connection;
-    explicit PersistedTunnel(const std::filesystem::path &directory) : installed(directory) {}
+    explicit PersistedTunnel(std::filesystem::path path) : directory(std::move(path)) {}
     std::vector<Partout::Models::TunnelSnapshot> Fetch() override { return state.Fetch(); }
     void Save(const Passepartout::Profile &profile) override {
-        installed.Save(profile);
         state.Save(profile);
     }
     void Connect(const std::string &id) override {
-        const auto original = installed.Fetch().at(0);
+        const auto original = Passepartout::FileProfileRepository::Fetch(directory, id);
         assert(original.id == id);
         connection = Passepartout::Profiles::WithoutUnimplementedFeatures(original, [](const auto &) {});
         state.Save(original);
         state.Connect(id);
     }
     void Disconnect(const std::string &id) override { state.Disconnect(id); }
-    void Remove(const std::string &id) override { installed.Remove(id); state.Remove(id); }
+    void Remove(const std::string &id) override { state.Remove(id); }
 };
 
 template<typename Action>
@@ -1008,11 +1007,9 @@ void CheckSuppressionPersistence(const std::filesystem::path &root) {
     original.activeModulesIds = {"ip", "dns", "proxy", "on-demand", "vpn"};
     const auto directory = root / "suppression";
     const auto saved = directory / "profiles";
-    const auto installed = directory / "installed";
     FileProfileRepository(saved).Save(original);
     const auto assert_persisted = [&] {
         assert(FileProfileRepository(saved).Fetch() == std::vector<Profile>{original});
-        assert(FileProfileRepository(installed).Fetch() == std::vector<Profile>{original});
     };
     const auto assert_connection = [&](const PersistedTunnel &backend) {
         const auto &connection = backend.connection;
@@ -1023,7 +1020,7 @@ void CheckSuppressionPersistence(const std::filesystem::path &root) {
         assert(!credentials.otp && credentials.password == "base-password");
     };
     {
-        auto strategy = std::make_unique<PersistedTunnel>(installed);
+        auto strategy = std::make_unique<PersistedTunnel>(saved);
         auto *backend = strategy.get();
         Tests::ObservableFixture session(std::make_unique<FileProfileRepository>(saved),
             [](const auto &, const auto &, const auto &) { return Example(); },
@@ -1038,11 +1035,17 @@ void CheckSuppressionPersistence(const std::filesystem::path &root) {
         Wait(session);
         assert_persisted();
     }
-    // OS-driven restoration reads the installed file without another app Save.
-    PersistedTunnel restored(installed);
+    // OS-driven restoration reads the saved file without another app Save.
+    AtomicFile::Write(saved / "index.json", "invalid index");
+    const auto other = saved / "objects" / (SecondId + ".json");
+    AtomicFile::Write(other, "invalid profile");
+    PersistedTunnel restored(saved);
     restored.Connect(original.id);
     assert_connection(restored);
-    assert_persisted();
+    assert(Files::ReadText(saved / "index.json") == "invalid index");
+    AtomicFile::Write(other, original.ToJson().Encode());
+    Rejects([&] { FileProfileRepository::Fetch(saved, SecondId); });
+    assert(FileProfileRepository::Fetch(saved, original.id) == original);
 }
 
 int main() {
@@ -1154,6 +1157,9 @@ int main() {
         storage.Save(later);
         assert(std::filesystem::exists(storage_root / "objects" / (LaterId + ".json")));
         assert(storage.Fetch().at(0).id == LaterId);
+        assert(FileProfileRepository::Fetch(storage_root, EarlierId) == earlier);
+        Rejects([&] { FileProfileRepository::Fetch(storage_root, "../index"); });
+        Rejects([&] { FileProfileRepository::Fetch(storage_root, TestId); });
         auto index = Partout::Json::Parse(Files::ReadText(storage_root / "index.json"));
         assert(index.At("profiles").Elements().at(0).At("fingerprint") == "second");
         assert(index.At("profiles").Elements().at(0).At("lastUpdate") == "2");

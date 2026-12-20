@@ -6,15 +6,10 @@
 #include "../extensions/Models+Business.h"
 #include <algorithm>
 #include <cctype>
-#ifdef _WIN32
-#include <objbase.h>
-#endif
 #include <set>
 
 namespace {
-constexpr const char ObjectsDirectory[] = "objects";
 constexpr const char IndexFilename[] = "index.json";
-constexpr const char ObjectExtension[] = ".json";
 constexpr int IndexVersion = 1;
 
 namespace IndexFields {
@@ -90,13 +85,6 @@ Partout::Json IndexFile::ToJson() const {
 }
 
 namespace Passepartout {
-static Profile ReadProfile(const std::filesystem::path &path) {
-    const auto text = Files::ReadText(path);
-    auto profile = Storage::WithCodec([&] { return Profile::FromJson(Partout::Json::Parse(text)); });
-    Profiles::Validate(profile);
-    return profile;
-}
-
 FileProfileRepository::FileProfileRepository(std::filesystem::path directory)
     : objects_directory_(directory / ObjectsDirectory), index_file_(directory / IndexFilename) {
     std::filesystem::create_directories(objects_directory_);
@@ -106,24 +94,33 @@ FileProfileRepository::FileProfileRepository(std::filesystem::path directory)
 #endif
 }
 
+Profile FileProfileRepository::ReadProfile(const std::filesystem::path &path) {
+    const auto text = Files::ReadText(path);
+    auto profile = Storage::WithCodec([&] { return Profile::FromJson(Partout::Json::Parse(text)); });
+    Profiles::Validate(profile);
+    return profile;
+}
+
 bool FileProfileRepository::IsValidId(const std::string &id) {
     if (id.size() != 36 || id.find('\0') != std::string::npos) return false;
-#ifdef _WIN32
-    const auto text = L"{" + std::wstring(id.begin(), id.end()) + L"}";
-    GUID guid{};
-    return SUCCEEDED(CLSIDFromString(text.c_str(), &guid));
-#else
     for (std::size_t i = 0; i < id.size(); ++i) {
         const bool separator = i == 8 || i == 13 || i == 18 || i == 23;
         if (separator ? id[i] != '-' : !std::isxdigit(static_cast<unsigned char>(id[i]))) return false;
     }
     return true;
-#endif
 }
 
-std::filesystem::path FileProfileRepository::ObjectPath(const std::string &id) const {
+std::filesystem::path FileProfileRepository::ObjectPath(const std::filesystem::path &objects, const std::string &id) {
     if (!IsValidId(id)) throw ProfileException(ProfileException::Code::InvalidId);
-    return objects_directory_ / (id + ObjectExtension);
+    return objects / (id + ObjectExtension);
+}
+
+Profile FileProfileRepository::Fetch(const std::filesystem::path &directory, const std::string &id) {
+    const auto path = ObjectPath(directory / ObjectsDirectory, id);
+    if (std::filesystem::is_symlink(path)) throw StorageException(StorageException::Code::InvalidFile);
+    auto profile = ReadProfile(path);
+    if (profile.id != id) throw StorageException(StorageException::Code::InvalidIdentity);
+    return profile;
 }
 
 std::vector<Profile> FileProfileRepository::ReadObjects() {
@@ -134,7 +131,7 @@ std::vector<Profile> FileProfileRepository::ReadObjects() {
         if (!entry.is_regular_file() || entry.is_symlink())
             throw StorageException(StorageException::Code::InvalidFile);
         auto profile = ReadProfile(entry.path());
-        if (ObjectPath(profile.id).filename() != entry.path().filename() || !identities.insert(profile.id).second)
+        if (ObjectPath(objects_directory_, profile.id).filename() != entry.path().filename() || !identities.insert(profile.id).second)
             throw StorageException(StorageException::Code::InvalidIdentity);
         profiles.push_back(std::move(profile));
     }
@@ -184,7 +181,7 @@ std::vector<Profile> FileProfileRepository::Fetch() {
 
 void FileProfileRepository::Save(const Profile &profile) {
     Profiles::Validate(profile);
-    const auto path = ObjectPath(profile.id);
+    const auto path = ObjectPath(objects_directory_, profile.id);
     auto profiles = ReadObjects();
     if (std::filesystem::exists(path) && ReadProfile(path).id != profile.id)
         throw StorageException(StorageException::Code::InvalidIdentity);
@@ -199,7 +196,7 @@ void FileProfileRepository::Save(const Profile &profile) {
 }
 
 void FileProfileRepository::Remove(const std::string &id) {
-    const auto path = ObjectPath(id);
+    const auto path = ObjectPath(objects_directory_, id);
     auto profiles = ReadObjects();
     std::filesystem::remove(path);
     profiles.erase(std::remove_if(profiles.begin(), profiles.end(), [&](const auto &p) { return p.id == id; }), profiles.end());

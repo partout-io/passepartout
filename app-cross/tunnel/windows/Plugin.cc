@@ -20,12 +20,12 @@
 #include <string>
 #include <string_view>
 
+#include "../../shared/business/strategy/FileProfileRepository.h"
+#include <partout/winrt/WinRTTunnelStrategy.h>
 #include <windows.h>
 #include <winstring.h>
 
 #include <winrt/Windows.ApplicationModel.Background.h>
-#include <winrt/Windows.Data.Json.h>
-#include <winrt/Windows.Data.Xml.Dom.h>
 #include <winrt/Windows.Foundation.Collections.h>
 #include <winrt/Windows.Foundation.h>
 #include <winrt/Windows.Networking.Vpn.h>
@@ -74,53 +74,17 @@ void LogPartoutModulePath() noexcept {
 
 // CustomField is the per-connection CustomConfiguration XML supplied by Windows.
 // Never fall back to a bundled profile or a process-wide test configuration.
-std::string ReadProfile(winrt::Windows::Networking::Vpn::VpnChannel const &channel) {
-    const char *stage = "reading Windows custom configuration";
+Partout::Models::TaggedProfile ReadProfile(
+    winrt::Windows::Networking::Vpn::VpnChannel const &channel,
+    const std::filesystem::path &local
+) {
     try {
-        const auto configuration = channel.Configuration().CustomField();
-        if (configuration.empty() || configuration.size() > 1024 * 1024) {
-            throw winrt::hresult_invalid_argument();
-        }
-        using namespace winrt::Windows::Data::Xml::Dom;
-        const XmlLoadSettings settings;
-        settings.ProhibitDtd(true);
-        settings.ResolveExternals(false);
-        settings.MaxElementDepth(8);
-        const XmlDocument document;
-        stage = "parsing custom configuration XML";
-        document.LoadXml(configuration, settings);
-        stage = "validating PartoutProfile XML";
-        const auto root = document.DocumentElement();
-        if (!root || root.TagName() != L"PartoutProfile" ||
-            root.GetAttribute(L"version") != L"1") {
-            throw winrt::hresult_invalid_argument();
-        }
-        std::wstring json;
-        bool has_connection_details = false;
-        for (const auto &node : root.ChildNodes()) {
-            if (node.NodeType() == NodeType::TextNode ||
-                node.NodeType() == NodeType::DataSectionNode) {
-                json += node.InnerText();
-            } else if (node.NodeType() == NodeType::ElementNode &&
-                       node.NodeName() == L"ConnectionDetails" && !has_connection_details) {
-                // Windows inserts connection metadata before our profile text.
-                // Its inner text must never become part of the JSON payload.
-                has_connection_details = true;
-            } else {
-                throw winrt::hresult_invalid_argument();
-            }
-        }
-        if (json.empty() || std::wstring_view{json}.find(L'\0') != std::wstring_view::npos) {
-            throw winrt::hresult_invalid_argument();
-        }
-        // Check syntax here; Partout validates the profile schema when connecting.
-        stage = "parsing profile JSON";
-        winrt::Windows::Data::Json::JsonObject::Parse(winrt::hstring{json});
-        return winrt::to_string(json);
-    } catch (...) {
-        Partout::Log::AppendInfo("Profile rejected while %s; HRESULT=%ld",
-            stage, static_cast<long>(winrt::to_hresult().value)
+        const auto id = Partout::WinRTTunnelStrategy::DecodeId(channel.Configuration().CustomField());
+        if (!id) throw winrt::hresult_invalid_argument();
+        return Passepartout::FileProfileRepository::Fetch(
+            local / Passepartout::ProfileDirectory, *id
         );
+    } catch (...) {
         // Parser exceptions can include profile contents. Expose only a fixed message.
         throw winrt::hresult_invalid_argument(L"Missing or invalid PartoutProfile configuration.");
     }
@@ -201,7 +165,7 @@ struct ChannelSession {
         LogPartoutModulePath();
         Partout::Log::AppendInfo("VPN connect requested");
         const auto profile = Passepartout::Profiles::WithoutUnimplementedFeatures(
-            Partout::Models::TaggedProfile::FromJson(Partout::Json::Parse(ReadProfile(channel))),
+            ReadProfile(channel, local),
             [](const auto &type) {
                 Partout::Log::AppendInfo("Ignoring unimplemented feature: %s", type.c_str());
             }

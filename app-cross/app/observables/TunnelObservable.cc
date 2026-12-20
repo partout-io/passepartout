@@ -131,7 +131,7 @@ std::optional<InteractiveLogin> TunnelObservable::Connect(
             const bool removed = environment.RemoveEnvironmentValue(Partout::TunnelEnvironment::LastErrorCodeKey);
             if (id == profile.id) last_error_cleared_ = removed;
         }
-        // Preserve the installed profile; the VPN plugin suppresses unimplemented features.
+        // The VPN plugin filters unimplemented features after reading the saved profile.
         tunnel_->Connect(profile, credentials);
     }, true, id);
     return {};

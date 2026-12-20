@@ -5,8 +5,8 @@
 #include "Models+Business.h"
 #include <partout.h>
 #include <algorithm>
-#include <type_traits>
 #include <fstream>
+#include <type_traits>
 #include <stdexcept>
 #include <limits>
 #include <cmath>
@@ -104,14 +104,14 @@ void Passepartout::Profiles::Sort(std::vector<Profile> &profiles) {
 Passepartout::StorageException::StorageException(Code value, std::error_code error, std::exception_ptr cause)
     : code(value), native(error), reason(cause) {}
 
-Passepartout::TunnelException::TunnelException(Code value, std::exception_ptr cause)
-    : code(value), reason(cause) {}
-
 Passepartout::ProfileException::ProfileException(Code value, std::exception_ptr cause) : code(value), reason(cause) {}
 
 void Passepartout::Profiles::Validate(const Profile &profile) {
     if (profile.name.empty()) throw ProfileException(ProfileException::Code::EmptyName);
 }
+
+Passepartout::TunnelException::TunnelException(Code value, std::exception_ptr cause)
+    : code(value), reason(cause) {}
 
 namespace Passepartout {
 Models::AppPreferences Preferences::Defaults() {
