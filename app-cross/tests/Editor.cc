@@ -43,10 +43,12 @@ Passepartout::Profile Example() {
 }
 
 void Wait(Passepartout::Tests::ObservableFixture &session) {
-    do {
+    for (;;) {
         assert(session.executor.WaitIdle(std::chrono::seconds(5)));
+        const auto revision = session.executor.CurrentActivity().revision;
         Passepartout::Tests::MainThreadQueue::Drain();
-    } while (session.executor.CurrentActivity().busy);
+        if (session.executor.CurrentActivity().revision == revision) return;
+    }
 }
 class RejectingTunnel final : public Partout::TunnelStrategy {
 public:
@@ -61,7 +63,7 @@ public:
 
     void Save(const Passepartout::Profile &profile) override {
         ++saves;
-        if (rejects) throw Passepartout::StorageException(Passepartout::StorageException::Code::Write);
+        if (rejects) throw Partout::PartoutError({Partout::Models::PartoutErrorCode::conflict});
         saved = profile;
         fake.Save(profile);
     }
@@ -161,7 +163,7 @@ int main() {
         repository.Save(original);
         auto strategy = std::make_unique<RejectingTunnel>();
         auto *backend = strategy.get();
-        backend->fake.Save(draft); // Existing registration is refreshed only on connection.
+        backend->fake.Save(draft);
         Tests::ObservableFixture session(std::make_unique<FileProfileRepository>(store), {}, std::make_unique<Partout::Tunnel>(std::move(strategy)));
         Wait(session);
         assert(repository.Fetch().front() == original && backend->saves == 0);
@@ -185,12 +187,29 @@ int main() {
         assert(pending);
         assert(!profiles.CreateEditor("missing-profile"));
         pending->Rename("Retry name");
-        backend->rejects = true;
         profiles.SaveEditor(pending);
         Wait(session);
         assert(pending->Snapshot().saved && !pending->Snapshot().failure);
         assert(repository.Fetch().front().name == "Retry name");
+        assert(backend->saved.name == "Retry name");
+        assert(!session.tunnel.Snapshot().errors.failure);
+        // The old name is free for a different profile before any reconnect.
+        auto reused = original;
+        reused.id = "abcdef01-2345-4678-9abc-000000000003";
+        reused.name = "Temporary";
+        repository.Save(reused);
+        profiles.Load();
+        Wait(session);
+        auto reuse = profiles.CreateEditor(reused.id);
+        reuse->Rename(original.name);
+        profiles.SaveEditor(reuse);
+        Wait(session);
+        assert(backend->saved.id == reused.id && backend->saved.name == original.name);
+        assert(backend->fake.Fetch().size() == 2);
+        profiles.Remove({reused.id});
+        Wait(session);
         assert(ProfileObservable::CanSave(session.profiles.Snapshot(), original.id));
+        backend->rejects = true;
         backend->connection_credentials.reset();
         session.tunnel.Connect(*profiles.FindProfile(original.id), submitted_login->credentials);
         Wait(session);
@@ -233,7 +252,7 @@ int main() {
         backend->fake.Disconnect(original.id);
         session.tunnel.Refresh();
         Wait(session);
-        assert(backend->saved.name == "Retry name");
+        assert(backend->saved.name == "Saved while active");
         session.tunnel.Connect(*profiles.FindProfile(original.id), submitted_login->credentials);
         Wait(session);
         assert(backend->saved.name == "Saved while active");
@@ -263,7 +282,17 @@ int main() {
         profiles.SaveEditor(duplicate);
         Wait(session);
         assert(duplicate->Snapshot().saved && profiles.FindProfile(imported.id)->name == "ORIGINAL");
-        assert(backend->saves == saves);
+        assert(backend->saves == saves + 1 && backend->saved.name == "ORIGINAL");
+        auto external = profiles.CreateEditor(imported.id);
+        external->Rename("Taken in Windows");
+        backend->rejects = true;
+        profiles.SaveEditor(external);
+        Wait(session);
+        assert(external->Snapshot().saved);
+        assert(FileProfileRepository::Fetch(store, imported.id).name == "Taken in Windows");
+        const auto conflict = tunnel.Snapshot().errors.failure;
+        assert(conflict && conflict->Code().value == Models::AppErrorCode::existingProfileName);
+        backend->rejects = false;
         session.profiles.Remove({original.id, imported.id});
         Wait(session);
         assert(repository.Fetch().empty());

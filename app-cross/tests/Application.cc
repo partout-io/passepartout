@@ -206,10 +206,12 @@ private:
     Passepartout::FakeTunnelStrategy fake_;
 };
 void Wait(Passepartout::Tests::ObservableFixture &session) {
-    do {
+    for (;;) {
         assert(session.executor.WaitIdle(std::chrono::seconds(5)));
+        const auto revision = session.executor.CurrentActivity().revision;
         Passepartout::Tests::MainThreadQueue::Drain();
-    } while (session.executor.CurrentActivity().busy);
+        if (session.executor.CurrentActivity().revision == revision) return;
+    }
 }
 struct Cancellation {
     std::mutex mutex;
@@ -1381,19 +1383,20 @@ int main() {
             assert(imported.profiles.Snapshot().profiles.size() == 1);
             assert(registration->events.empty() && registration->removal_attempts == 0);
             assert(registration->fake.Fetch().front().status.value == Partout::Models::TunnelStatus::active);
-            registration->fake.Remove(ImportedId);
+            registration->fake.Disconnect(ImportedId);
             imported.tunnel.Refresh();
             Wait(imported);
             assert(!imported.profiles.Snapshot().failure.has_value());
-            assert(registration->events.empty());
-            assert(imported.tunnel.Snapshot().tunnels.empty());
+            assert((registration->events == std::vector<std::string>{"save:" + ImportedId}));
+            assert(imported.tunnel.Snapshot().tunnels.size() == 1);
             imported.tunnel.Connect(Example(ImportedId));
             Wait(imported);
-            assert((registration->events == std::vector<std::string>{"save:" + ImportedId, "connect:" + ImportedId}));
+            assert((registration->events == std::vector<std::string>{"save:" + ImportedId, "save:" + ImportedId, "connect:" + ImportedId}));
             registration->fail_save = true;
             imported.profiles.Import({another});
             Wait(imported);
             assert(!imported.profiles.Snapshot().failure.has_value());
+            assert(imported.tunnel.Snapshot().errors.failure.has_value());
             imported.tunnel.Connect(Example(BatchId));
             Wait(imported);
             assert(imported.tunnel.Snapshot().errors.failure.has_value());
@@ -1404,8 +1407,8 @@ int main() {
             Wait(imported);
             assert(!imported.profiles.Snapshot().failure.has_value());
             assert(imported.tunnel.Snapshot().tunnels.size() == 2);
-            assert(std::count(registration->events.begin(), registration->events.end(), "save:" + ImportedId) == 1);
-            assert(std::count(registration->events.begin(), registration->events.end(), "save:" + BatchId) == 2);
+            assert(std::count(registration->events.begin(), registration->events.end(), "save:" + ImportedId) == 2);
+            assert(std::count(registration->events.begin(), registration->events.end(), "save:" + BatchId) == 3);
         }
         // Native observation failures must not prevent local imports.
         auto unavailable = std::make_unique<ControlledTunnel>();

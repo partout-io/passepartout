@@ -46,6 +46,7 @@ public:
 private:
     MainThread delivery_;
     void OnUpdate(const Models::Event &event);
+    void SavePendingProfiles();
     void Remove(std::string id);
     ProfileManager &profiles_;
     std::size_t profile_subscription_;
@@ -54,6 +55,7 @@ private:
     void FinishOperation();
     Worker &executor_;
     std::unique_ptr<Partout::Tunnel> tunnel_;
+    std::set<std::string> pending_saves_;
     bool last_error_cleared_ = true;
     State snapshot_;
     std::size_t pending_operations_ = 0;

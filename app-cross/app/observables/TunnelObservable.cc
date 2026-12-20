@@ -15,7 +15,7 @@ void RunTunnelOperation(
     connecting_id = tunnel.PendingProfile();
     tunnel.Advance();
 } catch (const Partout::PartoutError &error) {
-    if (connecting_id && error.Code().value == Partout::Models::PartoutErrorCode::conflict) {
+    if (error.Code().value == Partout::Models::PartoutErrorCode::conflict) {
         // Registration failed before the plugin started. Ignore any previous connection error.
         connecting_id.reset();
         throw Passepartout::AppError(Passepartout::Models::AppErrorCode::existingProfileName, std::current_exception());
@@ -64,9 +64,33 @@ TunnelObservable::~TunnelObservable() {
 
 void TunnelObservable::OnUpdate(const Models::Event &event) {
     MainThread::Assert();
+    if (const auto *saved = std::get_if<Models::ProfileEventSave>(&event)) {
+        Post([this, id = saved->profile.id] { pending_saves_.insert(id); });
+        return;
+    }
     const auto *deleted = std::get_if<Models::ProfileEventDelete>(&event);
     if (!deleted) return;
     for (const auto &id : deleted->ids) Remove(id);
+}
+
+void TunnelObservable::SavePendingProfiles() {
+    // Partout cannot replace a live registration or save during handover.
+    if (pending_saves_.empty() || tunnel_->PendingProfile()) return;
+    const auto tunnels = tunnel_->Fetch();
+    const auto &profiles = profiles_.Profiles();
+    for (auto it = pending_saves_.begin(); it != pending_saves_.end();) {
+        const auto profile = std::find_if(profiles.begin(), profiles.end(), [&](const auto &p) {
+            return p.id == *it;
+        });
+        if (profile != profiles.end() && std::any_of(tunnels.begin(), tunnels.end(), [&](const auto &info) {
+            return info.id == *it && (info.isEnabled || info.status.value != Partout::Models::TunnelStatus::inactive);
+        })) {
+            ++it;
+            continue;
+        }
+        it = pending_saves_.erase(it);
+        if (profile != profiles.end()) tunnel_->Save(*profile);
+    }
 }
 
 void TunnelObservable::Cancel() {
@@ -90,7 +114,10 @@ void TunnelObservable::Post(
     const auto accepted = executor_.Post([this, operation = std::move(operation), foreground, connecting_id]() mutable {
         std::optional<AppError> failure;
         try {
-            RunTunnelOperation(*tunnel_, operation, connecting_id);
+            RunTunnelOperation(*tunnel_, [&] {
+                operation();
+                SavePendingProfiles();
+            }, connecting_id);
         } catch (...) {
             const auto error = AppError::FromCurrentException();
             if (!error.IsCancellation()) {
@@ -160,6 +187,7 @@ void TunnelObservable::Disconnect(std::string id) {
 void TunnelObservable::Remove(std::string id) {
     MainThread::Assert();
     Post([this, id = std::move(id)] {
+        pending_saves_.erase(id);
         tunnel_->Remove(id);
     });
 }
