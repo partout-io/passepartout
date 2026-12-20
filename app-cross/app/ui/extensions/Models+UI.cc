@@ -222,10 +222,22 @@ wxString LocalizedMessage(const AppError &error) {
     const auto module = Localized(StringKey::GlobalNounsUnknown);
     using AppCode = Models::AppErrorCode;
     switch (error.Code().value) {
+        case AppCode::couldNotLaunch:
+        case AppCode::unexpectedResponse:
+        case AppCode::urlRequestFailed:
+        case AppCode::urlRequestUnavailable:
+        case AppCode::rateLimit: {
+            auto message = Localized(StringKey::ErrorsAppPartout);
+            message.Replace("%@", wxString::FromUTF8(error.DiagnosticCode()));
+            return message;
+        }
+        case AppCode::ioFailure: return Localized(StringKey::ErrorsAppIoFailure);
+        case AppCode::notFound: return Localized(StringKey::ErrorsAppNotFound);
+        case AppCode::encoding: return Localized(StringKey::ErrorsAppEncoding);
         case AppCode::binaryFile: return Localized(StringKey::ErrorsAppImportBinary);
         case AppCode::emptyProducts: return Localized(StringKey::ErrorsAppEmptyProducts);
         case AppCode::emptyProfileName: return Localized(StringKey::ErrorsAppEmptyProfileName);
-        case AppCode::importError: return Localized(StringKey::ErrorsAppParsing);
+        case AppCode::importError: return Localized(StringKey::ErrorsAppImportGeneric);
         case AppCode::incompatibleModules: return Localized(StringKey::ErrorsAppIncompatibleModules);
         case AppCode::incompleteModule: {
             auto message = Localized(StringKey::ErrorsAppIncompleteModule);

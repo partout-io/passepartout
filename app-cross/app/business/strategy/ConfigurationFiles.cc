@@ -10,8 +10,9 @@ namespace Passepartout {
 ConfigurationSource ConfigurationSource::FromFile(const std::filesystem::path &path) {
     try {
         return {Profiles::ConfigurationName(path), Files::ReadText(path)};
-    } catch (const Files::BinaryFile &) {
-        throw ProfileException(ProfileException::Code::BinaryConfiguration);
+    } catch (const StorageException &error) {
+        if (error.code != StorageException::Code::Binary) throw;
+        throw ProfileException(ProfileException::Code::BinaryConfiguration, std::current_exception());
     }
 }
 

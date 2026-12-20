@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "VersionChecker.h"
+#include "../strategy/HttpClient.h"
 #include <array>
 #include <charconv>
-#include <stdexcept>
 
 namespace {
 std::optional<std::array<unsigned, 4>> Parse(const std::string &text) {
@@ -25,6 +25,9 @@ std::optional<std::array<unsigned, 4>> Parse(const std::string &text) {
 }
 
 using Passepartout::VersionChecker;
+
+Passepartout::VersionCheckerException::VersionCheckerException(Code value, std::exception_ptr cause)
+    : code(value), reason(cause) {}
 
 VersionChecker::VersionChecker(std::string current, std::unique_ptr<VersionCheckerStrategy> strategy,
     std::string destination, std::int64_t rate_limit_seconds, std::optional<std::int64_t> last_checked,
@@ -59,7 +62,8 @@ void VersionChecker::Check(std::int64_t now) {
     std::string latest;
     try {
         latest = strategy_->LatestVersion();
-    } catch (const InvalidReleaseResponse &) {
+    } catch (const VersionCheckerException &error) {
+        if (error.code != VersionCheckerException::Code::InvalidReleaseResponse) throw;
         save_(now, std::nullopt);
         last_checked_ = now;
         cached_.reset();
@@ -70,7 +74,7 @@ void VersionChecker::Check(std::int64_t now) {
     save_(now, value);
     last_checked_ = now;
     cached_ = value;
-    if (!parsed) throw std::runtime_error("Invalid release version.");
+    if (!parsed) throw VersionCheckerException(VersionCheckerException::Code::InvalidReleaseResponse);
     PublishRelease();
 }
 
@@ -88,7 +92,7 @@ void VersionChecker::PublishRelease() {
 }
 
 std::vector<Passepartout::Models::ChangelogEntry> VersionChecker::FetchChangelog(const std::string &build) {
-    if (!strategy_) throw std::runtime_error("Changelog service is unavailable.");
+    if (!strategy_) throw HttpClientException(HttpClientException::Code::Unavailable);
     return strategy_->FetchChangelog(build);
 }
 

@@ -44,6 +44,7 @@ struct  AppErrorCode final
         ineligibleProfile,
         interactiveLogin,
         invalidField,
+        ioFailure,
         malformedModule,
         moduleRequiresConnection,
         multipleTunnels,

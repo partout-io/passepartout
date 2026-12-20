@@ -101,6 +101,12 @@ void Passepartout::Profiles::Sort(std::vector<Profile> &profiles) {
     });
 }
 
+Passepartout::StorageException::StorageException(Code value, std::error_code error, std::exception_ptr cause)
+    : code(value), native(error), reason(cause) {}
+
+Passepartout::TunnelException::TunnelException(Code value, std::exception_ptr cause)
+    : code(value), reason(cause) {}
+
 Passepartout::ProfileException::ProfileException(Code value, std::exception_ptr cause) : code(value), reason(cause) {}
 
 void Passepartout::Profiles::Validate(const Profile &profile) {
@@ -116,7 +122,7 @@ Models::AppPreferences Preferences::Defaults() {
 }
 
 Models::AppPreferences Preferences::FromJson(const Partout::Json &data) {
-    if (!data.IsObject()) throw std::runtime_error("Invalid preferences.");
+    if (!data.IsObject()) throw StorageException(StorageException::Code::Encoding);
     const auto defaults = Defaults();
     auto merged = defaults.ToJson();
     merged.Merge(data);
@@ -181,7 +187,7 @@ std::vector<AppTunnelInfo> Passepartout::Tunnels::Info(const std::vector<Partout
                 info.status.value = Status::disconnecting;
                 break;
             default:
-                throw std::runtime_error("Unknown tunnel status.");
+                throw TunnelException(TunnelException::Code::InvalidStatus);
         }
         result.push_back(std::move(info));
     }
@@ -193,14 +199,14 @@ std::filesystem::path FromUtf8(const std::string &value) {
 #ifdef _WIN32
     if (value.empty()) return {};
     if (value.size() > static_cast<std::size_t>((std::numeric_limits<int>::max)())) {
-        throw std::length_error("Path is too long.");
+        throw StorageException(StorageException::Code::InvalidFile);
     }
     const auto length = static_cast<int>(value.size());
     const auto size = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, value.data(), length, nullptr, 0);
-    if (!size) throw std::system_error(GetLastError(), std::system_category());
+    if (!size) throw StorageException(StorageException::Code::InvalidFile, {static_cast<int>(GetLastError()), std::system_category()});
     std::wstring native(size, L'\0');
     if (!MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, value.data(), length, native.data(), size)) {
-        throw std::system_error(GetLastError(), std::system_category());
+        throw StorageException(StorageException::Code::InvalidFile, {static_cast<int>(GetLastError()), std::system_category()});
     }
     return std::filesystem::path(native);
 #else
@@ -211,10 +217,13 @@ std::filesystem::path FromUtf8(const std::string &value) {
 
 namespace Passepartout {
 std::string Files::ReadText(const std::filesystem::path &path, std::size_t max_bytes) {
-    if (!std::filesystem::is_regular_file(path))
-        throw std::runtime_error("Expected a regular file.");
+    using Code = StorageException::Code;
+    const auto status = std::filesystem::status(path);
+    if (!std::filesystem::exists(status)) throw StorageException(Code::Missing);
+    if (!std::filesystem::is_regular_file(status)) throw StorageException(Code::InvalidFile);
+    errno = 0;
     std::ifstream input(path, std::ios::binary);
-    if (!input) throw std::runtime_error("Unable to open the file.");
+    if (!input) throw StorageException(Code::Read, {errno, std::generic_category()});
 
     // Bound the actual read even if the file grows after opening.
     std::string content;
@@ -222,12 +231,12 @@ std::string Files::ReadText(const std::filesystem::path &path, std::size_t max_b
     while (input.read(buffer, sizeof(buffer)) || input.gcount() > 0) {
         const auto count = static_cast<std::size_t>(input.gcount());
         if (count > max_bytes - content.size())
-            throw std::runtime_error("The file exceeds the text size limit.");
+            throw StorageException(Code::TooLarge);
         content.append(buffer, count);
     }
-    if (input.bad() || !input.eof()) throw std::runtime_error("Unable to read the file.");
-    if (content.empty()) throw std::runtime_error("The file is empty.");
-    if (content.find('\0') != std::string::npos) throw BinaryFile();
+    if (input.bad() || !input.eof()) throw StorageException(Code::Read);
+    if (content.empty()) throw StorageException(Code::Empty);
+    if (content.find('\0') != std::string::npos) throw StorageException(Code::Binary);
     return content;
 }
 
@@ -246,32 +255,40 @@ void AtomicFile::Write(const std::filesystem::path &path, const std::string &con
     // Never delete the destination before replacement; failure leaves the last
     // committed file intact. The caller serializes writes to the same path.
 #ifdef _WIN32
+    const auto last_error = [] { return std::error_code(static_cast<int>(GetLastError()), std::system_category()); };
     HANDLE file = CreateFileW(temporary.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW,
                              FILE_ATTRIBUTE_NORMAL, nullptr);
-    if (file == INVALID_HANDLE_VALUE) throw std::runtime_error("Unable to save the file.");
+    if (file == INVALID_HANDLE_VALUE) throw StorageException(StorageException::Code::Write, last_error());
     DWORD written = 0;
-    const bool success = WriteFile(file, content.data(), static_cast<DWORD>(content.size()), &written, nullptr)
-        && written == content.size() && FlushFileBuffers(file);
-    CloseHandle(file);
-    if (!success || !MoveFileExW(temporary.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+    std::error_code failure;
+    if (!WriteFile(file, content.data(), static_cast<DWORD>(content.size()), &written, nullptr))
+        failure = last_error();
+    else if (written != content.size()) failure = std::make_error_code(std::errc::io_error);
+    else if (!FlushFileBuffers(file)) failure = last_error();
+    if (!CloseHandle(file) && !failure) failure = last_error();
+    if (!failure && !MoveFileExW(temporary.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+        failure = last_error();
+    if (failure) {
         DeleteFileW(temporary.c_str());
-        throw std::runtime_error("Unable to replace the saved file.");
+        throw StorageException(StorageException::Code::Write, failure);
     }
 #else
     const int file = open(temporary.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0600);
-    if (file < 0) throw std::runtime_error("Unable to save the file.");
+    if (file < 0) throw StorageException(StorageException::Code::Write, {errno, std::generic_category()});
     std::size_t offset = 0;
     while (offset < content.size()) {
         const auto written = write(file, content.data() + offset, content.size() - offset);
         if (written < 0 && errno == EINTR) continue;
+        if (written == 0) errno = EIO;
         if (written <= 0) break;
         offset += static_cast<std::size_t>(written);
     }
-    const bool success = offset == content.size() && fsync(file) == 0;
-    close(file);
-    if (!success || rename(temporary.c_str(), path.c_str()) != 0) {
+    int failure = offset == content.size() && fsync(file) == 0 ? 0 : errno;
+    if (close(file) != 0 && !failure) failure = errno;
+    if (!failure && rename(temporary.c_str(), path.c_str()) != 0) failure = errno;
+    if (failure) {
         unlink(temporary.c_str());
-        throw std::runtime_error("Unable to replace the saved file.");
+        throw StorageException(StorageException::Code::Write, {failure, std::generic_category()});
     }
 #endif
 }

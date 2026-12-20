@@ -13,7 +13,11 @@ public:
     enum class Code {
         PermissionDenied,
         RateLimit,
-        RequestFailed
+        RequestFailed,
+        Unavailable,
+        UnexpectedResponse,
+        Timeout,
+        Cancelled
     };
 
     Code code;

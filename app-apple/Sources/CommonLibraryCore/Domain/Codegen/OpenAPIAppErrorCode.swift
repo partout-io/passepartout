@@ -20,6 +20,7 @@ public enum OpenAPIAppErrorCode: String, Sendable, Codable, CaseIterable {
     case ineligibleProfile = "ineligibleProfile"
     case interactiveLogin = "interactiveLogin"
     case invalidField = "invalidField"
+    case ioFailure = "ioFailure"
     case malformedModule = "malformedModule"
     case moduleRequiresConnection = "moduleRequiresConnection"
     case multipleTunnels = "multipleTunnels"

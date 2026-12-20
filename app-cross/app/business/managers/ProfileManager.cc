@@ -5,7 +5,6 @@
 #include "ProfileManager.h"
 #include "../strategy/ConfigurationFiles.h"
 #include <algorithm>
-#include <stdexcept>
 
 namespace Passepartout {
 ProfileManagerException::ProfileManagerException(Code value, std::string id)
@@ -27,7 +26,7 @@ Profile ProfileManager::Import(const std::filesystem::path &path) {
 }
 
 Profile ProfileManager::ImportText(const std::string &text, const std::string &name, const std::optional<std::string> &passphrase) {
-    if (!loaded_) throw std::runtime_error("Load the saved profiles before importing.");
+    if (!loaded_) throw ProfileManagerException(ProfileManagerException::Code::NotLoaded, {});
     if (text.empty() || text.size() > Files::MaxTextBytes || text.find('\0') != std::string::npos)
         throw ProfileException(ProfileException::Code::BinaryConfiguration);
     auto profile = importer_(text, name, passphrase);
@@ -36,7 +35,7 @@ Profile ProfileManager::ImportText(const std::string &text, const std::string &n
     // An import must not silently replace an existing profile, especially one
     // currently in use. Explicit replacement can be added as a separate action.
     for (const auto &existing : profiles_) {
-        if (existing.id == profile.id) throw std::runtime_error("This profile is already imported.");
+        if (existing.id == profile.id) throw ProfileManagerException(ProfileManagerException::Code::AlreadyImported, profile.id);
     }
     // Prepare the published collection before any external side effects.
     auto committed = profiles_;
@@ -52,9 +51,9 @@ Profile ProfileManager::ImportText(const std::string &text, const std::string &n
 
 void ProfileManager::Update(const Profile &original, const Profile &replacement) {
     if (original.id != replacement.id || Find(original.id) != original)
-        throw std::runtime_error("The profile changed while it was being edited.");
+        throw ProfileManagerException(ProfileManagerException::Code::Changed, original.id);
+    if (original == replacement) return;
     Profiles::Validate(replacement);
-    if (original == replacement) throw std::runtime_error("The profile has no changes.");
     auto committed = profiles_;
     for (auto &profile : committed) {
         if (profile.id == replacement.id) profile = replacement;

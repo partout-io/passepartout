@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "FileActivation.h"
+#include "../../business/extensions/Models+Business.h"
+#include "../../observables/AppError.h"
 #ifdef _WIN32
 #include <windows.h>
 #include <appmodel.h>
@@ -19,6 +21,7 @@
 
 #ifdef _WIN32
 namespace {
+using Passepartout::StorageException;
 constexpr wchar_t WindowClass[] = L"Passepartout.FileActivation.1";
 constexpr ULONG_PTR MessageType = 0x50504143;
 constexpr std::size_t MaximumFiles = 64;
@@ -47,7 +50,8 @@ auto Await(const Operation &operation, const std::atomic_bool &canceled) {
     while (operation.Status() == winrt::Windows::Foundation::AsyncStatus::Started) {
         if (canceled.load() || std::chrono::steady_clock::now() >= deadline) {
             operation.Cancel();
-            throw std::runtime_error("File activation timed out.");
+            throw StorageException(StorageException::Code::Read,
+                std::make_error_code(canceled.load() ? std::errc::operation_canceled : std::errc::timed_out));
         }
         std::this_thread::sleep_for(ReadPollInterval);
     }
@@ -67,14 +71,14 @@ public:
     }
 
     Passepartout::ConfigurationSource Read(std::size_t index) const override {
-        if (canceled_.load()) throw std::runtime_error("File activation canceled.");
+        if (canceled_.load()) throw StorageException(StorageException::Code::Read, std::make_error_code(std::errc::operation_canceled));
         const Apartment apartment(winrt::apartment_type::multi_threaded);
         using namespace winrt::Windows::Storage::Streams;
         const auto &file = files_.at(index);
         const auto stream = Await(file.OpenReadAsync(), canceled_);
-        if (!stream.Size() || stream.Size() > MaximumContentBytes) throw std::runtime_error("Invalid activation file size.");
+        if (!stream.Size() || stream.Size() > MaximumContentBytes) throw StorageException(StorageException::Code::InvalidFile);
         const auto buffer = Await(stream.ReadAsync(Buffer(ReadBufferBytes), ReadBufferBytes, InputStreamOptions::None), canceled_);
-        if (!buffer.Length() || buffer.Length() > MaximumContentBytes) throw std::runtime_error("Invalid activation file size.");
+        if (!buffer.Length() || buffer.Length() > MaximumContentBytes) throw StorageException(StorageException::Code::InvalidFile);
         const auto name = std::filesystem::path(file.Name().c_str()).stem().wstring();
         return {winrt::to_string(name), std::string(reinterpret_cast<const char *>(buffer.data()), buffer.Length())};
     }
@@ -131,10 +135,11 @@ struct FileActivation::Impl {
         type.hInstance = GetModuleHandleW(nullptr);
         type.lpszClassName = WindowClass;
         type.lpfnWndProc = WindowProcedure;
-        if (!RegisterClassW(&type) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) throw std::runtime_error("Unable to register activation window.");
+        if (!RegisterClassW(&type) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS)
+            throw AppError(Models::AppErrorCode::couldNotLaunch);
         window = CreateWindowExW(0, WindowClass, service.c_str(), 0, 0, 0, 0, 0, HWND_MESSAGE,
             nullptr, type.hInstance, this);
-        if (!window) throw std::runtime_error("Unable to receive file activation.");
+        if (!window) throw AppError(Models::AppErrorCode::couldNotLaunch);
     }
 
     ~Impl() {
@@ -181,7 +186,7 @@ std::shared_ptr<const Passepartout::ConfigurationFiles> FileActivation::ReadFile
     const auto args = AppInstance::GetActivatedEventArgs();
     if (!args || args.Kind() != Activation::ActivationKind::File) return {};
     const auto items = args.as<Activation::IFileActivatedEventArgs>().Files();
-    if (items.Size() > MaximumFiles) throw std::runtime_error("Too many activation files.");
+    if (items.Size() > MaximumFiles) throw StorageException(StorageException::Code::TooLarge);
     std::vector<winrt::Windows::Storage::StorageFile> files;
     std::size_t failures = 0;
     for (const auto &item : items) {

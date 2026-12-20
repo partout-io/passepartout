@@ -7,6 +7,7 @@
 #include "business/strategy/ConfigurationFiles.h"
 #include "business/managers/ProfileManager.h"
 #include "business/strategy/FileProfileRepository.h"
+#include "business/strategy/FilePreferencesRepository.h"
 #include "business/extensions/Models+Business.h"
 #include "context/ContextExtensions.h"
 #include <atomic>
@@ -112,7 +113,7 @@ public:
     std::map<std::string, Partout::PartoutError> observation_errors;
     std::vector<std::string> events;
     std::vector<Partout::Models::TunnelSnapshot> Fetch() override {
-        if (fail_fetch) throw std::runtime_error("VPN state unavailable");
+        if (fail_fetch) throw Partout::PartoutError({Partout::Models::PartoutErrorCode::ioFailure});
         auto result = fake.Fetch();
         result.erase(std::remove_if(result.begin(), result.end(), [&](const auto &info) {
             return observation_errors.find(info.id) != observation_errors.end();
@@ -126,20 +127,20 @@ public:
 
     void Save(const Passepartout::Profile &p) override {
         events.push_back("save:" + p.id);
-        if (fail_save) throw std::runtime_error("Registration rejected");
+        if (fail_save) throw Partout::PartoutError({Partout::Models::PartoutErrorCode::ioFailure});
         fake.Save(p);
     }
 
     void Connect(const std::string &id) override {
         events.push_back("connect:" + id);
-        if (fail_connect) throw std::runtime_error("Connection rejected");
+        if (fail_connect) throw Partout::PartoutError({Partout::Models::PartoutErrorCode::ioFailure});
         if (delayed_connect) fake.SetStatus(id, Partout::Models::TunnelStatus::activating);
         else fake.Connect(id);
     }
 
     void Disconnect(const std::string &id) override {
         events.push_back("disconnect:" + id);
-        if (fail_disconnect) throw std::runtime_error("Disconnect rejected");
+        if (fail_disconnect) throw Partout::PartoutError({Partout::Models::PartoutErrorCode::ioFailure});
         const auto states = fake.Fetch();
         const bool exists = std::any_of(states.begin(), states.end(), [&](const auto &state) { return state.id == id; });
         if (delayed_disconnect && exists) fake.SetStatus(id, Partout::Models::TunnelStatus::deactivating);
@@ -149,7 +150,7 @@ public:
 
     void Remove(const std::string &id) override {
         ++removal_attempts;
-        if (fail_remove) throw std::runtime_error("Removal rejected");
+        if (fail_remove) throw Partout::PartoutError({Partout::Models::PartoutErrorCode::ioFailure});
         fake.Remove(id);
     }
 };
@@ -167,11 +168,11 @@ public:
 
     void Save(const Passepartout::Profile &profile) override {
         stored.push_back(profile);
-        throw std::runtime_error("Index commit failed");
+        throw Passepartout::StorageException(Passepartout::StorageException::Code::Write);
     }
 
     void Remove(const std::string &) override {
-        if (fail_remove) throw std::runtime_error("Local rollback failed");
+        if (fail_remove) throw Passepartout::StorageException(Passepartout::StorageException::Code::Write);
         stored.clear();
     }
 };
@@ -220,7 +221,7 @@ struct Cancellation {
         entered = true;
         changed.notify_all();
         changed.wait(lock, [&] { return canceled; });
-        throw std::runtime_error("Canceled");
+        throw Partout::PartoutError({Partout::Models::PartoutErrorCode::operationCancelled});
     }
 
     void WaitForEntry() {
@@ -575,6 +576,10 @@ void TestProfileEvents(const std::filesystem::path &root) {
     manager.Load();
     std::vector<Passepartout::Models::Event> events;
     const auto subscription = manager.events.Subscribe([&](const auto &event) { events.push_back(event); });
+    // The repository rejects every save. An unchanged update must skip it and emit no event.
+    manager.Update(original, original);
+    assert(events.empty());
+    Rejects([&] { manager.Update(edited, edited); });
     Rejects([&] { manager.Remove(original.id); });
     assert(events.empty());
     storage->fail_remove = false;
@@ -673,13 +678,13 @@ void TestSelectionFailures(const std::filesystem::path &root) {
         visited.push_back(index);
         if (index == 1) return valid;
         if (index == 3) return invalid;
-        throw std::runtime_error("Native staging failed");
+        throw Passepartout::StorageException(Passepartout::StorageException::Code::Write);
     });
     assert(visited.size() == 5);
     assert(selected.paths.size() == 2 && selected.SelectionFailures() == 3);
     Passepartout::Tests::ObservableFixture session(std::make_unique<Passepartout::FileProfileRepository>(root / "selection-store"),
         [](const std::string &text, const std::string &, const std::optional<std::string> &) {
-            if (text != "valid") throw std::runtime_error("Invalid configuration");
+            if (text != "valid") throw Partout::PartoutError({Partout::Models::PartoutErrorCode::parsing});
             return Example(SelectedValidId);
         }, std::make_unique<Partout::Tunnel>(std::make_unique<Passepartout::FakeTunnelStrategy>()));
     Wait(session);
@@ -691,7 +696,7 @@ void TestSelectionFailures(const std::filesystem::path &root) {
     assert(Passepartout::FileProfileRepository(root / "selection-store").Fetch().size() == 1);
 
     auto failed = Passepartout::CollectConfigurationFiles(2, [](std::size_t) -> std::filesystem::path {
-        throw std::runtime_error("Unreadable file");
+        throw Passepartout::StorageException(Passepartout::StorageException::Code::Read);
     });
     session.profiles.ImportFiles(std::make_shared<Passepartout::FileConfigurationFiles>(std::move(failed)));
     Wait(session);
@@ -778,7 +783,7 @@ void TestSelectedFiles(const std::filesystem::path &root, bool fail) {
             assert(name == "selected");
             gate->entered.set_value();
             gate->release.get_future().wait();
-            if (fail) throw std::runtime_error("Invalid configuration");
+            if (fail) throw Partout::PartoutError({Partout::Models::PartoutErrorCode::parsing});
             return Example();
         }, std::make_unique<Partout::Tunnel>(std::make_unique<Passepartout::FakeTunnelStrategy>()));
     Wait(session);
@@ -819,24 +824,86 @@ void TestTypedErrors(const std::filesystem::path &root) {
     for (const auto &[domain, expected] : std::vector<std::pair<ProfileException::Code, Models::AppErrorCode::eAppErrorCode>>{
         {ProfileException::Code::BinaryConfiguration, Models::AppErrorCode::binaryFile},
         {ProfileException::Code::EmptyName, Models::AppErrorCode::emptyProfileName},
-        {ProfileException::Code::InvalidId, Models::AppErrorCode::invalidField}
+        {ProfileException::Code::InvalidId, Models::AppErrorCode::invalidField},
+        {ProfileException::Code::NotFound, Models::AppErrorCode::notFound}
     }) {
         const auto cause = std::make_exception_ptr(ProfileException(domain));
         const auto error = AppError::FromException(cause);
         assert(error.Code().value == expected && error.Cause() == cause);
     }
-    assert(normalize(ProfileManagerException(ProfileManagerException::Code::NotFound, "missing")).Code().value ==
-        Models::AppErrorCode::notFound);
+    try {
+        Tunnels::Info({Partout::Models::TunnelSnapshot{}});
+        assert(false);
+    } catch (const TunnelException &error) {
+        assert(error.code == TunnelException::Code::InvalidStatus);
+        assert(AppError::FromCurrentException().Code().value == Models::AppErrorCode::unexpectedResponse);
+    }
+    using ManagerCode = ProfileManagerException::Code;
+    for (const auto &[domain, expected] : std::vector<std::pair<ManagerCode, Models::AppErrorCode::eAppErrorCode>>{
+        {ManagerCode::NotFound, Models::AppErrorCode::notFound},
+        {ManagerCode::AlreadyImported, Models::AppErrorCode::importError},
+        {ManagerCode::NotLoaded, Models::AppErrorCode::importError},
+        {ManagerCode::Changed, Models::AppErrorCode::invalidField}
+    }) {
+        const auto error = normalize(ProfileManagerException(domain, "PRIVATE_SECRET"));
+        assert(error.Code().value == expected && error.DiagnosticCode().find("PRIVATE_SECRET") == std::string::npos);
+    }
     const auto native_cause = std::make_exception_ptr(std::runtime_error("PRIVATE_SECRET"));
     for (const auto &[domain, expected] : std::vector<std::pair<HttpClientException::Code, Models::AppErrorCode::eAppErrorCode>>{
         {HttpClientException::Code::PermissionDenied, Models::AppErrorCode::permissionDenied},
         {HttpClientException::Code::RateLimit, Models::AppErrorCode::rateLimit},
-        {HttpClientException::Code::RequestFailed, Models::AppErrorCode::urlRequestFailed}
+        {HttpClientException::Code::RequestFailed, Models::AppErrorCode::urlRequestFailed},
+        {HttpClientException::Code::Unavailable, Models::AppErrorCode::urlRequestUnavailable},
+        {HttpClientException::Code::UnexpectedResponse, Models::AppErrorCode::unexpectedResponse},
+        {HttpClientException::Code::Timeout, Models::AppErrorCode::timeout}
     }) {
         const auto cause = std::make_exception_ptr(HttpClientException(domain, native_cause));
         const auto error = AppError::FromException(cause);
         assert(error.Code().value == expected && error.Cause() == cause);
         assert(error.DiagnosticCode().find("PRIVATE_SECRET") == std::string::npos);
+        assert(!error.IsCancellation());
+    }
+    using StorageCode = StorageException::Code;
+    using AppCode = Models::AppErrorCode;
+    for (const auto &[domain, expected] : std::vector<std::pair<StorageCode, AppCode::eAppErrorCode>>{
+        {StorageCode::Read, AppCode::ioFailure}, {StorageCode::Write, AppCode::ioFailure},
+        {StorageCode::Missing, AppCode::notFound}, {StorageCode::Encoding, AppCode::encoding},
+        {StorageCode::Binary, AppCode::binaryFile}, {StorageCode::InvalidFile, AppCode::invalidField},
+        {StorageCode::Empty, AppCode::invalidField}, {StorageCode::TooLarge, AppCode::invalidField},
+        {StorageCode::InvalidIdentity, AppCode::invalidField}
+    }) {
+        const auto cause = std::make_exception_ptr(StorageException(domain, {}, native_cause));
+        const auto error = AppError::FromException(cause);
+        assert(error.Code().value == expected && error.Cause() == cause);
+        assert(AppError::ParseCode(error.DiagnosticCode()) == error.Code());
+        assert(error.DiagnosticCode().find("PRIVATE_SECRET") == std::string::npos);
+    }
+    assert(normalize(StorageException(StorageCode::Write, std::make_error_code(std::errc::permission_denied)))
+        .Code().value == AppCode::permissionDenied);
+    assert(normalize(StorageException(StorageCode::Read, std::make_error_code(std::errc::timed_out)))
+        .Code().value == AppCode::timeout);
+    assert(normalize(std::filesystem::filesystem_error("PRIVATE_SECRET", std::make_error_code(std::errc::no_space_on_device)))
+        .DiagnosticCode() == "App.ioFailure");
+    const auto missing = root / "missing-dir" / "PRIVATE_SECRET";
+    try {
+        Files::ReadText(missing);
+        assert(false);
+    } catch (...) {
+        assert(AppError::FromCurrentException().DiagnosticCode() == "App.notFound");
+    }
+    try {
+        AtomicFile::Write(missing, "text");
+        assert(false);
+    } catch (...) {
+        assert(AppError::FromCurrentException().DiagnosticCode() == "App.notFound");
+    }
+    const auto corrupt = root / "invalid-preferences.json";
+    std::ofstream(corrupt) << "PRIVATE_SECRET";
+    try {
+        FilePreferencesRepository(corrupt).Fetch();
+        assert(false);
+    } catch (const StorageException &error) {
+        assert(error.reason && AppError::FromCurrentException().DiagnosticCode() == "App.encoding");
     }
     const auto denied = Partout::PartoutError::FromException(
         std::make_exception_ptr(std::system_error(std::make_error_code(std::errc::permission_denied)))

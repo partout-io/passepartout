@@ -5,6 +5,7 @@
 #include "business/strategy/ConfigurationFiles.h"
 #include "ui/platform/FileActivationInbox.h"
 #include "business/extensions/Models+Business.h"
+#include "observables/AppError.h"
 #include <cassert>
 #include <iostream>
 #include "Support.h"
@@ -16,6 +17,12 @@ int main() {
     assert(Paths::FromUtf8("").empty());
     assert(Profiles::ConfigurationName(unicode_path) == "Café 日本語");
     const MemoryConfigurationFiles files({{"Café 日本語", "line 1\nline 2"}, {"Broken", std::string(1, '\xff')}});
+    try {
+        FileActivationInbox::Encode("too-many", MemoryConfigurationFiles(std::vector<ConfigurationSource>(65)));
+        assert(false);
+    } catch (const StorageException &) {
+        assert(AppError::FromCurrentException().Code().value == Models::AppErrorCode::invalidField);
+    }
     const auto message = FileActivationInbox::Encode("request-1", files);
     FileActivationInbox inbox;
     std::shared_ptr<const ConfigurationFiles> owned;

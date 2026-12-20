@@ -80,6 +80,7 @@ std::string AppErrorCode::ToString() const {
         case AppErrorCode::ineligibleProfile: return "ineligibleProfile";
         case AppErrorCode::interactiveLogin: return "interactiveLogin";
         case AppErrorCode::invalidField: return "invalidField";
+        case AppErrorCode::ioFailure: return "ioFailure";
         case AppErrorCode::malformedModule: return "malformedModule";
         case AppErrorCode::moduleRequiresConnection: return "moduleRequiresConnection";
         case AppErrorCode::multipleTunnels: return "multipleTunnels";
@@ -116,6 +117,7 @@ AppErrorCode AppErrorCode::FromString(const std::string& token) {
     if (token == "ineligibleProfile") return { AppErrorCode::ineligibleProfile };
     if (token == "interactiveLogin") return { AppErrorCode::interactiveLogin };
     if (token == "invalidField") return { AppErrorCode::invalidField };
+    if (token == "ioFailure") return { AppErrorCode::ioFailure };
     if (token == "malformedModule") return { AppErrorCode::malformedModule };
     if (token == "moduleRequiresConnection") return { AppErrorCode::moduleRequiresConnection };
     if (token == "multipleTunnels") return { AppErrorCode::multipleTunnels };
@@ -182,6 +184,9 @@ void to_json(nlohmann::json& j, const AppErrorCode& o)
         break;
     case AppErrorCode::eAppErrorCode::invalidField:
         ::Partout::JsonCodec::Write(j, "invalidField");
+        break;
+    case AppErrorCode::eAppErrorCode::ioFailure:
+        ::Partout::JsonCodec::Write(j, "ioFailure");
         break;
     case AppErrorCode::eAppErrorCode::malformedModule:
         ::Partout::JsonCodec::Write(j, "malformedModule");
@@ -284,6 +289,9 @@ void from_json(const nlohmann::json& j, AppErrorCode& o)
     }
     else if(s == "invalidField") {
         parsed.value = AppErrorCode::eAppErrorCode::invalidField;
+    }
+    else if(s == "ioFailure") {
+        parsed.value = AppErrorCode::eAppErrorCode::ioFailure;
     }
     else if(s == "malformedModule") {
         parsed.value = AppErrorCode::eAppErrorCode::malformedModule;

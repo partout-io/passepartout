@@ -2,10 +2,10 @@
 //
 // SPDX-License-Identifier: GPL-3.0
 
+#include "../../business/extensions/Models+Business.h"
 #include "../../business/strategy/ConfigurationFiles.h"
 #include "FileActivationInbox.h"
 #include <partout/Json.h>
-#include <stdexcept>
 
 namespace {
 constexpr int MessageVersion = 1;
@@ -29,7 +29,7 @@ constexpr const char Text[] = "text";
 
 namespace Passepartout {
 std::string FileActivationInbox::Encode(const std::string &id, const ConfigurationFiles &files) {
-    if (files.Count() > MaximumFiles) throw std::runtime_error("Too many activation files.");
+    if (files.Count() > MaximumFiles) throw StorageException(StorageException::Code::TooLarge);
     auto sources = Partout::Json::Array();
     std::size_t failures = files.SelectionFailures();
     std::size_t encoded_bytes = EnvelopeByteAllowance;
@@ -37,10 +37,10 @@ std::string FileActivationInbox::Encode(const std::string &id, const Configurati
         try {
             const auto source = files.Read(index);
             if (source.text.empty() || source.text.size() > MaximumContentBytes || source.name.size() > MaximumNameBytes)
-                throw std::runtime_error("Invalid activation file.");
+                throw StorageException(StorageException::Code::InvalidFile);
             const Partout::Json entry = {{MessageFields::Name, source.name}, {MessageFields::Text, source.text}};
             const auto size = entry.Encode().size(); // Validate UTF-8 independently for mixed batches.
-            if (encoded_bytes + size + EntrySeparatorBytes > MaximumBytes) throw std::runtime_error("Activation is too large.");
+            if (encoded_bytes + size + EntrySeparatorBytes > MaximumBytes) throw StorageException(StorageException::Code::TooLarge);
             encoded_bytes += size + EntrySeparatorBytes;
             sources.Append(entry);
         } catch (...) {
@@ -48,7 +48,7 @@ std::string FileActivationInbox::Encode(const std::string &id, const Configurati
         }
     }
     auto result = Partout::Json{{MessageFields::Version, MessageVersion}, {MessageFields::Id, id}, {MessageFields::Files, sources}, {MessageFields::Failures, failures}}.Encode();
-    if (result.size() > MaximumBytes) throw std::runtime_error("Activation is too large.");
+    if (result.size() > MaximumBytes) throw StorageException(StorageException::Code::TooLarge);
     return result;
 }
 

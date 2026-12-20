@@ -17,12 +17,12 @@ std::string GitHubReleaseStrategy::LatestVersion() {
     const auto data = client_->Get(release_url_);
     try {
         const auto release = Partout::Json::Parse(data);
-        if (!release.IsObject()) throw InvalidReleaseResponse();
+        if (!release.IsObject()) throw VersionCheckerException(VersionCheckerException::Code::InvalidReleaseResponse);
         const auto name = release.Find("name");
-        if (!name || !name->IsString()) throw InvalidReleaseResponse();
+        if (!name || !name->IsString()) throw VersionCheckerException(VersionCheckerException::Code::InvalidReleaseResponse);
         return name->Get<std::string>();
     } catch (const Partout::Json::Error &) {
-        throw InvalidReleaseResponse();
+        throw VersionCheckerException(VersionCheckerException::Code::InvalidReleaseResponse, std::current_exception());
     }
 }
 

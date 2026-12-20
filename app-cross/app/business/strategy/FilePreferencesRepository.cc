@@ -12,10 +12,11 @@ FilePreferencesRepository::FilePreferencesRepository(std::filesystem::path path)
 
 Models::AppPreferences FilePreferencesRepository::Fetch() {
     if (!std::filesystem::exists(path_)) return Preferences::Defaults();
-    return Preferences::FromJson(Partout::Json::Parse(Files::ReadText(path_)));
+    const auto text = Files::ReadText(path_);
+    return Storage::WithCodec([&] { return Preferences::FromJson(Partout::Json::Parse(text)); });
 }
 
 void FilePreferencesRepository::Save(const Models::AppPreferences &preferences) {
-    AtomicFile::Write(path_, preferences.ToJson().Encode());
+    AtomicFile::Write(path_, Storage::WithCodec([&] { return preferences.ToJson().Encode(); }));
 }
 }

@@ -63,6 +63,7 @@ fun AppError.localizedMessage(): String {
         AppErrorCode.webReceiver -> stringResource(R.string.errors_app_web_receiver)
         AppErrorCode.ineligibleProfile,
         AppErrorCode.interactiveLogin,
+        AppErrorCode.ioFailure,
         AppErrorCode.notFound,
         AppErrorCode.rateLimit,
         AppErrorCode.systemExtension,

@@ -170,6 +170,22 @@ void Passepartout::Tests::TestErrorPipeline() {
     Require(Errors::LocalizedMessage(AppError(Models::AppErrorCode::invalidField)) ==
             Localized(StringKey::ErrorsAppInvalidFields), "Invalid-field wording differs from Android"
     );
+    Require(Errors::LocalizedMessage(AppError(Models::AppErrorCode::importError)) ==
+            Localized(StringKey::ErrorsAppImportGeneric), "Missing import alert");
+    Require(Errors::LocalizedMessage(AppError(Models::AppErrorCode::ioFailure)) ==
+            Localized(StringKey::ErrorsAppIoFailure), "Missing storage I/O alert");
+    Require(Errors::LocalizedMessage(AppError(Models::AppErrorCode::notFound)) ==
+            Localized(StringKey::ErrorsAppNotFound), "Missing not-found alert");
+    Require(Errors::LocalizedMessage(AppError(Models::AppErrorCode::encoding)) ==
+            Localized(StringKey::ErrorsAppEncoding), "Missing storage codec alert");
+    for (const auto code : {Models::AppErrorCode::couldNotLaunch, Models::AppErrorCode::unexpectedResponse,
+                            Models::AppErrorCode::urlRequestFailed, Models::AppErrorCode::urlRequestUnavailable,
+                            Models::AppErrorCode::rateLimit}) {
+        const AppError error(code, std::make_exception_ptr(std::runtime_error("PRIVATE_SECRET")));
+        auto expected_error = Localized(StringKey::ErrorsAppPartout);
+        expected_error.Replace("%@", wxString::FromUTF8(error.DiagnosticCode()));
+        Require(Errors::LocalizedMessage(error) == expected_error, "Unexpected diagnostic in localized alert");
+    }
     Partout::Models::ParseErrorInfo parse_info;
     parse_info.recognizedType = Partout::Models::ModuleType{Partout::Models::ModuleType::WireGuard};
     parse_info.subCode = "peerHasInvalidEndpoint";

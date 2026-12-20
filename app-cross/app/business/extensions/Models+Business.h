@@ -6,7 +6,7 @@
 #include "../models/InteractiveLogin.h"
 #include <optional>
 #include <exception>
-#include <stdexcept>
+#include <system_error>
 #include <partout/models/TaggedProfile.h>
 #include <filesystem>
 #include "AppPreferences.h"
@@ -22,12 +22,52 @@
 #include <string>
 
 namespace Passepartout {
+class StorageException final : public std::exception {
+public:
+    enum class Code {
+        Read, Write, Missing, InvalidFile, Empty, TooLarge, Binary, Encoding, InvalidIdentity
+    };
+
+    Code code;
+    std::error_code native;
+    std::exception_ptr reason;
+
+    explicit StorageException(Code code, std::error_code native = {}, std::exception_ptr reason = {});
+};
+
+namespace Storage {
+// Keep codec failures separate from filesystem and domain validation errors.
+template<typename Action>
+auto WithCodec(Action action) {
+    try {
+        return action();
+    } catch (const StorageException &) {
+        throw;
+    } catch (const std::exception &) {
+        throw StorageException(StorageException::Code::Encoding, {}, std::current_exception());
+    }
+}
+}
+
+class TunnelException final : public std::exception {
+public:
+    enum class Code {
+        InvalidStatus
+    };
+
+    Code code;
+    std::exception_ptr reason;
+
+    explicit TunnelException(Code code, std::exception_ptr reason = {});
+};
+
 class ProfileException final : public std::exception {
 public:
     enum class Code {
         BinaryConfiguration,
         EmptyName,
-        InvalidId
+        InvalidId,
+        NotFound
     };
 
     Code code;
@@ -72,11 +112,6 @@ std::filesystem::path FromUtf8(const std::string &value);
 
 namespace Passepartout::Files {
 inline constexpr std::size_t MaxTextBytes = 1024 * 1024;
-
-class BinaryFile final : public std::runtime_error {
-public:
-    BinaryFile() : std::runtime_error("The file contains null bytes.") {}
-};
 
 std::string ReadText(const std::filesystem::path &path, std::size_t max_bytes = MaxTextBytes);
 }

@@ -40,8 +40,7 @@ void ConfigObservable::Refresh() {
         try {
             manager_->Refresh();
         } catch (...) {
-            failure = AppError::FromCurrentException();
-            if (failure->IsCancellation()) failure.reset();
+            failure = AppError::FromRequestException(std::current_exception());
         }
         delivery_.Post([this, failure] {
             state_.failure = failure;

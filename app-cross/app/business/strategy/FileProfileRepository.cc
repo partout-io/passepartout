@@ -9,7 +9,6 @@
 #ifdef _WIN32
 #include <objbase.h>
 #endif
-#include <stdexcept>
 #include <set>
 
 namespace {
@@ -75,7 +74,7 @@ Partout::Json IndexEntry::ToJson() const {
 
 IndexFile IndexFile::FromJson(const Partout::Json &json) {
     if (json.At(IndexFields::Version) != IndexVersion || !json.At(IndexFields::Profiles).IsArray())
-        throw std::runtime_error("Invalid index");
+        throw Passepartout::StorageException(Passepartout::StorageException::Code::Encoding);
     IndexFile index;
     for (const auto &entry : json.At(IndexFields::Profiles).Elements()) {
         index.profiles.push_back(IndexEntry::FromJson(entry));
@@ -91,6 +90,13 @@ Partout::Json IndexFile::ToJson() const {
 }
 
 namespace Passepartout {
+static Profile ReadProfile(const std::filesystem::path &path) {
+    const auto text = Files::ReadText(path);
+    auto profile = Storage::WithCodec([&] { return Profile::FromJson(Partout::Json::Parse(text)); });
+    Profiles::Validate(profile);
+    return profile;
+}
+
 FileProfileRepository::FileProfileRepository(std::filesystem::path directory)
     : objects_directory_(directory / ObjectsDirectory), index_file_(directory / IndexFilename) {
     std::filesystem::create_directories(objects_directory_);
@@ -126,20 +132,11 @@ std::vector<Profile> FileProfileRepository::ReadObjects() {
     for (const auto &entry : std::filesystem::directory_iterator(objects_directory_)) {
         if (entry.path().extension() != ObjectExtension) continue;
         if (!entry.is_regular_file() || entry.is_symlink())
-            throw std::runtime_error("Invalid entry in the profile store.");
-        try {
-            auto profile = Profile::FromJson(Partout::Json::Parse(Files::ReadText(entry.path())));
-            Profiles::Validate(profile);
-            const auto destination = ObjectPath(profile.id);
-            if (destination.filename() != entry.path().filename())
-                throw std::runtime_error("Profile identity does not match its filename.");
-            if (!identities.insert(profile.id).second)
-                throw std::runtime_error("Duplicate profile identity.");
-            profiles.push_back(std::move(profile));
-        } catch (...) {
-            // Parser messages can contain configuration secrets.
-            throw std::runtime_error("Unable to read a saved profile. The original file was preserved.");
-        }
+            throw StorageException(StorageException::Code::InvalidFile);
+        auto profile = ReadProfile(entry.path());
+        if (ObjectPath(profile.id).filename() != entry.path().filename() || !identities.insert(profile.id).second)
+            throw StorageException(StorageException::Code::InvalidIdentity);
+        profiles.push_back(std::move(profile));
     }
     Profiles::Sort(profiles);
     return profiles;
@@ -148,7 +145,7 @@ std::vector<Profile> FileProfileRepository::ReadObjects() {
 void FileProfileRepository::PersistIndex(const std::vector<Profile> &profiles) {
     IndexFile index;
     for (const auto &profile : profiles) index.profiles.push_back(IndexEntry::FromProfile(profile));
-    AtomicFile::Write(index_file_, index.ToJson().Encode());
+    AtomicFile::Write(index_file_, Storage::WithCodec([&] { return index.ToJson().Encode(); }));
 }
 
 std::vector<Profile> FileProfileRepository::Fetch() {
@@ -156,14 +153,17 @@ std::vector<Profile> FileProfileRepository::Fetch() {
     std::vector<std::string> ordered_ids;
     bool rebuild = false;
     try {
-        const auto index = IndexFile::FromJson(Partout::Json::Parse(Files::ReadText(index_file_)));
+        const auto text = Files::ReadText(index_file_);
+        const auto index = Storage::WithCodec([&] { return IndexFile::FromJson(Partout::Json::Parse(text)); });
         std::set<std::string> seen;
         for (const auto &entry : index.profiles) {
             if (!IsValidId(entry.id) || !seen.insert(entry.id).second)
-                throw std::runtime_error("Invalid index identity");
+                throw StorageException(StorageException::Code::InvalidIdentity);
             ordered_ids.push_back(entry.id);
         }
-    } catch (...) {
+    } catch (const StorageException &error) {
+        // A missing or malformed index is recoverable. Never overwrite an unreadable one.
+        if (error.code == StorageException::Code::Read || error.code == StorageException::Code::InvalidFile) throw;
         rebuild = true;
     }
     for (const auto &profile : objects) {
@@ -176,7 +176,7 @@ std::vector<Profile> FileProfileRepository::Fetch() {
     std::vector<Profile> ordered;
     for (const auto &id : ordered_ids) {
         const auto found = std::find_if(objects.begin(), objects.end(), [&](const auto &p) { return p.id == id; });
-        if (found == objects.end()) throw std::runtime_error("An indexed profile is missing.");
+        if (found == objects.end()) throw StorageException(StorageException::Code::Missing);
         ordered.push_back(*found);
     }
     return ordered;
@@ -186,17 +186,11 @@ void FileProfileRepository::Save(const Profile &profile) {
     Profiles::Validate(profile);
     const auto path = ObjectPath(profile.id);
     auto profiles = ReadObjects();
-    if (std::filesystem::exists(path)) {
-        try {
-            const auto previous = Profile::FromJson(Partout::Json::Parse(Files::ReadText(path)));
-            if (previous.id != profile.id) throw std::runtime_error("Conflicting profile identity");
-        } catch (...) {
-            throw std::runtime_error("The existing profile cannot be safely replaced.");
-        }
-    }
-    const auto content = profile.ToJson().Encode();
+    if (std::filesystem::exists(path) && ReadProfile(path).id != profile.id)
+        throw StorageException(StorageException::Code::InvalidIdentity);
+    const auto content = Storage::WithCodec([&] { return profile.ToJson().Encode(); });
     if (content.size() > Files::MaxTextBytes)
-        throw std::runtime_error("The saved profile exceeds the configuration size limit.");
+        throw StorageException(StorageException::Code::TooLarge);
     AtomicFile::Write(path, content);
     profiles.erase(std::remove_if(profiles.begin(), profiles.end(), [&](const auto &p) { return p.id == profile.id; }), profiles.end());
     profiles.push_back(profile);
