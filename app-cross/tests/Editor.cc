@@ -256,7 +256,7 @@ int main() {
         session.tunnel.Connect(*profiles.FindProfile(original.id), submitted_login->credentials);
         Wait(session);
         assert(backend->saved.name == "Saved while active");
-        // Reload changes stored profiles only; deletion explicitly removes native registrations.
+        // The development backend has no persistent registrations to reconcile.
         auto imported = original;
         imported.id = "abcdef01-2345-4678-9abc-000000000002";
         repository.Save(imported);

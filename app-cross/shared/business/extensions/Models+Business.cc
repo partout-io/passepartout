@@ -26,6 +26,24 @@
 #include <iomanip>
 
 namespace {
+#ifdef _WIN32
+std::wstring WideString(const std::string &value) {
+    using Passepartout::StorageException;
+    if (value.empty()) return {};
+    if (value.size() > static_cast<std::size_t>((std::numeric_limits<int>::max)())) {
+        throw StorageException(StorageException::Code::InvalidFile);
+    }
+    const auto length = static_cast<int>(value.size());
+    const auto size = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, value.data(), length, nullptr, 0);
+    if (!size) throw StorageException(StorageException::Code::InvalidFile, {static_cast<int>(GetLastError()), std::system_category()});
+    std::wstring native(size, L'\0');
+    if (!MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, value.data(), length, native.data(), size)) {
+        throw StorageException(StorageException::Code::InvalidFile, {static_cast<int>(GetLastError()), std::system_category()});
+    }
+    return native;
+}
+#endif
+
 std::string LowerName(std::string name) {
     // Fold ASCII case without modifying UTF-8 multibyte sequences.
     std::transform(name.begin(), name.end(), name.begin(), [](unsigned char c) {
@@ -112,9 +130,14 @@ void Passepartout::Profiles::Validate(const Profile &profile) {
 }
 
 bool Passepartout::Profiles::NamesEqual(const std::string &a, const std::string &b) {
+#ifdef _WIN32
+    // Match WinRTTunnelStrategy's ordinal comparison, including non-ASCII names.
+    return CompareStringOrdinal(WideString(a).c_str(), -1, WideString(b).c_str(), -1, TRUE) == CSTR_EQUAL;
+#else
     return std::equal(a.begin(), a.end(), b.begin(), b.end(), [](unsigned char x, unsigned char y) {
         return std::tolower(x) == std::tolower(y);
     });
+#endif
 }
 
 Passepartout::TunnelException::TunnelException(Code value, std::exception_ptr cause)
@@ -204,18 +227,7 @@ std::vector<AppTunnelInfo> Passepartout::Tunnels::Info(const std::vector<Partout
 namespace Passepartout::Paths {
 std::filesystem::path FromUtf8(const std::string &value) {
 #ifdef _WIN32
-    if (value.empty()) return {};
-    if (value.size() > static_cast<std::size_t>((std::numeric_limits<int>::max)())) {
-        throw StorageException(StorageException::Code::InvalidFile);
-    }
-    const auto length = static_cast<int>(value.size());
-    const auto size = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, value.data(), length, nullptr, 0);
-    if (!size) throw StorageException(StorageException::Code::InvalidFile, {static_cast<int>(GetLastError()), std::system_category()});
-    std::wstring native(size, L'\0');
-    if (!MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, value.data(), length, native.data(), size)) {
-        throw StorageException(StorageException::Code::InvalidFile, {static_cast<int>(GetLastError()), std::system_category()});
-    }
-    return std::filesystem::path(native);
+    return std::filesystem::path(WideString(value));
 #else
     return std::filesystem::path(value);
 #endif

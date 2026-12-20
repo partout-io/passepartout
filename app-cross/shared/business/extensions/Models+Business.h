@@ -12,6 +12,7 @@
 #include <partout/models/Helpers.h>
 #include <partout/models/TaggedProfile.h>
 #include <filesystem>
+#include <functional>
 #include "AppPreferences.h"
 #include "AppProfileHeader.h"
 #include "ChangelogEntry.h"
@@ -86,6 +87,9 @@ using ConfigBundle = std::map<Models::ConfigFlag::eConfigFlag, Models::ConfigBun
 using ConfigFlags = std::map<Models::ConfigFlag::eConfigFlag, Partout::Json>;
 using Profile = Partout::Models::TaggedProfile;
 using Status = Models::AppProfileStatus::eAppProfileStatus;
+// A partially completed Windows rename can leave two names for the same ID.
+using TunnelRegistrations = std::multimap<std::string, std::string>;
+using RegistrationReader = std::function<TunnelRegistrations()>;
 
 namespace Profiles {
 Models::AppProfileHeader Header(const Profile &profile);

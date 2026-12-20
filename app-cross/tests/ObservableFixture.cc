@@ -6,10 +6,10 @@
 
 namespace Passepartout::Tests {
 ObservableFixture::ObservableFixture(std::unique_ptr<ProfileRepository> repository, ProfileImporter importer,
-                                     std::unique_ptr<Partout::Tunnel> backend
+                                     std::unique_ptr<Partout::Tunnel> backend, RegistrationReader registrations
 ) : profile_manager(std::move(repository), std::move(importer)),
     profiles(executor, profile_manager),
-    tunnel(executor, std::move(backend), profile_manager) {
+    tunnel(executor, std::move(backend), profile_manager, std::move(registrations)) {
     tunnel.Refresh();
     profiles.Load();
 }

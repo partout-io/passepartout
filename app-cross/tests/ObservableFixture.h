@@ -11,7 +11,7 @@ namespace Passepartout::Tests {
 class ObservableFixture final {
 public:
     ObservableFixture(std::unique_ptr<ProfileRepository> repository, ProfileImporter importer,
-                      std::unique_ptr<Partout::Tunnel> tunnel
+                      std::unique_ptr<Partout::Tunnel> tunnel, RegistrationReader registrations = {}
     );
     ~ObservableFixture();
     void ClearOperationErrors();

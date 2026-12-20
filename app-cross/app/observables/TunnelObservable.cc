@@ -34,12 +34,13 @@ bool TunnelObservable::State::HasActivity() const {
 }
 
 TunnelObservable::TunnelObservable(
-    Worker &executor, std::unique_ptr<Partout::Tunnel> tunnel, ProfileManager &profiles
+    Worker &executor, std::unique_ptr<Partout::Tunnel> tunnel, ProfileManager &profiles,
+    RegistrationReader registrations
 ) : profiles_(profiles),
     profile_subscription_(profiles.events.Subscribe([this](const Models::Event &event) {
         delivery_.Post([this, event] { OnUpdate(event); });
     })),
-    executor_(executor), tunnel_(std::move(tunnel)) {}
+    executor_(executor), tunnel_(std::move(tunnel)), registrations_(std::move(registrations)) {}
 
 TunnelObservable::~TunnelObservable() {
     MainThread::Assert();
@@ -48,9 +49,12 @@ TunnelObservable::~TunnelObservable() {
 
 void TunnelObservable::OnUpdate(const Models::Event &event) {
     MainThread::Assert();
+    if (std::holds_alternative<Models::ProfileEventReady>(event)) {
+        if (registrations_) Post([this] { reconcile_registrations_ = true; }, false);
+        return;
+    }
     if (const auto *saved = std::get_if<Models::ProfileEventSave>(&event)) {
-        const auto previous = saved->previous ? saved->previous->name : std::string{};
-        Post([this, id = saved->profile.id, previous] { pending_saves_.try_emplace(id, previous); });
+        Post([this, id = saved->profile.id] { pending_saves_.insert(id); });
         return;
     }
     const auto *deleted = std::get_if<Models::ProfileEventDelete>(&event);
@@ -58,8 +62,10 @@ void TunnelObservable::OnUpdate(const Models::Event &event) {
     for (const auto &id : deleted->ids) Remove(id);
 }
 
-std::optional<std::string> TunnelObservable::PendingRenameOwner(const Profile &profile) const {
-    for (const auto &[id, previous] : pending_saves_) {
+std::optional<std::string> TunnelObservable::PendingRenameOwner(
+    const Profile &profile, const TunnelRegistrations &registrations
+) const {
+    for (const auto &[id, previous] : registrations) {
         if (id == profile.id || !Profiles::NamesEqual(previous, profile.name)) continue;
         // A stale connection request must never evict a profile that still owns its name.
         const auto *owner = profiles_.FindIfPresent(id);
@@ -70,31 +76,74 @@ std::optional<std::string> TunnelObservable::PendingRenameOwner(const Profile &p
 
 void TunnelObservable::SavePendingProfiles(bool foreground) {
     // Partout cannot replace a live registration or save during handover.
-    if (pending_saves_.empty() || tunnel_->PendingProfile()) return;
-    std::vector<Partout::Models::TunnelSnapshot> tunnels;
+    if ((!reconcile_registrations_ && pending_saves_.empty()) || tunnel_->PendingProfile()) return;
+    std::set<std::string> busy;
+    TunnelRegistrations registrations;
     try {
-        tunnels = tunnel_->Fetch();
+        for (const auto &info : tunnel_->Fetch()) {
+            if (info.isEnabled || info.status.value != Partout::Models::TunnelStatus::inactive) busy.insert(info.id);
+        }
+        for (const auto &[id, error] : tunnel_->ObservationErrors()) busy.insert(id);
+        if (!reconcile_registrations_ && std::all_of(pending_saves_.begin(), pending_saves_.end(),
+            [&](const auto &id) { return busy.count(id); })) return;
+        if (registrations_) registrations = registrations_();
     } catch (...) {
         // ReadState reports unavailability inline. Keep the queue for the next poll.
         if (foreground) throw;
         return;
     }
+    if (reconcile_registrations_) {
+        // The plugin reads configuration by ID. Only a missing, renamed or duplicate
+        // registration needs repair after a restart.
+        for (const auto &profile : profiles_.Profiles()) {
+            const auto entry = registrations.find(profile.id);
+            if (entry == registrations.end() || entry->second != profile.name || registrations.count(profile.id) > 1)
+                pending_saves_.insert(profile.id);
+        }
+        reconcile_registrations_ = false;
+    }
+    // Release stale names before assigning them, even for name swaps or reverse ID order.
+    for (const auto &id : pending_saves_) {
+        const auto *profile = profiles_.FindIfPresent(id);
+        if (!profile || busy.count(id)) continue;
+        const auto owner = PendingRenameOwner(*profile, registrations);
+        if (!owner || busy.count(*owner)) continue;
+        try {
+            tunnel_->Remove(*owner);
+        } catch (...) {
+            if (foreground) throw;
+            continue;
+        }
+        registrations.erase(*owner);
+        pending_saves_.insert(*owner);
+    }
+    std::exception_ptr failure;
     for (auto it = pending_saves_.begin(); it != pending_saves_.end();) {
-        const auto *profile = profiles_.FindIfPresent(it->first);
+        const auto *profile = profiles_.FindIfPresent(*it);
         if (!profile) {
             it = pending_saves_.erase(it);
             continue;
         }
-        const bool busy = std::any_of(tunnels.begin(), tunnels.end(), [&](const auto &info) {
-            return info.id == profile->id && (info.isEnabled || info.status.value != Partout::Models::TunnelStatus::inactive);
-        });
-        if (busy || PendingRenameOwner(*profile)) {
+        if (busy.count(*it) || PendingRenameOwner(*profile, registrations)) {
             ++it;
             continue;
         }
+        try {
+            tunnel_->Save(*profile);
+        } catch (const Partout::PartoutError &error) {
+            using Code = Partout::Models::PartoutErrorCode;
+            if (error.Code().value == Code::operationCancelled) throw;
+            // A temporary outage must not lose the work or block unrelated profiles.
+            if (error.Code().value == Code::ioFailure || error.Code().value == Code::timeout) {
+                if (foreground && !failure) failure = std::current_exception();
+                ++it;
+                continue;
+            }
+            if (!failure) failure = std::current_exception();
+        }
         it = pending_saves_.erase(it);
-        tunnel_->Save(*profile);
     }
+    if (failure) std::rethrow_exception(failure);
 }
 
 void TunnelObservable::Cancel() {
@@ -150,10 +199,11 @@ void TunnelObservable::RunTunnelOperation(
     const std::function<void()> &operation, bool foreground, std::optional<std::string> &connecting_id
 ) try {
     operation();
-    SavePendingProfiles(foreground);
     // Registration can also happen on a later poll. Advance clears the pending ID on failure.
     connecting_id = tunnel_->PendingProfile();
     tunnel_->Advance();
+    connecting_id.reset();
+    SavePendingProfiles(foreground);
 } catch (const Partout::PartoutError &error) {
     if (error.Code().value == Partout::Models::PartoutErrorCode::conflict) {
         // Registration failed before the plugin started. Ignore any previous connection error.
@@ -182,23 +232,27 @@ std::optional<InteractiveLogin> TunnelObservable::Connect(
     Post([this, profile = std::move(profile), credentials = std::move(credentials)] {
         // The last poll may have missed profiles that are now available.
         last_error_cleared_ = false;
-        tunnel_->Fetch();
+        const auto tunnels = tunnel_->Fetch();
+        // Connect is a no-op for the active ID. Its deferred rename must survive.
+        if (std::any_of(tunnels.begin(), tunnels.end(), [&](const auto &info) {
+            return info.id == profile.id && info.status.value == Partout::Models::TunnelStatus::active;
+        })) return;
         // A new profile has no previous error. An unobservable one might.
         last_error_cleared_ = !tunnel_->ObservationErrors().count(profile.id);
         for (const auto &[id, environment] : tunnel_->AllEnvironments()) {
             const bool removed = environment.RemoveEnvironmentValue(Partout::TunnelEnvironment::LastErrorCodeKey);
             if (id == profile.id) last_error_cleared_ = removed;
         }
-        const auto owner = PendingRenameOwner(profile);
-        if (owner) {
+        const auto registrations = registrations_ ? registrations_() : TunnelRegistrations{};
+        if (const auto owner = PendingRenameOwner(profile, registrations)) {
             // Partout finishes removal after disconnect and before registering the target.
             // Keep the renamed profile queued so its new registration follows handover.
             tunnel_->Remove(*owner);
-            pending_saves_.at(*owner).clear();
+            pending_saves_.insert(*owner);
         }
         // The VPN plugin filters unimplemented features after reading the saved profile.
         tunnel_->Connect(profile, credentials);
-        if (owner) pending_saves_.erase(profile.id);
+        pending_saves_.erase(profile.id);
     }, true, id);
     return {};
 }

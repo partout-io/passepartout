@@ -35,7 +35,7 @@ AppContext::AppContext(
         MakePreferencesRepository(Profiles::Directory(data_root, constants), cross_constants)
     )),
     profiles(executor_, profile_manager_),
-    tunnel(executor_, MakeTunnel(demo, cross_constants), profile_manager_),
+    tunnel(executor_, MakeTunnel(demo, cross_constants), profile_manager_, MakeRegistrationReader(demo, executor_)),
     preferences(
         preferences_store_,
         [this] {

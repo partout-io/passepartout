@@ -11,7 +11,6 @@
 #include "Worker.h"
 #include "../business/managers/ProfileManager.h"
 #include <partout/tunnel/Tunnel.h>
-#include <map>
 #include <set>
 
 namespace Passepartout {
@@ -35,7 +34,8 @@ public:
     };
 
 
-    TunnelObservable(Worker &executor, std::unique_ptr<Partout::Tunnel> tunnel, ProfileManager &profiles);
+    TunnelObservable(Worker &executor, std::unique_ptr<Partout::Tunnel> tunnel, ProfileManager &profiles,
+        RegistrationReader registrations = {});
     ~TunnelObservable();
     void Cancel();
     // Returns a login request without connecting when credentials are needed.
@@ -47,7 +47,7 @@ public:
 private:
     MainThread delivery_;
     void OnUpdate(const Models::Event &event);
-    std::optional<std::string> PendingRenameOwner(const Profile &profile) const;
+    std::optional<std::string> PendingRenameOwner(const Profile &profile, const TunnelRegistrations &registrations) const;
     void SavePendingProfiles(bool foreground);
     void Remove(std::string id);
     ProfileManager &profiles_;
@@ -59,8 +59,9 @@ private:
     void FinishOperation();
     Worker &executor_;
     std::unique_ptr<Partout::Tunnel> tunnel_;
-    // Keep the first name across edits until Windows accepts the latest one.
-    std::map<std::string, std::string> pending_saves_;
+    RegistrationReader registrations_;
+    bool reconcile_registrations_ = false;
+    std::set<std::string> pending_saves_;
     bool last_error_cleared_ = true;
     State snapshot_;
     std::size_t pending_operations_ = 0;

@@ -103,6 +103,11 @@ public:
     Passepartout::FakeTunnelStrategy fake;
     std::map<std::string, std::string> registered_names;
     bool enforce_unique_names = false;
+    Passepartout::RegistrationReader RegistrationReader() {
+        return [this] {
+            return Passepartout::TunnelRegistrations(registered_names.begin(), registered_names.end());
+        };
+    }
     bool fail_connect = false;
     bool delayed_connect = false;
     bool fail_fetch = false;
@@ -546,30 +551,110 @@ void TestPendingActivation(const std::filesystem::path &root) {
     assert(session.tunnel.Snapshot().tunnels.front().id == FirstId);
 }
 
-void TestRenamedHandover(const std::filesystem::path &root, bool delayed) {
+void TestRestartAfterRename(const std::filesystem::path &root) {
     using namespace Passepartout;
-    auto repository = std::make_unique<FileProfileRepository>(root / (delayed ? "slow-rename" : "rename"));
+    auto repository = std::make_unique<FileProfileRepository>(root / "restart-rename");
+    repository->Save(Example(FirstId, "Office"));
+    auto strategy = std::make_unique<ControlledTunnel>();
+    auto *native = strategy.get();
+    native->enforce_unique_names = true;
+    native->Save(Example(FirstId, "Home"));
+    native->fake.Connect(FirstId);
+    native->events.clear();
+    Tests::ObservableFixture session(std::move(repository), {}, std::make_unique<Partout::Tunnel>(std::move(strategy)),
+        native->RegistrationReader());
+    Wait(session);
+    assert(native->events.empty() && native->registered_names.at(FirstId) == "Home");
+    session.tunnel.Connect(Example(FirstId, "Office"));
+    Wait(session);
+    assert(native->events.empty());
+    native->fake.Disconnect(FirstId);
+    session.tunnel.Refresh();
+    Wait(session);
+    assert(native->registered_names.at(FirstId) == "Office");
+    session.tunnel.Refresh();
+    Wait(session);
+    assert((native->events == std::vector<std::string>{"save:" + FirstId}));
+}
+
+void TestRegistrationRecovery(const std::filesystem::path &root) {
+    using namespace Passepartout;
+    auto repository = std::make_unique<FileProfileRepository>(root / "registration-recovery");
+    repository->Save(Example(FirstId, "North"));
+    repository->Save(Example(SecondId, "South"));
+    repository->Save(Example(ImportedId, "Unchanged"));
+    repository->Save(Example(BatchId, "Missing"));
+    auto strategy = std::make_unique<ControlledTunnel>();
+    auto *native = strategy.get();
+    native->enforce_unique_names = true;
+    native->Save(Example(FirstId, "South"));
+    native->Save(Example(SecondId, "North"));
+    native->Save(Example(ImportedId, "Unchanged"));
+    native->Save(Example(TestId, "Untracked"));
+    native->events.clear();
+    native->fail_fetch = true;
+    Tests::ObservableFixture session(std::move(repository), {}, std::make_unique<Partout::Tunnel>(std::move(strategy)),
+        native->RegistrationReader());
+    Wait(session);
+    assert(native->events.empty() && !session.tunnel.Snapshot().errors.failure);
+    native->fail_fetch = false;
+    native->fail_save = true;
+    session.tunnel.Refresh();
+    Wait(session);
+    assert(!session.tunnel.Snapshot().errors.failure);
+    native->fail_save = false;
+    session.tunnel.Refresh();
+    Wait(session);
+    assert(!session.tunnel.Snapshot().errors.failure);
+    assert(native->registered_names.at(FirstId) == "North");
+    assert(native->registered_names.at(SecondId) == "South");
+    assert(native->registered_names.at(BatchId) == "Missing");
+    assert(native->registered_names.at(TestId) == "Untracked");
+    assert(std::count(native->events.begin(), native->events.end(), "save:" + ImportedId) == 0);
+    const auto events = native->events;
+    session.profiles.Load();
+    Wait(session);
+    assert(native->events == events);
+    // Matching names never authorize removing another registration.
+    const auto removals = native->removal_attempts;
+    session.tunnel.Connect(Example(BatchId, "Untracked"));
+    Wait(session);
+    const auto failure = session.tunnel.Snapshot().errors.failure;
+    assert(failure && failure->Code().value == Models::AppErrorCode::existingProfileName);
+    assert(native->removal_attempts == removals && native->registered_names.at(TestId) == "Untracked");
+}
+
+void TestRenamedHandover(const std::filesystem::path &root, bool delayed, bool restart = false) {
+    using namespace Passepartout;
+    auto repository = std::make_unique<FileProfileRepository>(root / (restart ? "restart-handover" : delayed ? "slow-rename" : "rename"));
     // The target sorts before the owner so UUID order cannot release the name for us.
     const auto owner = Example(SecondId, "Home");
     const auto target = Example(FirstId, "HOME");
-    repository->Save(owner);
+    repository->Save(restart ? Example(owner.id, "Work") : owner);
     auto strategy = std::make_unique<ControlledTunnel>();
     auto *native = strategy.get();
     native->enforce_unique_names = true;
     native->delayed_disconnect = delayed;
+    if (restart) {
+        native->Save(owner);
+        native->fake.Connect(owner.id);
+        repository->Save(target);
+    }
     Tests::ObservableFixture session(std::move(repository),
         [target](const auto &, const auto &, const auto &) { return target; },
-        std::make_unique<Partout::Tunnel>(std::move(strategy)));
+        std::make_unique<Partout::Tunnel>(std::move(strategy)), native->RegistrationReader());
     Wait(session);
-    session.tunnel.Connect(owner);
-    Wait(session);
-    session.executor.Post([&] {
-        const auto edited = Example(owner.id, "Office");
-        session.profile_manager.Update(owner, edited);
-        session.profile_manager.Update(edited, Example(owner.id, "Work"));
-        session.profile_manager.ImportText("config", target.name);
-    });
-    Wait(session);
+    if (!restart) {
+        session.tunnel.Connect(owner);
+        Wait(session);
+        session.executor.Post([&] {
+            const auto edited = Example(owner.id, "Office");
+            session.profile_manager.Update(owner, edited);
+            session.profile_manager.Update(edited, Example(owner.id, "Work"));
+            session.profile_manager.ImportText("config", target.name);
+        });
+        Wait(session);
+    }
     assert(!session.tunnel.Snapshot().errors.failure);
     assert(native->registered_names.size() == 1 && native->registered_names.at(owner.id) == owner.name);
     assert(native->fake.Fetch().front().status.value == Partout::Models::TunnelStatus::active);
@@ -1186,8 +1271,14 @@ int main() {
         CheckSuppressionPersistence(root);
         TestTypedErrors(root);
         TestProfileEvents(root);
+        TestRestartAfterRename(root);
+        TestRegistrationRecovery(root);
+#ifdef _WIN32
+        assert(Profiles::NamesEqual("München", "MÜNCHEN"));
+#endif
         TestRenamedHandover(root, false);
         TestRenamedHandover(root, true);
+        TestRenamedHandover(root, true, true);
         TestRemovalTargets(root);
         TestPendingActivation(root);
         TestShutdown(root);
@@ -1525,7 +1616,7 @@ int main() {
         orphaned->fake.Save(Example("orphaned"));
         Tests::ObservableFixture restarted(std::make_unique<FileProfileRepository>(root / "offline"), importer, std::make_unique<Partout::Tunnel>(std::move(orphaned)));
         Wait(restarted);
-        // Loading stored profiles does not mutate native registrations.
+        // A registration without a local profile is left alone.
         assert(restarted.tunnel.Snapshot().tunnels.size() == 1);
         // Failed local loading is not evidence that all profiles were deleted.
         auto corrupt_repository = std::make_unique<FileProfileRepository>(root / "corrupt");
