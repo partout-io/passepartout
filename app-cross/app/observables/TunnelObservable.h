@@ -47,13 +47,15 @@ public:
 private:
     MainThread delivery_;
     void OnUpdate(const Models::Event &event);
-    std::optional<std::string> PreviousOwner(const Profile &profile) const;
+    std::optional<std::string> PendingRenameOwner(const Profile &profile) const;
     void SavePendingProfiles(bool foreground);
     void Remove(std::string id);
     ProfileManager &profiles_;
     std::size_t profile_subscription_;
     void Post(std::function<void()> operation, bool foreground = true,
         std::optional<std::string> connecting_id = {});
+    void RunTunnelOperation(const std::function<void()> &operation, bool foreground,
+        std::optional<std::string> &connecting_id);
     void FinishOperation();
     Worker &executor_;
     std::unique_ptr<Partout::Tunnel> tunnel_;

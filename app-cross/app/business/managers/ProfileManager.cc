@@ -88,10 +88,15 @@ void ProfileManager::Remove(const std::string &id) {
 }
 
 const Profile &ProfileManager::Find(const std::string &id) const {
-    for (const auto &profile : profiles_) {
-        if (profile.id == id) return profile;
-    }
+    if (const auto *profile = FindIfPresent(id)) return *profile;
     throw ProfileManagerException(ProfileManagerException::Code::NotFound, id);
+}
+
+const Profile *ProfileManager::FindIfPresent(const std::string &id) const {
+    for (const auto &profile : profiles_) {
+        if (profile.id == id) return &profile;
+    }
+    return nullptr;
 }
 
 const std::vector<Profile> &ProfileManager::Profiles() const {
