@@ -124,6 +124,9 @@ AppError AppError::FromException(std::exception_ptr cause) {
             case ProfileManagerException::Code::AlreadyImported:
                 result.code_.value = AppCode::importError;
                 break;
+            case ProfileManagerException::Code::ExistingProfileName:
+                result.code_.value = AppCode::existingProfileName;
+                break;
             case ProfileManagerException::Code::Changed:
                 result.code_.value = AppCode::invalidField;
                 break;

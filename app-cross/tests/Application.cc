@@ -722,8 +722,8 @@ void TestLargeSelection(const std::filesystem::path &root) {
     });
     assert(selected.paths.size() == count && selected.SelectionFailures() == 0);
     Passepartout::Tests::ObservableFixture session(std::make_unique<Passepartout::FileProfileRepository>(root / "large-selection-store"),
-        [](const std::string &text, const std::string &, const std::optional<std::string> &) {
-            return Example(text);
+        [](const std::string &text, const std::string &name, const std::optional<std::string> &) {
+            return Example(text, name);
         }, std::make_unique<Partout::Tunnel>(std::make_unique<Passepartout::FakeTunnelStrategy>()));
     Wait(session);
     session.profiles.ImportFiles(std::make_shared<Passepartout::FileConfigurationFiles>(std::move(selected)));
@@ -842,6 +842,7 @@ void TestTypedErrors(const std::filesystem::path &root) {
     for (const auto &[domain, expected] : std::vector<std::pair<ManagerCode, Models::AppErrorCode::eAppErrorCode>>{
         {ManagerCode::NotFound, Models::AppErrorCode::notFound},
         {ManagerCode::AlreadyImported, Models::AppErrorCode::importError},
+        {ManagerCode::ExistingProfileName, Models::AppErrorCode::existingProfileName},
         {ManagerCode::NotLoaded, Models::AppErrorCode::importError},
         {ManagerCode::Changed, Models::AppErrorCode::invalidField}
     }) {
@@ -1233,6 +1234,13 @@ int main() {
         manager.Load();
         manager.Import(config);
         assert(manager.Find(ImportedId).name == "名前 with spaces");
+        try {
+            manager.ImportText("another configuration", manager.Find(ImportedId).name);
+            assert(false);
+        } catch (const ProfileManagerException &error) {
+            assert(error.code == ProfileManagerException::Code::ExistingProfileName);
+        }
+        assert(FileProfileRepository(root / "profiles").Fetch().size() == 2);
         Rejects([&] {
             manager.Import(config);
         });

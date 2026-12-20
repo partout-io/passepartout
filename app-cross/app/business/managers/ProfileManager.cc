@@ -5,6 +5,7 @@
 #include "ProfileManager.h"
 #include "../strategy/ConfigurationFiles.h"
 #include <algorithm>
+#include <cctype>
 
 namespace Passepartout {
 ProfileManagerException::ProfileManagerException(Code value, std::string id)
@@ -12,6 +13,18 @@ ProfileManagerException::ProfileManagerException(Code value, std::string id)
 
 ProfileManager::ProfileManager(std::unique_ptr<ProfileRepository> repository, ProfileImporter importer)
     : repository_(std::move(repository)), importer_(std::move(importer)) {}
+
+void ProfileManager::ValidateForSave(const Profile &profile) const {
+    Profiles::Validate(profile);
+    const auto sameLetter = [](unsigned char a, unsigned char b) {
+        return std::tolower(a) == std::tolower(b);
+    };
+    for (const auto &existing : profiles_) {
+        if (existing.id == profile.id) continue;
+        if (std::equal(existing.name.begin(), existing.name.end(), profile.name.begin(), profile.name.end(), sameLetter))
+            throw ProfileManagerException(ProfileManagerException::Code::ExistingProfileName, profile.id);
+    }
+}
 
 void ProfileManager::Load() {
     auto profiles = repository_->Fetch();
@@ -31,12 +44,12 @@ Profile ProfileManager::ImportText(const std::string &text, const std::string &n
         throw ProfileException(ProfileException::Code::BinaryConfiguration);
     auto profile = importer_(text, name, passphrase);
     if (profile.name.empty()) profile.name = name;
-    Profiles::Validate(profile);
     // An import must not silently replace an existing profile, especially one
     // currently in use. Explicit replacement can be added as a separate action.
     for (const auto &existing : profiles_) {
         if (existing.id == profile.id) throw ProfileManagerException(ProfileManagerException::Code::AlreadyImported, profile.id);
     }
+    ValidateForSave(profile);
     // Prepare the published collection before any external side effects.
     auto committed = profiles_;
     committed.push_back(profile);
@@ -53,7 +66,7 @@ void ProfileManager::Update(const Profile &original, const Profile &replacement)
     if (original.id != replacement.id || Find(original.id) != original)
         throw ProfileManagerException(ProfileManagerException::Code::Changed, original.id);
     if (original == replacement) return;
-    Profiles::Validate(replacement);
+    ValidateForSave(replacement);
     auto committed = profiles_;
     for (auto &profile : committed) {
         if (profile.id == replacement.id) profile = replacement;
