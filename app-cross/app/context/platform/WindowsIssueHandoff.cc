@@ -6,7 +6,6 @@
 #include "../../business/extensions/Models+Business.h"
 #include "SettingsResources.h"
 #include <random>
-#include <stdexcept>
 #include <windows.h>
 #include <mapi.h>
 #include <winrt/base.h>
@@ -33,7 +32,7 @@ bool ReviewIssue(const std::string &recipient_address, const Models::Issue &issu
             break;
         }
     }
-    if (directory.empty()) throw std::runtime_error("Unable to prepare issue report.");
+    if (directory.empty()) throw StorageException(StorageException::Code::Write);
     struct Cleanup {
         std::filesystem::path directory;
         ~Cleanup() {
@@ -51,7 +50,7 @@ bool ReviewIssue(const std::string &recipient_address, const Models::Issue &issu
     for (const auto &attachment : issue.attachments) {
         const auto filename = Paths::FromUtf8(attachment.filename);
         if (filename.empty() || filename.has_parent_path() || filename == "." || filename == "..") {
-            throw std::invalid_argument("Invalid issue attachment filename.");
+            throw StorageException(StorageException::Code::InvalidFile);
         }
         const auto path = directory / filename;
         AtomicFile::Write(path, attachment.content);

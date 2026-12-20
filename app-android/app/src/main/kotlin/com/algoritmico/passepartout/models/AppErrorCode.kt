@@ -31,7 +31,7 @@ import kotlinx.serialization.Serializable
 /**
  * 
  *
- * Values: binaryFile,corruptProviderModule,couldNotLaunch,emptyProducts,emptyProfileName,encoding,importError,incompatibleModules,incompleteModule,ineligibleProfile,interactiveLogin,invalidField,malformedModule,moduleRequiresConnection,multipleTunnels,noActiveModules,notFound,other,partout,permissionDenied,providersRemoved,rateLimit,systemExtension,timeout,unexpectedResponse,urlRequestFailed,urlRequestUnavailable,verificationReceiptIsLoading,verificationRequiredFeatures,webReceiver,webUploader
+ * Values: binaryFile,corruptProviderModule,couldNotLaunch,emptyProducts,emptyProfileName,encoding,importError,incompatibleModules,incompleteModule,ineligibleProfile,interactiveLogin,invalidField,ioFailure,malformedModule,moduleRequiresConnection,multipleTunnels,noActiveModules,notFound,other,partout,permissionDenied,providersRemoved,rateLimit,systemExtension,timeout,unexpectedResponse,urlRequestFailed,urlRequestUnavailable,verificationReceiptIsLoading,verificationRequiredFeatures,webReceiver,webUploader
  */
 @Serializable
 enum class AppErrorCode(val value: kotlin.String) {
@@ -71,6 +71,9 @@ enum class AppErrorCode(val value: kotlin.String) {
 
     @SerialName(value = "invalidField")
     invalidField("invalidField"),
+
+    @SerialName(value = "ioFailure")
+    ioFailure("ioFailure"),
 
     @SerialName(value = "malformedModule")
     malformedModule("malformedModule"),

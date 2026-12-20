@@ -14,7 +14,10 @@ namespace Passepartout {
 class ProfileManagerException final : public std::exception {
 public:
     enum class Code {
-        NotFound
+        NotFound,
+        NotLoaded,
+        AlreadyImported,
+        Changed
     };
 
     Code code;

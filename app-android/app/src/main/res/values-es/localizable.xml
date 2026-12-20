@@ -375,16 +375,19 @@
     <string name="errors_app_duplicate">No se pudo duplicar el perfil \'%1$s\'.</string>
     <string name="errors_app_empty_products">No se pudieron obtener productos, por favor vuelve a intentarlo más tarde.</string>
     <string name="errors_app_empty_profile_name">El nombre del perfil está vacío.</string>
+    <string name="errors_app_encoding">No se pudieron procesar los datos.</string>
     <string name="errors_app_import_binary">Importando un archivo binario.</string>
     <string name="errors_app_import_generic">No se pudieron importar los perfiles.</string>
     <string name="errors_app_incompatible_modules">Algunos módulos activos son incompatibles, intenta activar solo uno de ellos.</string>
     <string name="errors_app_incomplete_module">Por favor, completa la configuración del módulo %1$s.</string>
     <string name="errors_app_ineligible">Compra requerida</string>
     <string name="errors_app_invalid_fields">Campos no válidos.</string>
+    <string name="errors_app_io_failure">No se pudieron leer ni escribir datos.</string>
     <string name="errors_app_malformed_module">El módulo %1$s está malformado. %2$s</string>
     <string name="errors_app_missing_provider_entity">No se seleccionó un servidor en el proveedor.</string>
     <string name="errors_app_module_requires_connection">El módulo %1$s requiere una conexión activa de uno de los siguientes tipos: %2$s.</string>
     <string name="errors_app_no_active_modules">El perfil no tiene módulos activos.</string>
+    <string name="errors_app_not_found">No se encontró el elemento.</string>
     <string name="errors_app_other">No se pudo completar la operación.</string>
     <string name="errors_app_parsing">No se pudo analizar.</string>
     <string name="errors_app_partout">No se pudo completar la operación (código=%1$s).</string>

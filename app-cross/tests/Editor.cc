@@ -61,7 +61,7 @@ public:
 
     void Save(const Passepartout::Profile &profile) override {
         ++saves;
-        if (rejects) throw std::runtime_error("Save rejected");
+        if (rejects) throw Passepartout::StorageException(Passepartout::StorageException::Code::Write);
         saved = profile;
         fake.Save(profile);
     }

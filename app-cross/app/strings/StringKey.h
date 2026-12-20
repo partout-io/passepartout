@@ -379,16 +379,19 @@ enum class StringKey {
     ErrorsAppDuplicate,
     ErrorsAppEmptyProducts,
     ErrorsAppEmptyProfileName,
+    ErrorsAppEncoding,
     ErrorsAppImportBinary,
     ErrorsAppImportGeneric,
     ErrorsAppIncompatibleModules,
     ErrorsAppIncompleteModule,
     ErrorsAppIneligible,
     ErrorsAppInvalidFields,
+    ErrorsAppIoFailure,
     ErrorsAppMalformedModule,
     ErrorsAppMissingProviderEntity,
     ErrorsAppModuleRequiresConnection,
     ErrorsAppNoActiveModules,
+    ErrorsAppNotFound,
     ErrorsAppOther,
     ErrorsAppParsing,
     ErrorsAppPartout,
@@ -844,16 +847,19 @@ constexpr const char *StringKeyName(StringKey key) {
         case StringKey::ErrorsAppDuplicate: return "errors.app.duplicate";
         case StringKey::ErrorsAppEmptyProducts: return "errors.app.empty_products";
         case StringKey::ErrorsAppEmptyProfileName: return "errors.app.empty_profile_name";
+        case StringKey::ErrorsAppEncoding: return "errors.app.encoding";
         case StringKey::ErrorsAppImportBinary: return "errors.app.import.binary";
         case StringKey::ErrorsAppImportGeneric: return "errors.app.import.generic";
         case StringKey::ErrorsAppIncompatibleModules: return "errors.app.incompatible_modules";
         case StringKey::ErrorsAppIncompleteModule: return "errors.app.incomplete_module";
         case StringKey::ErrorsAppIneligible: return "errors.app.ineligible";
         case StringKey::ErrorsAppInvalidFields: return "errors.app.invalid_fields";
+        case StringKey::ErrorsAppIoFailure: return "errors.app.io_failure";
         case StringKey::ErrorsAppMalformedModule: return "errors.app.malformed_module";
         case StringKey::ErrorsAppMissingProviderEntity: return "errors.app.missing_provider_entity";
         case StringKey::ErrorsAppModuleRequiresConnection: return "errors.app.module_requires_connection";
         case StringKey::ErrorsAppNoActiveModules: return "errors.app.no_active_modules";
+        case StringKey::ErrorsAppNotFound: return "errors.app.not_found";
         case StringKey::ErrorsAppOther: return "errors.app.other";
         case StringKey::ErrorsAppParsing: return "errors.app.parsing";
         case StringKey::ErrorsAppPartout: return "errors.app.partout";

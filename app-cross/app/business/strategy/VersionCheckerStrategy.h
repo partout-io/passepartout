@@ -5,13 +5,20 @@
 #pragma once
 #include "ChangelogEntry.h"
 #include <string>
-#include <stdexcept>
+#include <exception>
 #include <vector>
 
 namespace Passepartout {
-class InvalidReleaseResponse final : public std::runtime_error {
+class VersionCheckerException final : public std::exception {
 public:
-    InvalidReleaseResponse() : std::runtime_error("Invalid release response.") {}
+    enum class Code {
+        InvalidReleaseResponse
+    };
+
+    Code code;
+    std::exception_ptr reason;
+
+    explicit VersionCheckerException(Code code, std::exception_ptr reason = {});
 };
 
 class VersionCheckerStrategy {

@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "UserPreferencesObservable.h"
-#include <stdexcept>
 #include <algorithm>
 
 namespace Passepartout {
@@ -69,7 +68,7 @@ void UserPreferencesObservable::SetDNSFallback(bool enabled) {
 
 void UserPreferencesObservable::SetExtensiveLogging(bool enabled) {
     MainThread::Assert();
-    if (!CanChangeLogging()) throw std::runtime_error("Disable all profiles before changing extensive logging.");
+    if (!CanChangeLogging()) throw AppError(Models::AppErrorCode::permissionDenied);
     Update([enabled](auto &preferences) {
         preferences.extensiveLogging = enabled;
     });
@@ -77,7 +76,7 @@ void UserPreferencesObservable::SetExtensiveLogging(bool enabled) {
 
 void UserPreferencesObservable::SetLogsPrivateData(bool enabled) {
     MainThread::Assert();
-    if (!CanChangeLogging()) throw std::runtime_error("Disable all profiles before changing private logging.");
+    if (!CanChangeLogging()) throw AppError(Models::AppErrorCode::permissionDenied);
     Update([this, enabled](auto &preferences) {
         // Clear private content before publishing or persisting attachment eligibility.
         if (preferences.logsPrivateData && !enabled && reset_private_logs_) reset_private_logs_();

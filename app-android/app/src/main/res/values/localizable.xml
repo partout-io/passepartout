@@ -375,16 +375,19 @@
     <string name="errors_app_duplicate">Unable to duplicate profile \'%1$s\'.</string>
     <string name="errors_app_empty_products">Unable to fetch products, please retry later.</string>
     <string name="errors_app_empty_profile_name">Profile name is empty.</string>
+    <string name="errors_app_encoding">Unable to process the data.</string>
     <string name="errors_app_import_binary">Importing a binary file.</string>
     <string name="errors_app_import_generic">Unable to import profiles.</string>
     <string name="errors_app_incompatible_modules">Some active modules are incompatible, try to only activate one of them.</string>
     <string name="errors_app_incomplete_module">Please finish the configuration of the %1$s module.</string>
     <string name="errors_app_ineligible">Purchase required</string>
     <string name="errors_app_invalid_fields">Invalid fields.</string>
+    <string name="errors_app_io_failure">Unable to read or write data.</string>
     <string name="errors_app_malformed_module">Module %1$s is malformed. %2$s</string>
     <string name="errors_app_missing_provider_entity">No server selected in provider.</string>
     <string name="errors_app_module_requires_connection">The %1$s module requires an active connection among the following types: %2$s.</string>
     <string name="errors_app_no_active_modules">The profile has no active modules.</string>
+    <string name="errors_app_not_found">Item not found.</string>
     <string name="errors_app_other">Unable to complete operation.</string>
     <string name="errors_app_parsing">Unable to parse.</string>
     <string name="errors_app_partout">Unable to complete operation (code=%1$s).</string>

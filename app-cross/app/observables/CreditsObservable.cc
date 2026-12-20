@@ -57,8 +57,7 @@ void CreditsObservable::LoadLicense(const std::string &url) {
             result.text = client_->Get(url);
             result.loaded = true;
         } catch (...) {
-            result.failure = AppError::FromCurrentException();
-            if (result.failure->IsCancellation()) result.failure.reset();
+            result.failure = AppError::FromRequestException(std::current_exception());
         }
         delivery_.Post([this, url, result = std::move(result)]() mutable {
             content_[url] = std::move(result);

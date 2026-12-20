@@ -273,6 +273,7 @@ components:
       - ineligibleProfile
       - interactiveLogin
       - invalidField
+      - ioFailure
       - malformedModule
       - moduleRequiresConnection
       - multipleTunnels
@@ -305,6 +306,7 @@ components:
       - ineligibleProfile
       - interactiveLogin
       - invalidField
+      - ioFailure
       - malformedModule
       - moduleRequiresConnection
       - multipleTunnels

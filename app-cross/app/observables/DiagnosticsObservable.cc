@@ -5,7 +5,9 @@
 #include "DiagnosticsObservable.h"
 #include "../context/AppLog.h"
 #include "SettingsResources.h"
-#include <stdexcept>
+#include "AppError.h"
+#include "../business/extensions/Models+Business.h"
+#include <cerrno>
 #include <algorithm>
 #include <fstream>
 #include <iterator>
@@ -43,8 +45,9 @@ std::vector<Partout::Log::FileEntry> DiagnosticsObservable::AvailableLogs() cons
 
 std::string DiagnosticsObservable::ReadLog(const std::filesystem::path &file) const {
     MainThread::Assert();
+    errno = 0;
     std::ifstream stream(file, std::ios::binary);
-    if (!stream) throw std::runtime_error("Unable to read log file.");
+    if (!stream) throw StorageException(StorageException::Code::Read, {errno, std::generic_category()});
     return std::string(std::istreambuf_iterator<char>(stream), {});
 }
 
@@ -63,7 +66,7 @@ bool DiagnosticsObservable::Report(const std::string &comment, const CrossConsta
                                    const std::string &app_log_filename
 ) const {
     MainThread::Assert();
-    if (comment.size() > MaxCommentBytes) throw std::invalid_argument("The comment is too long.");
+    if (comment.size() > MaxCommentBytes) throw AppError(Models::AppErrorCode::invalidField);
     Models::Issue issue;
     issue.comment = comment;
     issue.appLine = app.name + " " + app.version_number + " (" + std::to_string(app.build_number) + ")";

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "WindowsConfigurationPicker.h"
+#include "../../business/extensions/Models+Business.h"
 #include "../../business/strategy/ConfigurationFiles.h"
 #include "../extensions/Models+UI.h"
 #include <shobjidl.h>
@@ -14,6 +15,7 @@
 #include <mutex>
 
 namespace {
+using Passepartout::StorageException;
 constexpr wchar_t ImportFolder[] = L"configuration-imports";
 constexpr std::uint32_t MaxBytes = 1024 * 1024;
 
@@ -54,7 +56,7 @@ std::wstring NewRequestId() {
     GUID identifier{};
     winrt::check_hresult(CoCreateGuid(&identifier));
     wchar_t text[39]{};
-    if (!StringFromGUID2(identifier, text, 39)) throw std::runtime_error("Cannot create import request.");
+    if (!StringFromGUID2(identifier, text, 39)) throw StorageException(StorageException::Code::Write);
     return text;
 }
 
@@ -68,10 +70,10 @@ Passepartout::ConfigurationPickerResult Collect(const winrt::Windows::Foundation
     auto selected = Passepartout::CollectConfigurationFiles(count, [&](std::size_t index) {
         const auto file = files.GetAt(static_cast<std::uint32_t>(index));
         const auto stream = file.OpenReadAsync().get();
-        if (!stream.Size() || stream.Size() > MaxBytes) throw std::runtime_error("Invalid import file size.");
+        if (!stream.Size() || stream.Size() > MaxBytes) throw StorageException(StorageException::Code::InvalidFile);
         const auto buffer = stream.ReadAsync(winrt::Windows::Storage::Streams::Buffer(MaxBytes + 1),
             MaxBytes + 1, winrt::Windows::Storage::Streams::InputStreamOptions::None).get();
-        if (!buffer.Length() || buffer.Length() > MaxBytes) throw std::runtime_error("Invalid import file size.");
+        if (!buffer.Length() || buffer.Length() > MaxBytes) throw StorageException(StorageException::Code::InvalidFile);
         const auto folder = destination.CreateFolderAsync(std::to_wstring(index)).get();
         const auto copy = folder.CreateFileAsync(file.Name()).get();
         winrt::Windows::Storage::FileIO::WriteBufferAsync(copy, buffer).get();

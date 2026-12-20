@@ -46,8 +46,7 @@ void VersionObservable::Check() {
                 std::chrono::system_clock::now().time_since_epoch()).count();
             checker_->Check(now);
         } catch (...) {
-            failure = AppError::FromCurrentException();
-            if (failure->IsCancellation()) failure.reset();
+            failure = AppError::FromRequestException(std::current_exception());
         }
         delivery_.Post([this, failure, release = checker_->Snapshot()] {
             state_.release = release;
@@ -72,9 +71,9 @@ void VersionObservable::LoadChangelog(std::string build) {
         try {
             result.entries = checker_->FetchChangelog(build);
         } catch (...) {
-            AppLog::Append(AppLog::Level::error, AppLog::Category::core, "Unable to load changelog for build " + build);
-            result.failure = AppError::FromCurrentException();
-            if (result.failure->IsCancellation()) result.failure.reset();
+            result.failure = AppError::FromRequestException(std::current_exception());
+            if (result.failure)
+                AppLog::Append(AppLog::Level::error, AppLog::Category::core, "Unable to load changelog for build " + build);
         }
         delivery_.Post([this, request, result = std::move(result)]() mutable {
             if (request != changelog_request_) return;

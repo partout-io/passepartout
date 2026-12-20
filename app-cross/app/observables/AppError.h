@@ -25,6 +25,7 @@ public:
     bool IsCancellation() const;
     std::string DiagnosticCode() const;
     static std::optional<Models::AppErrorCode> ParseCode(const std::string &code);
+    static std::optional<AppError> FromRequestException(std::exception_ptr cause);
     static AppError FromException(std::exception_ptr reason);
 
     static AppError FromCurrentException() {

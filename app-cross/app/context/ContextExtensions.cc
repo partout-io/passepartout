@@ -102,7 +102,7 @@ std::filesystem::path Directory(
     });
     if (name.empty() || name == "." || name == ".." ||
         name.find_first_of("/\\:") != std::string::npos)
-        throw std::runtime_error("Invalid profile container name.");
+        throw StorageException(StorageException::Code::InvalidFile);
     return root / Paths::FromUtf8(name);
 }
 }

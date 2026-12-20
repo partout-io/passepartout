@@ -4,7 +4,6 @@
 
 #include "FakeTunnelStrategy.h"
 #include <algorithm>
-#include <stdexcept>
 
 namespace Passepartout {
 std::vector<Partout::Models::TunnelSnapshot> FakeTunnelStrategy::Fetch() {
@@ -28,7 +27,7 @@ void FakeTunnelStrategy::SetStatus(const std::string &id, Partout::Models::Tunne
         tunnel.isEnabled = status != Partout::Models::TunnelStatus::inactive;
         return;
     }
-    throw std::runtime_error("The VPN profile no longer exists.");
+    throw ProfileException(ProfileException::Code::NotFound);
 }
 
 void FakeTunnelStrategy::Connect(const std::string &id) {

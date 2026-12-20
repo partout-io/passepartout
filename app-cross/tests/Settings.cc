@@ -36,7 +36,7 @@ public:
     }
 
     void Save(const Passepartout::Models::AppPreferences &next) override {
-        if (fails) throw std::runtime_error("Save failed");
+        if (fails) throw Passepartout::StorageException(Passepartout::StorageException::Code::Write);
         value = next;
     }
 };
@@ -50,7 +50,7 @@ public:
     std::string Get(const std::string &url) override {
         requested_url = url;
         ++requests;
-        if (fails) throw std::runtime_error("Offline");
+        if (fails) throw Passepartout::HttpClientException(Passepartout::HttpClientException::Code::Unavailable);
         return response;
     }
 
@@ -79,14 +79,14 @@ public:
     std::function<void()> before_changelog;
     std::string LatestVersion() override {
         ++requests;
-        if (fails) throw std::runtime_error("Offline");
+        if (fails) throw Passepartout::HttpClientException(Passepartout::HttpClientException::Code::Unavailable);
         return value;
     }
 
     std::vector<Passepartout::Models::ChangelogEntry> FetchChangelog(const std::string &build) override {
         ++changelog_requests;
         if (before_changelog) before_changelog();
-        if (fails) throw std::runtime_error("Offline");
+        if (fails) throw Passepartout::HttpClientException(Passepartout::HttpClientException::Code::Unavailable);
         return {{1, build, 42}};
     }
 
@@ -107,7 +107,7 @@ public:
         state_->entered = true;
         state_->changed.notify_all();
         state_->changed.wait(lock, [&] { return state_->canceled; });
-        throw std::runtime_error("Canceled");
+        throw Passepartout::HttpClientException(Passepartout::HttpClientException::Code::Cancelled);
     }
 
     void Cancel() noexcept override {
@@ -496,12 +496,14 @@ int main() {
             remote->fails = true;
             const auto failed = check();
             assert(failed.failure && failed.release.latest == "2.0.0");
+            assert(failed.failure->Code().value == Models::AppErrorCode::urlRequestUnavailable);
             assert(failed.release.download_url == destination);
             remote->fails = false;
             assert(check().release.latest == "2.0.0");
             remote->value = "not-a-release";
             const auto malformed = check();
             assert(malformed.failure && !malformed.release.latest);
+            assert(malformed.failure->Code().value == Models::AppErrorCode::unexpectedResponse);
             remote->value = "3.0.0";
             assert(check().release.latest == "3.0.0");
         }
@@ -543,6 +545,15 @@ int main() {
             assert(changelog.Snapshot().changelog.build == "8");
             assert(changelog.Snapshot().changelog.entries[0].comment == "8");
             assert(changelog_remote->changelog_requests == 4);
+            changelog_remote->before_changelog = [] {
+                throw HttpClientException(HttpClientException::Code::Cancelled);
+            };
+            const auto prior = Partout::Log::Live(0).size();
+            changelog.LoadChangelog("9");
+            wait_changelog();
+            assert(!changelog.Snapshot().changelog.failure);
+            const auto logged = Partout::Log::Live(0);
+            assert(logged.size() == prior + 1 && logged.back().message == "HTTP operationCancelled");
 
             auto blocked_changelog = std::make_shared<BlockingState>();
             {
@@ -736,7 +747,7 @@ int main() {
             unsigned reset_attempts = 0;
             UserPreferencesObservable private_preferences(private_store, {}, [&] {
                 ++reset_attempts;
-                if (reset_fails) throw std::runtime_error("Tunnel log is not writable");
+                if (reset_fails) throw Passepartout::StorageException(Passepartout::StorageException::Code::Write);
                 Partout::Log::Reset(tunnel_file);
             });
             private_preferences.OnChange([](const auto &value) {
