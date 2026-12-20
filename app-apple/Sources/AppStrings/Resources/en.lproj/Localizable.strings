@@ -442,6 +442,7 @@
 
 "errors.app.corrupt_provider_module" = "Unable to connect to provider server (reason=%@).";
 "errors.app.duplicate" = "Unable to duplicate profile '%@'.";
+"errors.app.duplicate_profile_name" = "A VPN profile with this name already exists. Rename this profile and try again.";
 "errors.app.empty_products" = "Unable to fetch products, please retry later.";
 "errors.app.empty_profile_name" = "Profile name is empty.";
 "errors.app.encoding" = "Unable to process the data.";

@@ -61,7 +61,7 @@ public:
 
     bool reject_registration = false;
     void Save(const Partout::Models::TaggedProfile &) override {
-        if (reject_registration) throw Partout::PartoutError({Partout::Models::PartoutErrorCode::ioFailure});
+        if (reject_registration) throw Partout::PartoutError({Partout::Models::PartoutErrorCode::conflict});
     }
 
     void Connect(const std::string &id) override {
@@ -352,6 +352,9 @@ void Passepartout::Tests::TestErrorPipeline() {
         Wait(session);
         const auto rejected = session.tunnel.Snapshot().errors.failure;
         Require(rejected && !rejected->ConnectionErrorCode(), "Registration failure reused the previous timeout");
+        PresentError(nullptr, *rejected);
+        Require(dialogs.messages.back() == Localized(StringKey::ErrorsAppDuplicateProfileName),
+                "A VPN name conflict should tell the user to rename the profile");
         Require(native->values.count("dataCount") == 1, "App cleared the transfer count before plugin startup");
         Require(!other_values.count("lastErrorCode"), "App left another profile's error behind");
         Require(Tunnels::TransferText(session.tunnel.Snapshot(), vpn.id).empty(), "Stale timeout after failed registration");

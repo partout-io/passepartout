@@ -37,6 +37,7 @@
 "entities.ui.system_appearance.system" = "System";
 "errors.app.corrupt_provider_module" = "Nie można połączyć się z serwerem dostawcy (powód=%@).";
 "errors.app.duplicate" = "Nie można zduplikować profilu '%@'.";
+"errors.app.duplicate_profile_name" = "Profil VPN o tej nazwie już istnieje. Zmień nazwę tego profilu i spróbuj ponownie.";
 "errors.app.empty_products" = "Nie można pobrać produktów. Spróbuj ponownie później.";
 "errors.app.empty_profile_name" = "Nazwa profilu jest pusta.";
 "errors.app.encoding" = "Nie można przetworzyć danych.";

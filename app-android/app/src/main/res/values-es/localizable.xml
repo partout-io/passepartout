@@ -373,6 +373,7 @@
     <string name="alerts_providers_missing_server_message">No se ha seleccionado servidor de proveedor. Por favor, selecciona un servidor de destino en tu dispositivo iOS/macOS.</string>
     <string name="errors_app_corrupt_provider_module">No se pudo conectar al servidor del proveedor (motivo=%1$s).</string>
     <string name="errors_app_duplicate">No se pudo duplicar el perfil \'%1$s\'.</string>
+    <string name="errors_app_duplicate_profile_name">Ya existe un perfil VPN con este nombre. Cambia el nombre de este perfil e inténtalo de nuevo.</string>
     <string name="errors_app_empty_products">No se pudieron obtener productos, por favor vuelve a intentarlo más tarde.</string>
     <string name="errors_app_empty_profile_name">El nombre del perfil está vacío.</string>
     <string name="errors_app_encoding">No se pudieron procesar los datos.</string>

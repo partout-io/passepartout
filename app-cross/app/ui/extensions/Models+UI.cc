@@ -171,6 +171,8 @@ static wxString PartoutDescription(const Partout::PartoutError &error) {
             return Localized(StringKey::ErrorsAppTimeout);
         case Code::noActiveModules:
             return Localized(StringKey::ErrorsAppNoActiveModules);
+        case Code::conflict:
+            return Localized(StringKey::ErrorsAppDuplicateProfileName);
         case Code::invalidField:
             return Localized(StringKey::ErrorsAppInvalidFields);
         case Code::unhandled:

@@ -37,6 +37,7 @@
 "entities.ui.system_appearance.system" = "Σύστημα";
 "errors.app.corrupt_provider_module" = "Δεν ήταν δυνατή η σύνδεση στον διακομιστή παρόχου (λόγος=%@).";
 "errors.app.duplicate" = "Δεν ήταν δυνατή η αντιγραφή του προφίλ '%@'.";
+"errors.app.duplicate_profile_name" = "Υπάρχει ήδη προφίλ VPN με αυτό το όνομα. Μετονομάστε αυτό το προφίλ και δοκιμάστε ξανά.";
 "errors.app.empty_products" = "Δεν ήταν δυνατή η ανάκτηση προϊόντων, παρακαλώ δοκιμάστε αργότερα.";
 "errors.app.empty_profile_name" = "Το όνομα του προφίλ είναι κενό.";
 "errors.app.encoding" = "Δεν ήταν δυνατή η επεξεργασία των δεδομένων.";
