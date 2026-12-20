@@ -6,6 +6,7 @@
 #include "../models/InteractiveLogin.h"
 #include <optional>
 #include <exception>
+#include <stdexcept>
 #include <partout/models/TaggedProfile.h>
 #include <filesystem>
 #include "AppPreferences.h"
@@ -44,11 +45,8 @@ namespace Profiles {
 Models::AppProfileHeader Header(const Profile &profile);
 inline constexpr const char LastUpdateKey[] = "lastUpdate";
 inline constexpr const char FingerprintKey[] = "fingerprint";
-constexpr std::size_t MaxConfigurationBytes = 1024 * 1024;
-bool IsSafeId(const std::string &id);
-void ValidateIdentity(const Profile &profile);
+void Validate(const Profile &profile);
 std::string ConfigurationName(const std::filesystem::path &path);
-std::string ReadConfiguration(const std::filesystem::path &path);
 void Sort(std::vector<Profile> &profiles);
 std::optional<Passepartout::InteractiveLogin> InteractiveLoginFor(const Profile &profile);
 }
@@ -70,6 +68,17 @@ std::vector<Models::AppTunnelInfo> Info(const std::vector<Partout::Models::Tunne
 
 namespace Passepartout::Paths {
 std::filesystem::path FromUtf8(const std::string &value);
+}
+
+namespace Passepartout::Files {
+inline constexpr std::size_t MaxTextBytes = 1024 * 1024;
+
+class BinaryFile final : public std::runtime_error {
+public:
+    BinaryFile() : std::runtime_error("The file contains null bytes.") {}
+};
+
+std::string ReadText(const std::filesystem::path &path, std::size_t max_bytes = MaxTextBytes);
 }
 
 namespace Passepartout::AtomicFile {

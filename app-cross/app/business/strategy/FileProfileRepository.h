@@ -13,6 +13,7 @@ public:
     void Save(const Profile &profile) override;
     void Remove(const std::string &id) override;
 private:
+    static bool IsValidId(const std::string &id);
     std::filesystem::path ObjectPath(const std::string &id) const;
     std::vector<Profile> ReadObjects();
     void PersistIndex(const std::vector<Profile> &profiles);

@@ -5,6 +5,10 @@
 #include "FileProfileRepository.h"
 #include "../extensions/Models+Business.h"
 #include <algorithm>
+#include <cctype>
+#ifdef _WIN32
+#include <objbase.h>
+#endif
 #include <stdexcept>
 #include <set>
 
@@ -96,8 +100,23 @@ FileProfileRepository::FileProfileRepository(std::filesystem::path directory)
 #endif
 }
 
+bool FileProfileRepository::IsValidId(const std::string &id) {
+    if (id.size() != 36 || id.find('\0') != std::string::npos) return false;
+#ifdef _WIN32
+    const auto text = L"{" + std::wstring(id.begin(), id.end()) + L"}";
+    GUID guid{};
+    return SUCCEEDED(CLSIDFromString(text.c_str(), &guid));
+#else
+    for (std::size_t i = 0; i < id.size(); ++i) {
+        const bool separator = i == 8 || i == 13 || i == 18 || i == 23;
+        if (separator ? id[i] != '-' : !std::isxdigit(static_cast<unsigned char>(id[i]))) return false;
+    }
+    return true;
+#endif
+}
+
 std::filesystem::path FileProfileRepository::ObjectPath(const std::string &id) const {
-    if (!Profiles::IsSafeId(id)) throw std::runtime_error("Invalid profile identifier.");
+    if (!IsValidId(id)) throw ProfileException(ProfileException::Code::InvalidId);
     return objects_directory_ / (id + ObjectExtension);
 }
 
@@ -109,8 +128,8 @@ std::vector<Profile> FileProfileRepository::ReadObjects() {
         if (!entry.is_regular_file() || entry.is_symlink())
             throw std::runtime_error("Invalid entry in the profile store.");
         try {
-            auto profile = Profile::FromJson(Partout::Json::Parse(Profiles::ReadConfiguration(entry.path())));
-            Profiles::ValidateIdentity(profile);
+            auto profile = Profile::FromJson(Partout::Json::Parse(Files::ReadText(entry.path())));
+            Profiles::Validate(profile);
             const auto destination = ObjectPath(profile.id);
             if (destination.filename() != entry.path().filename())
                 throw std::runtime_error("Profile identity does not match its filename.");
@@ -137,10 +156,10 @@ std::vector<Profile> FileProfileRepository::Fetch() {
     std::vector<std::string> ordered_ids;
     bool rebuild = false;
     try {
-        const auto index = IndexFile::FromJson(Partout::Json::Parse(Profiles::ReadConfiguration(index_file_)));
+        const auto index = IndexFile::FromJson(Partout::Json::Parse(Files::ReadText(index_file_)));
         std::set<std::string> seen;
         for (const auto &entry : index.profiles) {
-            if (!Profiles::IsSafeId(entry.id) || !seen.insert(entry.id).second)
+            if (!IsValidId(entry.id) || !seen.insert(entry.id).second)
                 throw std::runtime_error("Invalid index identity");
             ordered_ids.push_back(entry.id);
         }
@@ -164,19 +183,19 @@ std::vector<Profile> FileProfileRepository::Fetch() {
 }
 
 void FileProfileRepository::Save(const Profile &profile) {
-    Profiles::ValidateIdentity(profile);
-    auto profiles = ReadObjects();
+    Profiles::Validate(profile);
     const auto path = ObjectPath(profile.id);
+    auto profiles = ReadObjects();
     if (std::filesystem::exists(path)) {
         try {
-            const auto previous = Profile::FromJson(Partout::Json::Parse(Profiles::ReadConfiguration(path)));
+            const auto previous = Profile::FromJson(Partout::Json::Parse(Files::ReadText(path)));
             if (previous.id != profile.id) throw std::runtime_error("Conflicting profile identity");
         } catch (...) {
             throw std::runtime_error("The existing profile cannot be safely replaced.");
         }
     }
     const auto content = profile.ToJson().Encode();
-    if (content.size() > Profiles::MaxConfigurationBytes)
+    if (content.size() > Files::MaxTextBytes)
         throw std::runtime_error("The saved profile exceeds the configuration size limit.");
     AtomicFile::Write(path, content);
     profiles.erase(std::remove_if(profiles.begin(), profiles.end(), [&](const auto &p) { return p.id == profile.id; }), profiles.end());
@@ -186,8 +205,9 @@ void FileProfileRepository::Save(const Profile &profile) {
 }
 
 void FileProfileRepository::Remove(const std::string &id) {
+    const auto path = ObjectPath(id);
     auto profiles = ReadObjects();
-    std::filesystem::remove(ObjectPath(id));
+    std::filesystem::remove(path);
     profiles.erase(std::remove_if(profiles.begin(), profiles.end(), [&](const auto &p) { return p.id == id; }), profiles.end());
     PersistIndex(profiles);
 }

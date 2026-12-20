@@ -6,7 +6,6 @@
 #include <partout.h>
 #include <algorithm>
 #include <type_traits>
-#include <cctype>
 #include <fstream>
 #include <stdexcept>
 #include <limits>
@@ -61,21 +60,6 @@ std::string Passepartout::Profiles::ConfigurationName(const std::filesystem::pat
     return std::string(reinterpret_cast<const char *>(name.data()), name.size());
 }
 
-bool Passepartout::Profiles::IsSafeId(const std::string &id) {
-    auto upper = id;
-    std::transform(upper.begin(), upper.end(), upper.begin(), [](unsigned char c) {
-        return static_cast<char>(std::toupper(c));
-    });
-    if (upper == "CON" || upper == "PRN" || upper == "AUX" || upper == "NUL" ||
-        (upper.size() == 4 && (upper.substr(0, 3) == "COM" || upper.substr(0, 3) == "LPT") &&
-         upper[3] >= '0' && upper[3] <= '9')) return false;
-    return !id.empty() && id.size() <= 128 &&
-        std::all_of(id.begin(), id.end(), [](unsigned char c) {
-            return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
-                (c >= '0' && c <= '9') || c == '-' || c == '_';
-        });
-}
-
 std::optional<Passepartout::InteractiveLogin> Passepartout::Profiles::InteractiveLoginFor(const Profile &profile) {
     for (const auto &tagged : profile.modules) {
         const auto *openvpn = std::get_if<Partout::Models::TaggedModuleOpenVpn>(&tagged);
@@ -119,26 +103,8 @@ void Passepartout::Profiles::Sort(std::vector<Profile> &profiles) {
 
 Passepartout::ProfileException::ProfileException(Code value, std::exception_ptr cause) : code(value), reason(cause) {}
 
-void Passepartout::Profiles::ValidateIdentity(const Profile &profile) {
-    if (!IsSafeId(profile.id) || profile.name.empty())
-        throw ProfileException(profile.name.empty() ? ProfileException::Code::EmptyName : ProfileException::Code::InvalidId);
-}
-
-std::string Passepartout::Profiles::ReadConfiguration(const std::filesystem::path &path) {
-    if (!std::filesystem::is_regular_file(path))
-        throw std::runtime_error("The configuration is not a regular file.");
-    std::ifstream input(path, std::ios::binary);
-    if (!input) throw std::runtime_error("Unable to open the configuration file.");
-    // Bound the actual read, including files that grow after opening.
-    std::string content(MaxConfigurationBytes + 1, '\0');
-    input.read(content.data(), static_cast<std::streamsize>(content.size()));
-    const auto size = input.gcount();
-    if (input.bad() || size <= 0 || size > static_cast<std::streamsize>(MaxConfigurationBytes))
-        throw std::runtime_error("The configuration must be a nonempty file no larger than 1 MiB.");
-    content.resize(static_cast<std::size_t>(size));
-    if (content.find('\0') != std::string::npos)
-        throw ProfileException(ProfileException::Code::BinaryConfiguration);
-    return content;
+void Passepartout::Profiles::Validate(const Profile &profile) {
+    if (profile.name.empty()) throw ProfileException(ProfileException::Code::EmptyName);
 }
 
 namespace Passepartout {
@@ -244,6 +210,27 @@ std::filesystem::path FromUtf8(const std::string &value) {
 }
 
 namespace Passepartout {
+std::string Files::ReadText(const std::filesystem::path &path, std::size_t max_bytes) {
+    if (!std::filesystem::is_regular_file(path))
+        throw std::runtime_error("Expected a regular file.");
+    std::ifstream input(path, std::ios::binary);
+    if (!input) throw std::runtime_error("Unable to open the file.");
+
+    // Bound the actual read even if the file grows after opening.
+    std::string content;
+    char buffer[8192];
+    while (input.read(buffer, sizeof(buffer)) || input.gcount() > 0) {
+        const auto count = static_cast<std::size_t>(input.gcount());
+        if (count > max_bytes - content.size())
+            throw std::runtime_error("The file exceeds the text size limit.");
+        content.append(buffer, count);
+    }
+    if (input.bad() || !input.eof()) throw std::runtime_error("Unable to read the file.");
+    if (content.empty()) throw std::runtime_error("The file is empty.");
+    if (content.find('\0') != std::string::npos) throw BinaryFile();
+    return content;
+}
+
 void AtomicFile::Write(const std::filesystem::path &path, const std::string &content) {
     std::random_device random;
     std::ostringstream uuid;

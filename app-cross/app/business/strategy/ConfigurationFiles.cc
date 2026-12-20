@@ -7,6 +7,14 @@
 #include <utility>
 
 namespace Passepartout {
+ConfigurationSource ConfigurationSource::FromFile(const std::filesystem::path &path) {
+    try {
+        return {Profiles::ConfigurationName(path), Files::ReadText(path)};
+    } catch (const Files::BinaryFile &) {
+        throw ProfileException(ProfileException::Code::BinaryConfiguration);
+    }
+}
+
 MemoryConfigurationFiles::MemoryConfigurationFiles(std::vector<ConfigurationSource> values, std::size_t failures)
     : sources_(std::move(values)), failures_(failures) {}
 
@@ -32,8 +40,7 @@ std::size_t FileConfigurationFiles::Count() const {
 }
 
 ConfigurationSource FileConfigurationFiles::Read(std::size_t index) const {
-    const auto &path = paths.at(index);
-    return {Profiles::ConfigurationName(path), Profiles::ReadConfiguration(path)};
+    return ConfigurationSource::FromFile(paths.at(index));
 }
 
 std::size_t FileConfigurationFiles::SelectionFailures() const {

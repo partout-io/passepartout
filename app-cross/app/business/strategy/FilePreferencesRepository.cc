@@ -12,7 +12,7 @@ FilePreferencesRepository::FilePreferencesRepository(std::filesystem::path path)
 
 Models::AppPreferences FilePreferencesRepository::Fetch() {
     if (!std::filesystem::exists(path_)) return Preferences::Defaults();
-    return Preferences::FromJson(Partout::Json::Parse(Profiles::ReadConfiguration(path_)));
+    return Preferences::FromJson(Partout::Json::Parse(Files::ReadText(path_)));
 }
 
 void FilePreferencesRepository::Save(const Models::AppPreferences &preferences) {

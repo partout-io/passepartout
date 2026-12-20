@@ -13,6 +13,8 @@ namespace Passepartout {
 struct ConfigurationSource final {
     std::string name;
     std::string text;
+
+    static ConfigurationSource FromFile(const std::filesystem::path &path);
 };
 
 // A selected batch can own temporary files. Its lifetime extends through the
