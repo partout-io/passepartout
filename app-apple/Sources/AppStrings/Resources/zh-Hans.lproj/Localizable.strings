@@ -39,14 +39,14 @@
 "errors.app.duplicate" = "无法复制配置文件 \"%@\"。";
 "errors.app.empty_products" = "无法获取产品，请稍后重试。";
 "errors.app.empty_profile_name" = "配置文件名称为空。";
-"errors.app.encoding" = "无法处理已保存的数据。";
+"errors.app.encoding" = "无法处理数据。";
 "errors.app.import.binary" = "正在导入二进制文件。";
 "errors.app.import.generic" = "无法导入配置文件。";
 "errors.app.incompatible_modules" = "某些激活的模块不兼容，请尝试仅激活一个模块。";
 "errors.app.incomplete_module" = "请完成 %@ 模块的配置。";
 "errors.app.ineligible" = "需要购买";
 "errors.app.invalid_fields" = "字段无效。";
-"errors.app.io_failure" = "无法访问文件。";
+"errors.app.io_failure" = "无法读取或写入数据。";
 "errors.app.malformed_module" = "模块 %@ 格式错误。%@";
 "errors.app.missing_provider_entity" = "未在提供商中选择服务器。";
 "errors.app.module_requires_connection" = "模块 %@ 需要以下类型中的一个处于活动连接状态：%@。";

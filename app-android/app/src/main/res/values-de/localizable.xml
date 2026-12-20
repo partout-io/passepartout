@@ -375,14 +375,14 @@
     <string name="errors_app_duplicate">Profil \'%1$s\' konnte nicht dupliziert werden.</string>
     <string name="errors_app_empty_products">Produkte konnten nicht abgerufen werden, bitte versuche es später erneut.</string>
     <string name="errors_app_empty_profile_name">Profilname ist leer.</string>
-    <string name="errors_app_encoding">Die gespeicherten Daten konnten nicht verarbeitet werden.</string>
+    <string name="errors_app_encoding">Die Daten konnten nicht verarbeitet werden.</string>
     <string name="errors_app_import_binary">Eine Binärdatei wird importiert.</string>
     <string name="errors_app_import_generic">Profile konnten nicht importiert werden.</string>
     <string name="errors_app_incompatible_modules">Einige aktive Module sind inkompatibel, versuche, nur eines von ihnen zu aktivieren.</string>
     <string name="errors_app_incomplete_module">Bitte schließen Sie die Konfiguration des %1$s-Moduls ab.</string>
     <string name="errors_app_ineligible">Kauf erforderlich</string>
     <string name="errors_app_invalid_fields">Ungültige Felder.</string>
-    <string name="errors_app_io_failure">Auf die Datei konnte nicht zugegriffen werden.</string>
+    <string name="errors_app_io_failure">Die Daten konnten nicht gelesen oder geschrieben werden.</string>
     <string name="errors_app_malformed_module">Modul %1$s ist fehlerhaft. %2$s</string>
     <string name="errors_app_missing_provider_entity">Kein Server beim Anbieter ausgewählt.</string>
     <string name="errors_app_module_requires_connection">Das Modul %1$s erfordert eine aktive Verbindung eines der folgenden Typen: %2$s.</string>

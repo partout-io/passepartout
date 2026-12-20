@@ -39,14 +39,14 @@
 "errors.app.duplicate" = "No se pudo duplicar el perfil '%@'.";
 "errors.app.empty_products" = "No se pudieron obtener productos, por favor vuelve a intentarlo más tarde.";
 "errors.app.empty_profile_name" = "El nombre del perfil está vacío.";
-"errors.app.encoding" = "No se pudieron procesar los datos guardados.";
+"errors.app.encoding" = "No se pudieron procesar los datos.";
 "errors.app.import.binary" = "Importando un archivo binario.";
 "errors.app.import.generic" = "No se pudieron importar los perfiles.";
 "errors.app.incompatible_modules" = "Algunos módulos activos son incompatibles, intenta activar solo uno de ellos.";
 "errors.app.incomplete_module" = "Por favor, completa la configuración del módulo %@.";
 "errors.app.ineligible" = "Compra requerida";
 "errors.app.invalid_fields" = "Campos no válidos.";
-"errors.app.io_failure" = "No se pudo acceder al archivo.";
+"errors.app.io_failure" = "No se pudieron leer ni escribir datos.";
 "errors.app.malformed_module" = "El módulo %@ está malformado. %@";
 "errors.app.missing_provider_entity" = "No se seleccionó un servidor en el proveedor.";
 "errors.app.module_requires_connection" = "El módulo %@ requiere una conexión activa de uno de los siguientes tipos: %@.";

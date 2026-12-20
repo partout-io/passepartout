@@ -375,14 +375,14 @@
     <string name="errors_app_duplicate">Não foi possível duplicar o perfil \'%1$s\'.</string>
     <string name="errors_app_empty_products">Não foi possível buscar os produtos, tente novamente mais tarde.</string>
     <string name="errors_app_empty_profile_name">O nome do perfil está vazio.</string>
-    <string name="errors_app_encoding">Não foi possível processar os dados guardados.</string>
+    <string name="errors_app_encoding">Não foi possível processar os dados.</string>
     <string name="errors_app_import_binary">A importar um ficheiro binário.</string>
     <string name="errors_app_import_generic">Não foi possível importar os perfis.</string>
     <string name="errors_app_incompatible_modules">Alguns módulos ativos são incompatíveis, tente ativar apenas um.</string>
     <string name="errors_app_incomplete_module">Conclua a configuração do módulo %1$s.</string>
     <string name="errors_app_ineligible">Compra necessária</string>
     <string name="errors_app_invalid_fields">Campos inválidos.</string>
-    <string name="errors_app_io_failure">Não foi possível aceder ao ficheiro.</string>
+    <string name="errors_app_io_failure">Não foi possível ler ou escrever dados.</string>
     <string name="errors_app_malformed_module">O módulo %1$s está corrompido. %2$s</string>
     <string name="errors_app_missing_provider_entity">Nenhum servidor selecionado no provedor.</string>
     <string name="errors_app_module_requires_connection">O módulo %1$s requer uma conexão ativa de um dos seguintes tipos: %2$s.</string>

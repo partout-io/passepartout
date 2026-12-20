@@ -39,14 +39,14 @@
 "errors.app.duplicate" = "Kan inte duplicera profil '%@'.";
 "errors.app.empty_products" = "Kan inte hämta produkter, försök igen senare.";
 "errors.app.empty_profile_name" = "Profilnamnet är tomt.";
-"errors.app.encoding" = "Det gick inte att bearbeta sparade data.";
+"errors.app.encoding" = "Det gick inte att bearbeta data.";
 "errors.app.import.binary" = "Importerar en binär fil.";
 "errors.app.import.generic" = "Kan inte importera profiler.";
 "errors.app.incompatible_modules" = "Vissa aktiva moduler är inkompatibla, försök att endast aktivera en.";
 "errors.app.incomplete_module" = "Vänligen slutför konfigurationen av %@-modulen.";
 "errors.app.ineligible" = "Köp krävs";
 "errors.app.invalid_fields" = "Ogiltiga fält.";
-"errors.app.io_failure" = "Det gick inte att komma åt filen.";
+"errors.app.io_failure" = "Det gick inte att läsa eller skriva data.";
 "errors.app.malformed_module" = "Modulen %@ är felaktig. %@";
 "errors.app.missing_provider_entity" = "Ingen server vald hos leverantören.";
 "errors.app.module_requires_connection" = "Modulen %@ kräver en aktiv anslutning av någon av följande typer: %@.";
