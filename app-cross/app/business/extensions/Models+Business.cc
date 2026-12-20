@@ -120,8 +120,8 @@ void Passepartout::Profiles::Sort(std::vector<Profile> &profiles) {
 Passepartout::ProfileException::ProfileException(Code value, std::exception_ptr cause) : code(value), reason(cause) {}
 
 void Passepartout::Profiles::ValidateIdentity(const Profile &profile) {
-    if (!IsSafeId(profile.id) || profile.name.empty())
-        throw ProfileException(profile.name.empty() ? ProfileException::Code::EmptyName : ProfileException::Code::InvalidId);
+    if (profile.name.empty()) throw ProfileException(ProfileException::Code::EmptyName);
+    if (!IsSafeId(profile.id)) throw ProfileException(ProfileException::Code::InvalidId);
 }
 
 std::string Passepartout::Profiles::ReadConfiguration(const std::filesystem::path &path) {
