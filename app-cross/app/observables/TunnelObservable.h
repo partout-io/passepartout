@@ -11,6 +11,7 @@
 #include "Worker.h"
 #include "../business/managers/ProfileManager.h"
 #include <partout/tunnel/Tunnel.h>
+#include <map>
 #include <set>
 
 namespace Passepartout {
@@ -46,7 +47,8 @@ public:
 private:
     MainThread delivery_;
     void OnUpdate(const Models::Event &event);
-    void SavePendingProfiles();
+    std::optional<std::string> PreviousOwner(const Profile &profile) const;
+    void SavePendingProfiles(bool foreground);
     void Remove(std::string id);
     ProfileManager &profiles_;
     std::size_t profile_subscription_;
@@ -55,7 +57,8 @@ private:
     void FinishOperation();
     Worker &executor_;
     std::unique_ptr<Partout::Tunnel> tunnel_;
-    std::set<std::string> pending_saves_;
+    // Keep the first name across edits until Windows accepts the latest one.
+    std::map<std::string, std::string> pending_saves_;
     bool last_error_cleared_ = true;
     State snapshot_;
     std::size_t pending_operations_ = 0;

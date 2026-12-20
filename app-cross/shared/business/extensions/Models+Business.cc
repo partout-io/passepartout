@@ -5,6 +5,7 @@
 #include "Models+Business.h"
 #include <partout.h>
 #include <algorithm>
+#include <cctype>
 #include <fstream>
 #include <type_traits>
 #include <stdexcept>
@@ -108,6 +109,12 @@ Passepartout::ProfileException::ProfileException(Code value, std::exception_ptr 
 
 void Passepartout::Profiles::Validate(const Profile &profile) {
     if (profile.name.empty()) throw ProfileException(ProfileException::Code::EmptyName);
+}
+
+bool Passepartout::Profiles::NamesEqual(const std::string &a, const std::string &b) {
+    return std::equal(a.begin(), a.end(), b.begin(), b.end(), [](unsigned char x, unsigned char y) {
+        return std::tolower(x) == std::tolower(y);
+    });
 }
 
 Passepartout::TunnelException::TunnelException(Code value, std::exception_ptr cause)

@@ -92,6 +92,7 @@ Models::AppProfileHeader Header(const Profile &profile);
 inline constexpr const char LastUpdateKey[] = "lastUpdate";
 inline constexpr const char FingerprintKey[] = "fingerprint";
 void Validate(const Profile &profile);
+bool NamesEqual(const std::string &a, const std::string &b);
 std::string ConfigurationName(const std::filesystem::path &path);
 void Sort(std::vector<Profile> &profiles);
 std::optional<Passepartout::InteractiveLogin> InteractiveLoginFor(const Profile &profile);

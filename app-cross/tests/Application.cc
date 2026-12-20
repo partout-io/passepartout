@@ -101,6 +101,8 @@ void Rejects(Action action) {
 class ControlledTunnel final : public Partout::TunnelStrategy {
 public:
     Passepartout::FakeTunnelStrategy fake;
+    std::map<std::string, std::string> registered_names;
+    bool enforce_unique_names = false;
     bool fail_connect = false;
     bool delayed_connect = false;
     bool fail_fetch = false;
@@ -128,6 +130,13 @@ public:
     void Save(const Passepartout::Profile &p) override {
         events.push_back("save:" + p.id);
         if (fail_save) throw Partout::PartoutError({Partout::Models::PartoutErrorCode::ioFailure});
+        if (enforce_unique_names) {
+            for (const auto &[id, name] : registered_names) {
+                if (id != p.id && Passepartout::Profiles::NamesEqual(name, p.name))
+                    throw Partout::PartoutError({Partout::Models::PartoutErrorCode::conflict});
+            }
+            registered_names[p.id] = p.name;
+        }
         fake.Save(p);
     }
 
@@ -151,6 +160,7 @@ public:
     void Remove(const std::string &id) override {
         ++removal_attempts;
         if (fail_remove) throw Partout::PartoutError({Partout::Models::PartoutErrorCode::ioFailure});
+        registered_names.erase(id);
         fake.Remove(id);
     }
 };
@@ -534,6 +544,51 @@ void TestPendingActivation(const std::filesystem::path &root) {
     Wait(session);
     assert(session.tunnel.Snapshot().tunnels.size() == 1);
     assert(session.tunnel.Snapshot().tunnels.front().id == FirstId);
+}
+
+void TestRenamedHandover(const std::filesystem::path &root, bool delayed) {
+    using namespace Passepartout;
+    auto repository = std::make_unique<FileProfileRepository>(root / (delayed ? "slow-rename" : "rename"));
+    // The target sorts before the owner so UUID order cannot release the name for us.
+    const auto owner = Example(SecondId, "Home");
+    const auto target = Example(FirstId, "HOME");
+    repository->Save(owner);
+    auto strategy = std::make_unique<ControlledTunnel>();
+    auto *native = strategy.get();
+    native->enforce_unique_names = true;
+    native->delayed_disconnect = delayed;
+    Tests::ObservableFixture session(std::move(repository),
+        [target](const auto &, const auto &, const auto &) { return target; },
+        std::make_unique<Partout::Tunnel>(std::move(strategy)));
+    Wait(session);
+    session.tunnel.Connect(owner);
+    Wait(session);
+    session.executor.Post([&] {
+        const auto edited = Example(owner.id, "Office");
+        session.profile_manager.Update(owner, edited);
+        session.profile_manager.Update(edited, Example(owner.id, "Work"));
+        session.profile_manager.ImportText("config", target.name);
+    });
+    Wait(session);
+    assert(!session.tunnel.Snapshot().errors.failure);
+    assert(native->registered_names.size() == 1 && native->registered_names.at(owner.id) == owner.name);
+    assert(native->fake.Fetch().front().status.value == Partout::Models::TunnelStatus::active);
+    session.tunnel.Connect(target);
+    Wait(session);
+    if (delayed) {
+        assert(session.tunnel.Snapshot().pending_profile == target.id);
+        assert(native->removal_attempts == 0);
+        native->fake.Disconnect(owner.id);
+        session.tunnel.Refresh();
+        Wait(session);
+    }
+    session.tunnel.Refresh();
+    Wait(session);
+    assert(!session.tunnel.Snapshot().errors.failure && !session.tunnel.Snapshot().pending_profile);
+    assert(native->registered_names.at(owner.id) == "Work");
+    assert(native->registered_names.at(target.id) == target.name);
+    assert(native->removal_attempts == 1);
+    assert(std::count(native->events.begin(), native->events.end(), "connect:" + target.id) == 1);
 }
 
 void TestProfileEvents(const std::filesystem::path &root) {
@@ -1131,6 +1186,8 @@ int main() {
         CheckSuppressionPersistence(root);
         TestTypedErrors(root);
         TestProfileEvents(root);
+        TestRenamedHandover(root, false);
+        TestRenamedHandover(root, true);
         TestRemovalTargets(root);
         TestPendingActivation(root);
         TestShutdown(root);
@@ -1428,8 +1485,13 @@ int main() {
         unavailable_strategy->fail_fetch = true;
         offline.profiles.Import({another});
         Wait(offline);
-        offline.tunnel.Refresh();
-        Wait(offline);
+        assert(offline.tunnel.Snapshot().errors.failure);
+        offline.tunnel.ClearOperationError();
+        for (int i = 0; i < 2; ++i) {
+            offline.tunnel.Refresh();
+            Wait(offline);
+            assert(!offline.tunnel.Snapshot().errors.failure);
+        }
         assert(!offline.profiles.Snapshot().failure.has_value());
         assert(!offline.tunnel.Snapshot().available);
         assert(offline.profiles.Snapshot().profiles.size() == 1);
@@ -1437,6 +1499,7 @@ int main() {
         unavailable_strategy->fail_fetch = false;
         offline.tunnel.Refresh();
         Wait(offline);
+        assert((unavailable_strategy->events == std::vector<std::string>{"save:" + BatchId}));
         assert(!offline.profiles.Snapshot().failure.has_value());
         assert(offline.profiles.Snapshot().profiles.size() == 1);
         unavailable_strategy->fail_fetch = true;

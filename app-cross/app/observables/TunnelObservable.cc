@@ -65,7 +65,8 @@ TunnelObservable::~TunnelObservable() {
 void TunnelObservable::OnUpdate(const Models::Event &event) {
     MainThread::Assert();
     if (const auto *saved = std::get_if<Models::ProfileEventSave>(&event)) {
-        Post([this, id = saved->profile.id] { pending_saves_.insert(id); });
+        const auto previous = saved->previous ? saved->previous->name : std::string{};
+        Post([this, id = saved->profile.id, previous] { pending_saves_.try_emplace(id, previous); });
         return;
     }
     const auto *deleted = std::get_if<Models::ProfileEventDelete>(&event);
@@ -73,23 +74,48 @@ void TunnelObservable::OnUpdate(const Models::Event &event) {
     for (const auto &id : deleted->ids) Remove(id);
 }
 
-void TunnelObservable::SavePendingProfiles() {
+std::optional<std::string> TunnelObservable::PreviousOwner(const Profile &profile) const {
+    for (const auto &[id, previous] : pending_saves_) {
+        if (id == profile.id || !Profiles::NamesEqual(previous, profile.name)) continue;
+        // A stale connection request must never evict a profile that still owns its name.
+        const auto &profiles = profiles_.Profiles();
+        const auto owner = std::find_if(profiles.begin(), profiles.end(), [&](const auto &p) {
+            return p.id == id;
+        });
+        if (owner != profiles.end() && !Profiles::NamesEqual(owner->name, previous)) return id;
+    }
+    return {};
+}
+
+void TunnelObservable::SavePendingProfiles(bool foreground) {
     // Partout cannot replace a live registration or save during handover.
     if (pending_saves_.empty() || tunnel_->PendingProfile()) return;
-    const auto tunnels = tunnel_->Fetch();
+    std::vector<Partout::Models::TunnelSnapshot> tunnels;
+    try {
+        tunnels = tunnel_->Fetch();
+    } catch (...) {
+        // ReadState reports unavailability inline. Keep the queue for the next poll.
+        if (foreground) throw;
+        return;
+    }
     const auto &profiles = profiles_.Profiles();
     for (auto it = pending_saves_.begin(); it != pending_saves_.end();) {
         const auto profile = std::find_if(profiles.begin(), profiles.end(), [&](const auto &p) {
-            return p.id == *it;
+            return p.id == it->first;
         });
-        if (profile != profiles.end() && std::any_of(tunnels.begin(), tunnels.end(), [&](const auto &info) {
-            return info.id == *it && (info.isEnabled || info.status.value != Partout::Models::TunnelStatus::inactive);
-        })) {
+        if (profile == profiles.end()) {
+            it = pending_saves_.erase(it);
+            continue;
+        }
+        const bool busy = std::any_of(tunnels.begin(), tunnels.end(), [&](const auto &info) {
+            return info.id == profile->id && (info.isEnabled || info.status.value != Partout::Models::TunnelStatus::inactive);
+        });
+        if (busy || PreviousOwner(*profile)) {
             ++it;
             continue;
         }
         it = pending_saves_.erase(it);
-        if (profile != profiles.end()) tunnel_->Save(*profile);
+        tunnel_->Save(*profile);
     }
 }
 
@@ -116,7 +142,7 @@ void TunnelObservable::Post(
         try {
             RunTunnelOperation(*tunnel_, [&] {
                 operation();
-                SavePendingProfiles();
+                SavePendingProfiles(foreground);
             }, connecting_id);
         } catch (...) {
             const auto error = AppError::FromCurrentException();
@@ -171,8 +197,16 @@ std::optional<InteractiveLogin> TunnelObservable::Connect(
             const bool removed = environment.RemoveEnvironmentValue(Partout::TunnelEnvironment::LastErrorCodeKey);
             if (id == profile.id) last_error_cleared_ = removed;
         }
+        const auto owner = PreviousOwner(profile);
+        if (owner) {
+            // Partout finishes removal after disconnect and before registering the target.
+            // Keep the renamed profile queued so its new registration follows handover.
+            tunnel_->Remove(*owner);
+            pending_saves_.at(*owner).clear();
+        }
         // The VPN plugin filters unimplemented features after reading the saved profile.
         tunnel_->Connect(profile, credentials);
+        if (owner) pending_saves_.erase(profile.id);
     }, true, id);
     return {};
 }

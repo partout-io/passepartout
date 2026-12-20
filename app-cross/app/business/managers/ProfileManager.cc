@@ -5,7 +5,6 @@
 #include "ProfileManager.h"
 #include "../strategy/ConfigurationFiles.h"
 #include <algorithm>
-#include <cctype>
 
 namespace Passepartout {
 ProfileManagerException::ProfileManagerException(Code value, std::string id)
@@ -16,12 +15,9 @@ ProfileManager::ProfileManager(std::unique_ptr<ProfileRepository> repository, Pr
 
 void ProfileManager::ValidateForSave(const Profile &profile) const {
     Profiles::Validate(profile);
-    const auto sameLetter = [](unsigned char a, unsigned char b) {
-        return std::tolower(a) == std::tolower(b);
-    };
     for (const auto &existing : profiles_) {
         if (existing.id == profile.id) continue;
-        if (std::equal(existing.name.begin(), existing.name.end(), profile.name.begin(), profile.name.end(), sameLetter))
+        if (Profiles::NamesEqual(existing.name, profile.name))
             throw ProfileManagerException(ProfileManagerException::Code::ExistingProfileName, profile.id);
     }
 }
