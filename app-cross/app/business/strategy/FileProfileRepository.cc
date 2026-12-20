@@ -128,7 +128,7 @@ std::vector<Profile> FileProfileRepository::ReadObjects() {
         if (!entry.is_regular_file() || entry.is_symlink())
             throw std::runtime_error("Invalid entry in the profile store.");
         try {
-            auto profile = Profile::FromJson(Partout::Json::Parse(Profiles::ReadConfiguration(entry.path())));
+            auto profile = Profile::FromJson(Partout::Json::Parse(Files::ReadText(entry.path())));
             Profiles::Validate(profile);
             const auto destination = ObjectPath(profile.id);
             if (destination.filename() != entry.path().filename())
@@ -156,7 +156,7 @@ std::vector<Profile> FileProfileRepository::Fetch() {
     std::vector<std::string> ordered_ids;
     bool rebuild = false;
     try {
-        const auto index = IndexFile::FromJson(Partout::Json::Parse(Profiles::ReadConfiguration(index_file_)));
+        const auto index = IndexFile::FromJson(Partout::Json::Parse(Files::ReadText(index_file_)));
         std::set<std::string> seen;
         for (const auto &entry : index.profiles) {
             if (!IsValidId(entry.id) || !seen.insert(entry.id).second)
@@ -188,14 +188,14 @@ void FileProfileRepository::Save(const Profile &profile) {
     auto profiles = ReadObjects();
     if (std::filesystem::exists(path)) {
         try {
-            const auto previous = Profile::FromJson(Partout::Json::Parse(Profiles::ReadConfiguration(path)));
+            const auto previous = Profile::FromJson(Partout::Json::Parse(Files::ReadText(path)));
             if (previous.id != profile.id) throw std::runtime_error("Conflicting profile identity");
         } catch (...) {
             throw std::runtime_error("The existing profile cannot be safely replaced.");
         }
     }
     const auto content = profile.ToJson().Encode();
-    if (content.size() > Profiles::MaxConfigurationBytes)
+    if (content.size() > Files::MaxTextBytes)
         throw std::runtime_error("The saved profile exceeds the configuration size limit.");
     AtomicFile::Write(path, content);
     profiles.erase(std::remove_if(profiles.begin(), profiles.end(), [&](const auto &p) { return p.id == profile.id; }), profiles.end());

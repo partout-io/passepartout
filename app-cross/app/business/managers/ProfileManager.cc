@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "ProfileManager.h"
+#include "../strategy/ConfigurationFiles.h"
 #include <algorithm>
 #include <stdexcept>
 
@@ -21,12 +22,13 @@ void ProfileManager::Load() {
 }
 
 Profile ProfileManager::Import(const std::filesystem::path &path) {
-    return ImportText(Profiles::ReadConfiguration(path), Profiles::ConfigurationName(path));
+    const auto source = ConfigurationSource::FromFile(path);
+    return ImportText(source.text, source.name);
 }
 
 Profile ProfileManager::ImportText(const std::string &text, const std::string &name, const std::optional<std::string> &passphrase) {
     if (!loaded_) throw std::runtime_error("Load the saved profiles before importing.");
-    if (text.empty() || text.size() > Profiles::MaxConfigurationBytes || text.find('\0') != std::string::npos)
+    if (text.empty() || text.size() > Files::MaxTextBytes || text.find('\0') != std::string::npos)
         throw ProfileException(ProfileException::Code::BinaryConfiguration);
     auto profile = importer_(text, name, passphrase);
     if (profile.name.empty()) profile.name = name;

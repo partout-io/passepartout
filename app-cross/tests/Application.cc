@@ -1024,6 +1024,20 @@ int main() {
         ("passepartout-test-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     std::filesystem::create_directories(root);
     try {
+        const auto file = root / "text.conf";
+        std::ofstream(file, std::ios::binary) << "text";
+        assert(Files::ReadText(file, 4) == "text");
+        Rejects([&] { Files::ReadText(file, 3); });
+        Rejects([&] { Files::ReadText(root); });
+        std::ofstream(file, std::ios::binary).close();
+        Rejects([&] { Files::ReadText(file); });
+        std::ofstream(file, std::ios::binary) << "a" << '\0' << "b";
+        try {
+            ConfigurationSource::FromFile(file);
+            assert(false);
+        } catch (const ProfileException &error) {
+            assert(error.code == ProfileException::Code::BinaryConfiguration);
+        }
         CheckSuppressionPersistence(root);
         TestTypedErrors(root);
         TestProfileEvents(root);
@@ -1046,7 +1060,7 @@ int main() {
         const auto storage_root = root / "layout";
         FileProfileRepository storage(storage_root);
         assert(storage.Fetch().empty());
-        assert(Partout::Json::Parse(Profiles::ReadConfiguration(storage_root / "index.json")).At("version") == 1);
+        assert(Partout::Json::Parse(Files::ReadText(storage_root / "index.json")).At("version") == 1);
         auto earlier = Example(EarlierId, "ALPHA");
         earlier.userInfo = {{"lastUpdate", 1}, {"fingerprint", "first"}};
         auto later = Example(LaterId, "alpha");
@@ -1056,7 +1070,7 @@ int main() {
         storage.Save(later);
         assert(std::filesystem::exists(storage_root / "objects" / (LaterId + ".json")));
         assert(storage.Fetch().at(0).id == LaterId);
-        auto index = Partout::Json::Parse(Profiles::ReadConfiguration(storage_root / "index.json"));
+        auto index = Partout::Json::Parse(Files::ReadText(storage_root / "index.json"));
         assert(index.At("profiles").Elements().at(0).At("fingerprint") == "second");
         assert(index.At("profiles").Elements().at(0).At("lastUpdate") == "2");
         // A valid index defines fetch order, as on Android.

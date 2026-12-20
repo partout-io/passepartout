@@ -107,23 +107,6 @@ void Passepartout::Profiles::Validate(const Profile &profile) {
     if (profile.name.empty()) throw ProfileException(ProfileException::Code::EmptyName);
 }
 
-std::string Passepartout::Profiles::ReadConfiguration(const std::filesystem::path &path) {
-    if (!std::filesystem::is_regular_file(path))
-        throw std::runtime_error("The configuration is not a regular file.");
-    std::ifstream input(path, std::ios::binary);
-    if (!input) throw std::runtime_error("Unable to open the configuration file.");
-    // Bound the actual read, including files that grow after opening.
-    std::string content(MaxConfigurationBytes + 1, '\0');
-    input.read(content.data(), static_cast<std::streamsize>(content.size()));
-    const auto size = input.gcount();
-    if (input.bad() || size <= 0 || size > static_cast<std::streamsize>(MaxConfigurationBytes))
-        throw std::runtime_error("The configuration must be a nonempty file no larger than 1 MiB.");
-    content.resize(static_cast<std::size_t>(size));
-    if (content.find('\0') != std::string::npos)
-        throw ProfileException(ProfileException::Code::BinaryConfiguration);
-    return content;
-}
-
 namespace Passepartout {
 Models::AppPreferences Preferences::Defaults() {
     Models::AppPreferences preferences{};
@@ -227,6 +210,27 @@ std::filesystem::path FromUtf8(const std::string &value) {
 }
 
 namespace Passepartout {
+std::string Files::ReadText(const std::filesystem::path &path, std::size_t max_bytes) {
+    if (!std::filesystem::is_regular_file(path))
+        throw std::runtime_error("Expected a regular file.");
+    std::ifstream input(path, std::ios::binary);
+    if (!input) throw std::runtime_error("Unable to open the file.");
+
+    // Bound the actual read even if the file grows after opening.
+    std::string content;
+    char buffer[8192];
+    while (input.read(buffer, sizeof(buffer)) || input.gcount() > 0) {
+        const auto count = static_cast<std::size_t>(input.gcount());
+        if (count > max_bytes - content.size())
+            throw std::runtime_error("The file exceeds the text size limit.");
+        content.append(buffer, count);
+    }
+    if (input.bad() || !input.eof()) throw std::runtime_error("Unable to read the file.");
+    if (content.empty()) throw std::runtime_error("The file is empty.");
+    if (content.find('\0') != std::string::npos) throw BinaryFile();
+    return content;
+}
+
 void AtomicFile::Write(const std::filesystem::path &path, const std::string &content) {
     std::random_device random;
     std::ostringstream uuid;
