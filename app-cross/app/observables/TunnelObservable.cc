@@ -15,10 +15,12 @@ void RunTunnelOperation(
     connecting_id = tunnel.PendingProfile();
     tunnel.Advance();
 } catch (const Partout::PartoutError &error) {
-    if (!connecting_id || error.Code().value != Partout::Models::PartoutErrorCode::conflict) throw;
-    // Registration failed before the plugin started. Ignore any previous connection error.
-    connecting_id.reset();
-    throw Passepartout::AppError(Passepartout::Models::AppErrorCode::existingProfileName, std::current_exception());
+    if (connecting_id && error.Code().value == Partout::Models::PartoutErrorCode::conflict) {
+        // Registration failed before the plugin started. Ignore any previous connection error.
+        connecting_id.reset();
+        throw Passepartout::AppError(Passepartout::Models::AppErrorCode::existingProfileName, std::current_exception());
+    }
+    throw;
 }
 
 Passepartout::TunnelObservable::State ReadState(Partout::Tunnel &tunnel) {
