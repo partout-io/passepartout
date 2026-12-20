@@ -3,10 +3,10 @@
 
 #include "WindowsConfigurationPicker.h"
 #include "../../../shared/business/extensions/Models+Business.h"
+#include "../../context/ContextExtensions.h"
 #include "../../business/strategy/ConfigurationFiles.h"
 #include "../extensions/Models+UI.h"
 #include <shobjidl.h>
-#include <roapi.h>
 #include <winrt/Windows.Foundation.Collections.h>
 #include <winrt/Windows.Storage.h>
 #include <winrt/Windows.Storage.Pickers.h>
@@ -20,13 +20,15 @@ constexpr wchar_t ImportFolder[] = L"configuration-imports";
 constexpr std::uint32_t MaxBytes = 1024 * 1024;
 
 struct RequestDirectory {
-    explicit RequestDirectory(std::filesystem::path value) : path(std::move(value)) {}
+    explicit RequestDirectory(const std::wstring &request)
+        : temporary(Passepartout::TemporaryDirectory()), path(temporary / ImportFolder / request) {}
 
     ~RequestDirectory() {
         // The path is constructed locally from a generated ID.
         std::error_code error;
         std::filesystem::remove_all(path, error);
     }
+    const std::filesystem::path temporary;
     const std::filesystem::path path;
 };
 struct StagedFiles final : Passepartout::ConfigurationFiles {
@@ -64,7 +66,9 @@ Passepartout::ConfigurationPickerResult Collect(const winrt::Windows::Foundation
                                   const std::shared_ptr<RequestDirectory> &directory) {
     if (!files || !files.Size()) return {};
     const auto count = files.Size();
-    const auto root = winrt::Windows::Storage::ApplicationData::Current().TemporaryFolder().CreateFolderAsync(
+    const auto temporary = winrt::Windows::Storage::StorageFolder::GetFolderFromPathAsync(
+        directory->temporary.native()).get();
+    const auto root = temporary.CreateFolderAsync(
         ImportFolder, winrt::Windows::Storage::CreationCollisionOption::OpenIfExists).get();
     const auto destination = root.CreateFolderAsync(request, winrt::Windows::Storage::CreationCollisionOption::FailIfExists).get();
     auto selected = Passepartout::CollectConfigurationFiles(count, [&](std::size_t index) {
@@ -101,17 +105,9 @@ void ConfigurationPicker::Start() {
     state_ = std::make_shared<SelectionState>();
     const auto state = state_;
     try {
-        // Balance WinRT initialization on the owner's STA thread.
-        winrt::check_hresult(RoInitialize(RO_INIT_SINGLETHREADED));
-        struct Apartment {
-            ~Apartment() {
-                RoUninitialize();
-            }
-        } apartment;
+        const ThreadContext thread(ThreadContext::Mode::ui);
         const auto request = NewRequestId();
-        const auto temporary = winrt::Windows::Storage::ApplicationData::Current().TemporaryFolder().Path();
-        auto directory = std::make_shared<RequestDirectory>(
-            std::filesystem::path(temporary.c_str()) / ImportFolder / request);
+        auto directory = std::make_shared<RequestDirectory>(request);
         // Use the owner's native window without depending on its UI toolkit.
         winrt::Windows::Storage::Pickers::FileOpenPicker picker;
         winrt::check_hresult(picker.as<IInitializeWithWindow>()->Initialize(owner_));

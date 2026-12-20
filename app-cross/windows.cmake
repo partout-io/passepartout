@@ -130,18 +130,6 @@ function(configure_windows_targets)
     endforeach()
 
     # Generate identity headers for the host and plugin, including host-only builds.
-    set(TUNNEL_CONSTANTS_PATH "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../resources/constants.json")
-    if(NOT BUILD_APP)
-        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${TUNNEL_CONSTANTS_PATH}")
-    endif()
-    file(READ "${TUNNEL_CONSTANTS_PATH}" TUNNEL_CONSTANTS_JSON)
-    string(JSON PASSEPARTOUT_DNS_FALLBACK_JSON GET "${TUNNEL_CONSTANTS_JSON}" tunnel dnsFallbackServers)
-    string(JSON PROFILE_DIRECTORY GET "${TUNNEL_CONSTANTS_JSON}" containers local)
-    string(TOLOWER "${PROFILE_DIRECTORY}" PROFILE_DIRECTORY)
-    string(JSON PASSEPARTOUT_TUNNEL_LOG_JSON GET "${TUNNEL_CONSTANTS_JSON}" log)
-    configure_file("${CMAKE_CURRENT_FUNCTION_LIST_DIR}/tunnel/TunnelDefaults.h.in"
-        "${CMAKE_CURRENT_BINARY_DIR}/generated/TunnelDefaults.h" @ONLY)
-    target_include_directories(passepartout-vpnplugin PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
     set(PASSEPARTOUT_PLUGIN_FILE "$<TARGET_FILE_NAME:passepartout-vpnplugin>")
     set(PASSEPARTOUT_TUNNEL_FILE "$<TARGET_FILE_NAME:passepartout-tunnel>")
     configure_file("${CMAKE_CURRENT_FUNCTION_LIST_DIR}/windows/PackageConstants.h.in"

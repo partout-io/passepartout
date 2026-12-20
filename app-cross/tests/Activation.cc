@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "business/strategy/ConfigurationFiles.h"
-#include "ui/platform/FileActivationInbox.h"
+#include "platform/FileActivationInbox.h"
 #include "../shared/business/extensions/Models+Business.h"
 #include "observables/AppError.h"
 #include <cassert>

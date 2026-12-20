@@ -5,10 +5,10 @@
 #include <partout/Log.h>
 #include "PackageConstants.h"
 #include "../../shared/UnimplementedFeatures.h"
-#include "TunnelDefaults.h"
+#include "AppConstants.h"
 #include "AppPreferences.h"
-#include "AppConstants_log.h"
 #include <partout/Json.h>
+#include "../../app/context/ContextExtensions.h"
 #include "../../shared/context/CrossConstants.h"
 #include "../../shared/strings/Catalog.h"
 #include "../../shared/strings/ErrorKeys.h"
@@ -76,14 +76,12 @@ void LogPartoutModulePath() noexcept {
 // Never fall back to a bundled profile or a process-wide test configuration.
 Partout::Models::TaggedProfile ReadProfile(
     winrt::Windows::Networking::Vpn::VpnChannel const &channel,
-    const std::filesystem::path &local
+    const std::filesystem::path &profile_directory
 ) {
     try {
         const auto id = Partout::WinRTTunnelStrategy::DecodeId(channel.Configuration().CustomField());
         if (!id) throw winrt::hresult_invalid_argument();
-        return Passepartout::FileProfileRepository::Fetch(
-            local / Passepartout::ProfileDirectory, *id
-        );
+        return Passepartout::FileProfileRepository::Fetch(profile_directory, *id);
     } catch (...) {
         // Parser exceptions can include profile contents. Expose only a fixed message.
         throw winrt::hresult_invalid_argument(L"Missing or invalid PartoutProfile configuration.");
@@ -139,25 +137,21 @@ struct ChannelSession {
     std::unique_ptr<Partout::VpnChannelRuntime> runtime;
 
     explicit ChannelSession(winrt::Windows::Networking::Vpn::VpnChannel const &value) : channel(value) {
-        const auto values = winrt::Windows::Storage::ApplicationData::Current().LocalSettings().Values();
-        // Before the first app preference write, use the tunnel's default behavior.
-        Passepartout::Models::AppPreferences preferences{};
-        preferences.dnsFallsBack = true;
-        const auto &preferences_key = Passepartout::CrossConstants.storage.preferences_key;
-        if (values.HasKey(preferences_key)) {
-            const auto encoded_preferences = winrt::unbox_value<winrt::hstring>(values.Lookup(preferences_key));
-            preferences = Passepartout::Models::AppPreferences::FromJson(
-                Partout::Json::Parse(winrt::to_string(encoded_preferences))
-            );
-        }
-        const auto log_settings = Passepartout::Models::AppConstants_log::FromJson(
-            Partout::Json::Parse(Passepartout::TunnelLogSettings));
+        const auto &constants = Passepartout::Constants::Load();
+        const auto local = Passepartout::DataRoot();
+        const auto directory = Passepartout::Profiles::Directory(local, constants);
+        const auto preferences = Passepartout::MakePreferencesRepository(
+            directory, Passepartout::CrossConstants
+        )->Fetch();
+        const auto &log_settings = constants.log;
         auto log_options = log_settings.options;
         log_options.format = log_settings.format.tunnel;
         if (preferences.extensiveLogging) log_options.maxLevel = {Partout::Models::LogLevel::debug};
-        const auto local = std::filesystem::path(winrt::Windows::Storage::ApplicationData::Current().LocalFolder().Path().c_str());
         try {
-            Partout::Log::Configure(local / "logs" / log_settings.filenames.tunnel, log_options, preferences.logsPrivateData);
+            Partout::Log::Configure(
+                Passepartout::AppLog::File(local, log_settings.filenames.tunnel),
+                log_options, preferences.logsPrivateData
+            );
         } catch (...) {
             // File logging must not prevent the tunnel from starting.
         }
@@ -165,21 +159,19 @@ struct ChannelSession {
         LogPartoutModulePath();
         Partout::Log::AppendInfo("VPN connect requested");
         const auto profile = Passepartout::Profiles::WithoutUnimplementedFeatures(
-            ReadProfile(channel, local),
+            ReadProfile(channel, directory),
             [](const auto &type) {
                 Partout::Log::AppendInfo("Ignoring unimplemented feature: %s", type.c_str());
             }
         ).ToJson().Encode();
-        const auto temporary = winrt::to_string(winrt::Windows::Storage::ApplicationData::Current().TemporaryFolder().Path());
+        const auto temporary = winrt::to_string(Passepartout::TemporaryDirectory().native());
         Partout::Runtime::DaemonOptions options{};
         options.cache_dir = temporary;
         options.starts_immediately = true;
         options.crypto = Partout::Runtime::CryptoBackend::Native;
         Partout::Models::TunnelControllerOptions controller_options{};
         if (preferences.dnsFallsBack) {
-            for (const auto &server : Partout::Json::Parse(Passepartout::DNSFallbackServers).Elements()) {
-                controller_options.dnsFallbackServers.push_back(server.Get<std::string>());
-            }
+            controller_options.dnsFallbackServers = constants.tunnel.dnsFallbackServers;
         }
         runtime = std::make_unique<Partout::VpnChannelRuntime>(
             channel, profile, options, Passepartout::CrossConstants.app.name,

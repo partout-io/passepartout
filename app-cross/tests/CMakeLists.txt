@@ -35,7 +35,7 @@ target_link_libraries(passepartout-editor-test PRIVATE passepartout-core)
 add_executable(passepartout-settings-test MainThreadQueue.cc Settings.cc)
 target_link_libraries(passepartout-settings-test PRIVATE passepartout-core)
 add_executable(passepartout-activation-test Activation.cc
-    ../app/ui/platform/FileActivationInbox.cc)
+    ../app/platform/FileActivationInbox.cc)
 target_link_libraries(passepartout-activation-test PRIVATE passepartout-core)
 
 # UI implementation tests require the frontend toolkit and are excluded here.
@@ -73,9 +73,8 @@ if(WIN32)
     # Compile adapters without wxWidgets independently of the desktop application.
     # WindowsURLLauncher owns a wxWindow and is compiled with the application.
     add_library(passepartout-windows-integration-check OBJECT
-        ../app/business/platform/WindowsPreferencesRepository.cc
         ../app/ui/platform/WindowsConfigurationPicker.cc
-        ../app/ui/platform/FileActivation.cc
+        ../app/platform/FileActivation.cc
         ../app/business/platform/WindowsHttpClient.cc
         ../app/context/platform/WindowsIssueHandoff.cc)
     target_link_libraries(passepartout-windows-integration-check PRIVATE

@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0
 
-#include "Issue.h"
+#include "../ContextExtensions.h"
 #include "../../../shared/business/extensions/Models+Business.h"
 #include "SettingsResources.h"
 #include <random>
@@ -25,7 +25,7 @@ bool ReviewIssue(const std::string &recipient_address, const Models::Issue &issu
     std::random_device random;
     std::filesystem::path directory;
     for (int attempt = 0; attempt < 20; ++attempt) {
-        auto candidate = std::filesystem::temp_directory_path() /
+        auto candidate = TemporaryDirectory() /
             ("passepartout-report-" + std::to_string(random()) + "-" + std::to_string(random()));
         if (std::filesystem::create_directory(candidate)) {
             directory = std::move(candidate);

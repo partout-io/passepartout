@@ -2,46 +2,40 @@
 //
 // SPDX-License-Identifier: GPL-3.0
 
-#include "WindowsPreferencesRepository.h"
-#include "../../../shared/business/extensions/Models+Business.h"
-#include <roapi.h>
+#ifdef _WIN32
+#include "../../app/context/ContextExtensions.h"
+#include "CrossConstants.h"
+#include <windows.h>
 #include <winrt/Windows.Foundation.Collections.h>
 #include <winrt/Windows.Storage.h>
 
 namespace {
+auto LocalSettings() {
+    return winrt::Windows::Storage::ApplicationData::Current().LocalSettings().Values();
+}
+
 std::error_code NativeError(const winrt::hresult_error &error) {
     const HRESULT result = error.code();
     if (HRESULT_FACILITY(result) != FACILITY_WIN32) return {};
     return {static_cast<int>(HRESULT_CODE(result)), std::system_category()};
 }
+}
 
-class Apartment final {
+namespace Passepartout::Windows {
+class PreferencesRepository final : public Passepartout::PreferencesRepository {
 public:
-    Apartment();
-    ~Apartment();
+    explicit PreferencesRepository(std::wstring key);
+    Models::AppPreferences Fetch() override;
+    void Save(const Models::AppPreferences &preferences) override;
 private:
-    bool initialized_;
+    const std::wstring key_;
 };
-
-Apartment::Apartment() {
-    const auto result = RoInitialize(RO_INIT_MULTITHREADED);
-    // LocalSettings works in either apartment; preserve an existing UI STA.
-    if (result != RPC_E_CHANGED_MODE) winrt::check_hresult(result);
-    initialized_ = SUCCEEDED(result);
-}
-
-Apartment::~Apartment() {
-    if (initialized_) RoUninitialize();
-}
-}
-
-using Passepartout::Windows::PreferencesRepository;
 
 PreferencesRepository::PreferencesRepository(std::wstring key) : key_(std::move(key)) {}
 
 Passepartout::Models::AppPreferences PreferencesRepository::Fetch() try {
-    const Apartment apartment;
-    const auto values = winrt::Windows::Storage::ApplicationData::Current().LocalSettings().Values();
+    const ThreadContext thread(ThreadContext::Mode::any);
+    const auto values = LocalSettings();
     if (!values.HasKey(key_)) return Preferences::Defaults();
     const auto encoded = winrt::unbox_value<winrt::hstring>(values.Lookup(key_));
     return Storage::WithCodec([&] { return Preferences::FromJson(Partout::Json::Parse(winrt::to_string(encoded))); });
@@ -51,12 +45,22 @@ Passepartout::Models::AppPreferences PreferencesRepository::Fetch() try {
 }
 
 void PreferencesRepository::Save(const Models::AppPreferences &preferences) try {
-    const Apartment apartment;
+    const ThreadContext thread(ThreadContext::Mode::any);
     const auto text = Storage::WithCodec([&] { return preferences.ToJson().Encode(); });
-    winrt::Windows::Storage::ApplicationData::Current().LocalSettings().Values().Insert(
+    LocalSettings().Insert(
         key_, winrt::box_value(winrt::to_hstring(text))
     );
 } catch (const winrt::hresult_error &error) {
     throw StorageException(StorageException::Code::Write, NativeError(error),
                            std::current_exception());
 }
+}
+
+namespace Passepartout {
+std::unique_ptr<PreferencesRepository> MakePreferencesRepository(
+    const std::filesystem::path &, const CrossConstantsType &constants
+) {
+    return std::make_unique<Windows::PreferencesRepository>(constants.storage.preferences_key);
+}
+}
+#endif

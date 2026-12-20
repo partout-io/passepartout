@@ -6,6 +6,14 @@
 #include <string>
 
 namespace Passepartout {
+namespace Models {
+struct AppConstants;
+}
+
+namespace Constants {
+const Models::AppConstants &Load();
+}
+
 // Frontend-specific defaults. Shared product values belong to
 // the generated AppConstants model instead.
 struct CrossConstantsType {

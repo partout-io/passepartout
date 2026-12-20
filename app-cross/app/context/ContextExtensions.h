@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #pragma once
+#include "../../shared/context/ThreadContext.h"
 #include "../../shared/business/extensions/Models+Business.h"
 #include "../business/strategy/HttpClient.h"
 #include "../business/strategy/PreferencesRepository.h"
@@ -12,9 +13,21 @@
 #include <partout/tunnel/Tunnel.h>
 #include <filesystem>
 #include <memory>
+#include <optional>
 #include <string>
 
 namespace Passepartout {
+std::filesystem::path DataRoot(std::filesystem::path fallback = {});
+std::filesystem::path TemporaryDirectory();
+
+namespace AppLog {
+std::filesystem::path File(const std::filesystem::path &data_root, const std::string &filename);
+}
+
+namespace Profiles {
+std::filesystem::path Directory(const std::filesystem::path &root, const Models::AppConstants &constants);
+}
+
 struct CrossConstantsType;
 Models::Platform::ePlatform ApplicationPlatform();
 Profile ImportProfile(const std::string &text, const std::string &name, const std::optional<std::string> &passphrase = {});
@@ -25,15 +38,4 @@ std::unique_ptr<PreferencesRepository> MakePreferencesRepository(
 );
 std::unique_ptr<Partout::Tunnel> MakeTunnel(bool demo, const CrossConstantsType &constants);
 bool ReportIssue(const std::string &recipient, const Models::Issue &issue);
-}
-
-namespace Passepartout::Constants {
-Models::AppConstants Load();
-}
-
-namespace Passepartout::Profiles {
-std::filesystem::path Directory(
-    const std::filesystem::path &root,
-    const Models::AppConstants &constants
-);
 }

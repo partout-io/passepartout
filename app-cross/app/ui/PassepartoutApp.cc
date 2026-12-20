@@ -5,6 +5,7 @@
 #include "../business/strategy/ConfigurationFiles.h"
 #include "PassepartoutApp.h"
 #include "../context/AppLog.h"
+#include "../context/ContextExtensions.h"
 #include "app/MainView.h"
 #include "extensions/Models+UI.h"
 #include "platform/Presentation.h"
@@ -53,7 +54,6 @@ bool PassepartoutApp::OnInit() {
     if (!activation_files) activation_files = std::make_shared<FileConfigurationFiles>(files);
 
     // Forward to the existing instance, or claim this launch as the primary instance.
-    const auto data_root = Paths::FromString(wxStandardPaths::Get().GetUserLocalDataDir());
     const auto instance_key = SingleInstanceKey();
     instance_ = std::make_unique<wxSingleInstanceChecker>(wxString::FromUTF8(instance_key));
     if (instance_->IsAnotherRunning()) {
@@ -68,9 +68,8 @@ bool PassepartoutApp::OnInit() {
     const char *stage = "creating application context";
     try {
         // Assemble shared state and create the main presentation surface.
-        context_ = std::make_unique<AppContext>(
-            data_root, Constants::Load(), CrossConstants, demo
-        );
+        const auto data_root = DataRoot(Paths::FromString(wxStandardPaths::Get().GetUserLocalDataDir()));
+        context_ = std::make_unique<AppContext>(data_root, Constants::Load(), CrossConstants, demo);
         AppLog::Append(AppLog::Level::info, AppLog::Category::core, "Start application");
         stage = "creating main window";
         AppLog::Append(AppLog::Level::debug, AppLog::Category::core, "Create main window");

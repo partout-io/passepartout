@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "WindowsHttpClient.h"
+#include "../../../shared/context/ThreadContext.h"
 #include <windows.h>
 #include <thread>
 #include <winrt/Windows.Foundation.h>
@@ -39,12 +40,7 @@ HttpClient::HttpClient(std::chrono::milliseconds timeout) : timeout_(timeout) {}
 
 std::string HttpClient::Get(const std::string &url) {
     if (canceled_.load()) throw HttpClientException(HttpClientException::Code::Cancelled);
-    winrt::init_apartment(winrt::apartment_type::multi_threaded);
-    struct Apartment {
-        ~Apartment() {
-            winrt::uninit_apartment();
-        }
-    } apartment;
+    const ThreadContext thread(ThreadContext::Mode::worker);
     using namespace winrt::Windows;
     const Foundation::Uri uri(winrt::to_hstring(url));
     if (uri.SchemeName() != L"https") throw HttpClientException(HttpClientException::Code::RequestFailed);

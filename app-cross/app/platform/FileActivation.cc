@@ -3,8 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "FileActivation.h"
-#include "../../../shared/business/extensions/Models+Business.h"
-#include "../../observables/AppError.h"
+#include "../context/ContextExtensions.h"
+#include "../../shared/business/extensions/Models+Business.h"
+#include "../observables/AppError.h"
 #ifdef _WIN32
 #include <windows.h>
 #include <appmodel.h>
@@ -35,15 +36,6 @@ constexpr std::chrono::seconds ForwardTimeout{5};
 constexpr std::chrono::milliseconds ForwardRetryInterval{50};
 constexpr std::chrono::milliseconds MessageTimeout{1000};
 
-struct Apartment {
-    explicit Apartment(winrt::apartment_type type) {
-        winrt::init_apartment(type);
-    }
-
-    ~Apartment() {
-        winrt::uninit_apartment();
-    }
-};
 template<typename Operation>
 auto Await(const Operation &operation, const std::atomic_bool &canceled) {
     const auto deadline = std::chrono::steady_clock::now() + ReadTimeout;
@@ -72,7 +64,7 @@ public:
 
     Passepartout::ConfigurationSource Read(std::size_t index) const override {
         if (canceled_.load()) throw StorageException(StorageException::Code::Read, std::make_error_code(std::errc::operation_canceled));
-        const Apartment apartment(winrt::apartment_type::multi_threaded);
+        const Passepartout::ThreadContext thread(Passepartout::ThreadContext::Mode::worker);
         using namespace winrt::Windows::Storage::Streams;
         const auto &file = files_.at(index);
         const auto stream = Await(file.OpenReadAsync(), canceled_);
@@ -181,7 +173,7 @@ bool FileActivation::Forward(const std::string &service, std::shared_ptr<const C
 std::shared_ptr<const Passepartout::ConfigurationFiles> FileActivation::ReadFiles() {
     UINT32 size = 0;
     if (GetCurrentPackageFullName(&size, nullptr) == APPMODEL_ERROR_NO_PACKAGE) return {};
-    const Apartment apartment(winrt::apartment_type::single_threaded);
+    const Passepartout::ThreadContext thread(Passepartout::ThreadContext::Mode::ui);
     using namespace winrt::Windows::ApplicationModel;
     const auto args = AppInstance::GetActivatedEventArgs();
     if (!args || args.Kind() != Activation::ActivationKind::File) return {};

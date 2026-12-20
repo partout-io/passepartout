@@ -6,7 +6,7 @@
 #include <wx/wx.h>
 #include <wx/snglinst.h>
 #include "../context/AppContext.h"
-#include "platform/FileActivation.h"
+#include "../platform/FileActivation.h"
 
 class PassepartoutApp final : public wxApp {
 public:

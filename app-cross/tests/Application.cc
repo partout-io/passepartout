@@ -10,6 +10,7 @@
 #include "business/strategy/FilePreferencesRepository.h"
 #include "../shared/business/extensions/Models+Business.h"
 #include "context/ContextExtensions.h"
+#include "../shared/context/CrossConstants.h"
 #include <atomic>
 #include <partout/tunnel/Tunnel.h>
 #include "business/strategy/FakeTunnelStrategy.h"
@@ -1074,6 +1075,13 @@ int main() {
     }
     auto constants = Constants::Load();
     assert(constants.containers.local == "Local");
+    assert(DataRoot("user-data") == "user-data");
+    assert(AppLog::File("root", "tunnel.log") == std::filesystem::path("root/logs/tunnel.log"));
+    {
+        const ThreadContext worker(ThreadContext::Mode::worker);
+        const ThreadContext nested(ThreadContext::Mode::any);
+        assert(!TemporaryDirectory().empty());
+    }
     assert(Profiles::Directory("root", constants) == std::filesystem::path("root/local"));
     constants.containers.local = "Testing";
     assert(Profiles::Directory("root", constants) == std::filesystem::path("root/testing"));

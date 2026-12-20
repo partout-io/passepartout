@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: GPL-3.0
 
-#include "../../../shared/business/extensions/Models+Business.h"
-#include "../../business/strategy/ConfigurationFiles.h"
+#include "../../shared/business/extensions/Models+Business.h"
+#include "../business/strategy/ConfigurationFiles.h"
 #include "FileActivationInbox.h"
 #include <partout/Json.h>
 
