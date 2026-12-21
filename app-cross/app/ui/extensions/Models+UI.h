@@ -39,7 +39,7 @@ wxString Title(const Partout::Models::TaggedModule &module);
 namespace Passepartout {
 // Keep failures from individual native file reads separate from batch failures.
 template<typename Stage>
-FileConfigurationFiles CollectConfigurationFiles(std::size_t count, Stage stage) {
+FileConfigurationFiles CollectConfigurationFiles(std::size_t count, std::size_t max_file_bytes, Stage stage) {
     std::vector<std::filesystem::path> paths;
     std::size_t failures = 0;
     for (std::size_t index = 0; index < count; ++index) {
@@ -49,7 +49,7 @@ FileConfigurationFiles CollectConfigurationFiles(std::size_t count, Stage stage)
             ++failures;
         }
     }
-    return FileConfigurationFiles(std::move(paths), failures);
+    return FileConfigurationFiles(std::move(paths), max_file_bytes, failures);
 }
 }
 

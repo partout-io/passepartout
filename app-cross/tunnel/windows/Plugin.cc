@@ -136,12 +136,13 @@ struct ChannelSession {
     LogFlusher log_flusher;
     std::unique_ptr<Partout::VpnChannelRuntime> runtime;
 
-    explicit ChannelSession(winrt::Windows::Networking::Vpn::VpnChannel const &value) : channel(value) {
+    ChannelSession(winrt::Windows::Networking::Vpn::VpnChannel const &value,
+                   const Passepartout::CrossConstantsType &frontend) : channel(value) {
         const auto &constants = Passepartout::Constants::Load();
         const auto local = Passepartout::DataRoot();
         const auto directory = Passepartout::Profiles::Directory(local, constants);
         const auto preferences = Passepartout::MakePreferencesRepository(
-            directory, Passepartout::CrossConstants
+            directory, frontend
         )->Fetch();
         const auto &log_settings = constants.log;
         auto log_options = log_settings.options;
@@ -149,7 +150,7 @@ struct ChannelSession {
         if (preferences.extensiveLogging) log_options.maxLevel = {Partout::Models::LogLevel::debug};
         try {
             Partout::Log::Configure(
-                Passepartout::AppLog::File(local, log_settings.filenames.tunnel),
+                Passepartout::AppLog::File(local, log_settings.filenames.tunnel, frontend),
                 log_options, preferences.logsPrivateData
             );
         } catch (...) {
@@ -174,7 +175,7 @@ struct ChannelSession {
             controller_options.dnsFallbackServers = constants.tunnel.dnsFallbackServers;
         }
         runtime = std::make_unique<Partout::VpnChannelRuntime>(
-            channel, profile, options, Passepartout::CrossConstants.app.name,
+            channel, profile, options, frontend.app.name,
             std::move(controller_options), LocalizeError
         );
     }
@@ -191,7 +192,7 @@ struct VpnPlugin : winrt::implements<VpnPlugin, winrt::Windows::Networking::Vpn:
         {
             std::scoped_lock lock(mutex_);
             if (session_) throw winrt::hresult_illegal_method_call(L"A VPN channel is already active.");
-            session = std::make_shared<ChannelSession>(channel);
+            session = std::make_shared<ChannelSession>(channel, Passepartout::CrossConstants);
             session_ = session;
         }
         // No ownership mutex is held through startup or native callbacks.

@@ -9,13 +9,17 @@
 namespace Passepartout {
 class FileActivation final {
 public:
-    FileActivation(const std::string &service, FileActivationInbox::Handler handler);
+    explicit FileActivation(const CrossConstantsType &constants);
+    void Listen(const std::string &service, FileActivationInbox::Handler handler);
     ~FileActivation();
-    static bool Forward(const std::string &service, std::shared_ptr<const ConfigurationFiles> files);
+    bool Forward(const std::string &service, std::shared_ptr<const ConfigurationFiles> files);
     // Call once early on the UI thread. Brokered files are read later on a worker.
-    static std::shared_ptr<const ConfigurationFiles> ReadFiles();
+    std::shared_ptr<const ConfigurationFiles> ReadFiles() const;
 private:
     struct Impl;
+    const CrossConstantsType::App app_;
+    const CrossConstantsType::Imports imports_;
+    FileActivationInbox inbox_;
     std::unique_ptr<Impl> impl_;
 };
 }

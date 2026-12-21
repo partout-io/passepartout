@@ -695,9 +695,9 @@ int main() {
         issue.purchasedProducts = {"premium"};
         assert(Issues::Body(issue, "$comment|$appLine|$osLine|$deviceLine|$purchasedProducts|$unknown")
             == "café 日本語 $osLine|unknown|Test OS|unknown|[\"premium\"]|$unknown");
-        assert(Issues::Subject(issue) == "Passepartout");
+        assert(Issues::Subject(issue, "Test app") == "Test app");
         issue.appLine = "Passepartout 0.1.0.7";
-        assert(Issues::Subject(issue) == "Passepartout 0.1.0.7");
+        assert(Issues::Subject(issue, "Test app") == "Passepartout 0.1.0.7");
         const auto body = Issues::Body(issue, IssueTemplateResource);
         assert(body.find("Hi,\n\ncafé 日本語 $osLine") == 0);
         assert(body.find("App: Passepartout 0.1.0.7\nOS: Test OS") != std::string::npos);

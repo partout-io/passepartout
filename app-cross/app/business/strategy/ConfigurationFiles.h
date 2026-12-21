@@ -14,7 +14,7 @@ struct ConfigurationSource final {
     std::string name;
     std::string text;
 
-    static ConfigurationSource FromFile(const std::filesystem::path &path);
+    static ConfigurationSource FromFile(const std::filesystem::path &path, std::size_t max_file_bytes);
 };
 
 // A selected batch can own temporary files. Its lifetime extends through the
@@ -42,13 +42,14 @@ private:
 
 class FileConfigurationFiles final : public ConfigurationFiles {
 public:
-    explicit FileConfigurationFiles(std::vector<std::filesystem::path> values, std::size_t failures = 0);
+    explicit FileConfigurationFiles(std::vector<std::filesystem::path> values, std::size_t max_file_bytes, std::size_t failures = 0);
     std::size_t Count() const override;
     std::size_t SelectionFailures() const override;
     ConfigurationSource Read(std::size_t index) const override;
     void Cancel() const noexcept override;
     const std::vector<std::filesystem::path> paths;
 private:
+    const std::size_t max_file_bytes_;
     const std::size_t failures_;
 };
 }

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "../../app/context/ContextExtensions.h"
+#include "CrossConstants.h"
 #include <algorithm>
 #include <cctype>
 #include <stdexcept>
@@ -44,8 +45,10 @@ std::filesystem::path TemporaryDirectory() {
     return std::filesystem::temp_directory_path();
 }
 
-std::filesystem::path AppLog::File(const std::filesystem::path &data_root, const std::string &filename) {
-    return data_root / "logs" / filename;
+std::filesystem::path AppLog::File(
+    const std::filesystem::path &data_root, const std::string &filename, const CrossConstantsType &constants
+) {
+    return data_root / constants.storage.logs_directory / filename;
 }
 
 std::filesystem::path Profiles::Directory(

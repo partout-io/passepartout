@@ -17,7 +17,7 @@
 
 namespace Passepartout {
 #ifdef _WIN32
-bool ReviewIssue(const std::string &recipient_address, const Models::Issue &issue);
+bool ReviewIssue(const std::string &recipient_address, const Models::Issue &issue, const CrossConstantsType &constants);
 #endif
 
 Models::Platform::ePlatform ApplicationPlatform() {
@@ -69,9 +69,12 @@ std::unique_ptr<Partout::Tunnel> MakeTunnel([[maybe_unused]] bool demo, [[maybe_
     return std::make_unique<Partout::Tunnel>(std::make_unique<FakeTunnelStrategy>());
 }
 
-bool ReportIssue([[maybe_unused]] const std::string &recipient, [[maybe_unused]] const Models::Issue &issue) {
+bool ReportIssue(
+    [[maybe_unused]] const std::string &recipient, [[maybe_unused]] const Models::Issue &issue,
+    [[maybe_unused]] const CrossConstantsType &constants
+) {
 #ifdef _WIN32
-    return ReviewIssue(recipient, issue);
+    return ReviewIssue(recipient, issue, constants);
 #else
     // FIXME: ###, Implement on .unixLike and remove the corresponding [[maybe_unused]] attributes.
     return false;

@@ -148,7 +148,7 @@ std::optional<Profile> ProfileObservable::FindProfile(const std::string &id) con
 
 void ProfileObservable::Import(std::vector<std::filesystem::path> paths) {
     MainThread::Assert();
-    ImportFiles(std::make_shared<FileConfigurationFiles>(std::move(paths)));
+    ImportFiles(std::make_shared<FileConfigurationFiles>(std::move(paths), manager_.MaxFileBytes()));
 }
 
 void ProfileObservable::ImportFiles(std::shared_ptr<const ConfigurationFiles> files) {

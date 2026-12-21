@@ -34,6 +34,7 @@
 #endif
 
 namespace {
+constexpr Passepartout::CrossConstantsType::Imports TestImports{};
 const std::string TestId = "abcdef01-2345-4678-9abc-000000000001";
 const std::string QueuedImportId = "abcdef01-2345-4678-9abc-000000000002";
 const std::string FirstId = "abcdef01-2345-4678-9abc-000000000003";
@@ -573,7 +574,7 @@ void TestProfileEvents(const std::filesystem::path &root) {
     failing->stored = {original};
     failing->fail_remove = true;
     auto *storage = failing.get();
-    Passepartout::ProfileManager manager(std::move(failing), {});
+    Passepartout::ProfileManager manager(std::move(failing), {}, TestImports.max_file_bytes);
     manager.Load();
     std::vector<Passepartout::Models::Event> events;
     const auto subscription = manager.events.Subscribe([&](const auto &event) { events.push_back(event); });
@@ -646,7 +647,7 @@ void TestModalPicker() {
         if (cancel) active->Cancel();
         if (dismiss) return {};
         return {std::make_shared<Passepartout::FileConfigurationFiles>(
-            std::vector<std::filesystem::path>{"selected.conf"}), false};
+            std::vector<std::filesystem::path>{"selected.conf"}, TestImports.max_file_bytes), false};
     });
     active = &picker;
     picker.Start();
@@ -675,7 +676,7 @@ void TestSelectionFailures(const std::filesystem::path &root) {
     std::ofstream(valid) << "valid";
     std::ofstream(invalid) << "invalid syntax";
     std::vector<std::size_t> visited;
-    auto selected = Passepartout::CollectConfigurationFiles(5, [&](std::size_t index) {
+    auto selected = Passepartout::CollectConfigurationFiles(5, TestImports.max_file_bytes, [&](std::size_t index) {
         visited.push_back(index);
         if (index == 1) return valid;
         if (index == 3) return invalid;
@@ -696,14 +697,14 @@ void TestSelectionFailures(const std::filesystem::path &root) {
     assert(snapshot.error_context == Passepartout::ProfileObservable::ErrorPresentationContext::import);
     assert(Passepartout::FileProfileRepository(root / "selection-store").Fetch().size() == 1);
 
-    auto failed = Passepartout::CollectConfigurationFiles(2, [](std::size_t) -> std::filesystem::path {
+    auto failed = Passepartout::CollectConfigurationFiles(2, TestImports.max_file_bytes, [](std::size_t) -> std::filesystem::path {
         throw Passepartout::StorageException(Passepartout::StorageException::Code::Read);
     });
     session.profiles.ImportFiles(std::make_shared<Passepartout::FileConfigurationFiles>(std::move(failed)));
     Wait(session);
     assert(session.profiles.Snapshot().error_context == Passepartout::ProfileObservable::ErrorPresentationContext::import);
     assert(session.profiles.Snapshot().profiles.size() == 1);
-    auto empty = Passepartout::CollectConfigurationFiles(0, [](std::size_t) -> std::filesystem::path {
+    auto empty = Passepartout::CollectConfigurationFiles(0, TestImports.max_file_bytes, [](std::size_t) -> std::filesystem::path {
         assert(false);
         return {};
     });
@@ -716,7 +717,7 @@ void TestSelectionFailures(const std::filesystem::path &root) {
 
 void TestLargeSelection(const std::filesystem::path &root) {
     constexpr std::size_t count = 40;
-    auto selected = Passepartout::CollectConfigurationFiles(count, [&](std::size_t index) {
+    auto selected = Passepartout::CollectConfigurationFiles(count, TestImports.max_file_bytes, [&](std::size_t index) {
         const auto path = root / ("batch-" + std::to_string(index) + ".conf");
         std::ofstream(path) << BatchProfileId(index);
         return path;
@@ -743,8 +744,9 @@ void TestLargeSelection(const std::filesystem::path &root) {
 }
 class TemporaryConfigurationFiles final : public Passepartout::ConfigurationFiles {
 public:
-    TemporaryConfigurationFiles(const std::filesystem::path &path, std::shared_ptr<std::promise<void>> destroyed)
-        : files_({path}), destroyed_(std::move(destroyed)) {}
+    TemporaryConfigurationFiles(const std::filesystem::path &path, std::size_t max_file_bytes,
+                                std::shared_ptr<std::promise<void>> destroyed)
+        : files_({path}, max_file_bytes), destroyed_(std::move(destroyed)) {}
 
     ~TemporaryConfigurationFiles() override {
         std::error_code error;
@@ -789,7 +791,7 @@ void TestSelectedFiles(const std::filesystem::path &root, bool fail) {
         }, std::make_unique<Partout::Tunnel>(std::make_unique<Passepartout::FakeTunnelStrategy>()));
     Wait(session);
     auto &observable = session.profiles;
-    auto files = std::make_shared<TemporaryConfigurationFiles>(input, destroyed);
+    auto files = std::make_shared<TemporaryConfigurationFiles>(input, TestImports.max_file_bytes, destroyed);
     std::weak_ptr<const Passepartout::ConfigurationFiles> lifetime = files;
     observable.ImportFiles(files);
     files.reset();
@@ -807,7 +809,7 @@ void TestSelectedFiles(const std::filesystem::path &root, bool fail) {
     std::atomic<int> notifications{0};
     const auto subscription = observable.changes.Subscribe([&] { ++notifications; });
     observable.ImportFiles(nullptr);
-    observable.ImportFiles(std::make_shared<Passepartout::FileConfigurationFiles>(std::vector<std::filesystem::path>{}));
+    observable.ImportFiles(std::make_shared<Passepartout::FileConfigurationFiles>(std::vector<std::filesystem::path>{}, TestImports.max_file_bytes));
     observable.changes.Unsubscribe(subscription);
     assert(notifications == 0);
     observable.ImportFailed();
@@ -1076,7 +1078,9 @@ int main() {
     auto constants = Constants::Load();
     assert(constants.containers.local == "Local");
     assert(DataRoot("user-data") == "user-data");
-    assert(AppLog::File("root", "tunnel.log") == std::filesystem::path("root/logs/tunnel.log"));
+    CrossConstantsType frontend;
+    frontend.storage.logs_directory = "test-logs";
+    assert(AppLog::File("root", "tunnel.log", frontend) == std::filesystem::path("root/test-logs/tunnel.log"));
     {
         const ThreadContext worker(ThreadContext::Mode::worker);
         const ThreadContext nested(ThreadContext::Mode::any);
@@ -1120,7 +1124,7 @@ int main() {
         Rejects([&] { Files::ReadText(file); });
         std::ofstream(file, std::ios::binary) << "a" << '\0' << "b";
         try {
-            ConfigurationSource::FromFile(file);
+            ConfigurationSource::FromFile(file, frontend.imports.max_file_bytes);
             assert(false);
         } catch (const ProfileException &error) {
             assert(error.code == ProfileException::Code::BinaryConfiguration);
@@ -1234,7 +1238,7 @@ int main() {
             assert(text == "test configuration" || text == "another configuration");
             return Example(text == "test configuration" ? ImportedId : BatchId, name);
         };
-        ProfileManager manager(std::make_unique<FileProfileRepository>(root / "profiles"), importer);
+        ProfileManager manager(std::make_unique<FileProfileRepository>(root / "profiles"), importer, frontend.imports.max_file_bytes);
         Rejects([&] {
             manager.Import(config);
         });
@@ -1248,7 +1252,7 @@ int main() {
         {
             auto repository = std::make_unique<FailingImportRepository>();
             auto *storage = repository.get();
-            ProfileManager manager(std::move(repository), importer);
+            ProfileManager manager(std::move(repository), importer, frontend.imports.max_file_bytes);
             manager.Load();
             Rejects([&] { manager.Import(config); });
             assert(manager.Profiles().empty());

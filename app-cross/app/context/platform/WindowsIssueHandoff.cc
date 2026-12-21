@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "../ContextExtensions.h"
+#include "../../../shared/context/CrossConstants.h"
 #include "../../../shared/business/extensions/Models+Business.h"
 #include "SettingsResources.h"
 #include <random>
@@ -11,7 +12,7 @@
 #include <winrt/base.h>
 
 namespace Passepartout {
-bool ReviewIssue(const std::string &recipient_address, const Models::Issue &issue) {
+bool ReviewIssue(const std::string &recipient_address, const Models::Issue &issue, const CrossConstantsType &constants) {
     const auto module = LoadLibraryExW(L"mapi32.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
     if (!module) return false;
     struct Library {
@@ -26,7 +27,7 @@ bool ReviewIssue(const std::string &recipient_address, const Models::Issue &issu
     std::filesystem::path directory;
     for (int attempt = 0; attempt < 20; ++attempt) {
         auto candidate = TemporaryDirectory() /
-            ("passepartout-report-" + std::to_string(random()) + "-" + std::to_string(random()));
+            (constants.storage.report_directory_prefix + std::to_string(random()) + "-" + std::to_string(random()));
         if (std::filesystem::create_directory(candidate)) {
             directory = std::move(candidate);
             break;
@@ -41,7 +42,7 @@ bool ReviewIssue(const std::string &recipient_address, const Models::Issue &issu
         }
     } cleanup{directory};
     auto recipient = std::wstring(winrt::to_hstring("SMTP:" + recipient_address));
-    auto subject = std::wstring(winrt::to_hstring(Issues::Subject(issue)));
+    auto subject = std::wstring(winrt::to_hstring(Issues::Subject(issue, constants.app.name)));
     auto body = std::wstring(winrt::to_hstring(Issues::Body(issue, IssueTemplateResource)));
     MapiRecipDescW address{};
     address.ulRecipClass = MAPI_TO;

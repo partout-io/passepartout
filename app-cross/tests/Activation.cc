@@ -16,15 +16,18 @@ int main() {
     const auto unicode_path = Paths::FromUtf8("folder/Café 日本語.ovpn");
     assert(Paths::FromUtf8("").empty());
     assert(Profiles::ConfigurationName(unicode_path) == "Café 日本語");
+    CrossConstantsType::Imports imports;
+    imports.max_files = 2;
+    imports.max_file_bytes = 16;
+    FileActivationInbox inbox(imports);
     const MemoryConfigurationFiles files({{"Café 日本語", "line 1\nline 2"}, {"Broken", std::string(1, '\xff')}});
     try {
-        FileActivationInbox::Encode("too-many", MemoryConfigurationFiles(std::vector<ConfigurationSource>(65)));
+        inbox.Encode("too-many", MemoryConfigurationFiles(std::vector<ConfigurationSource>(imports.max_files + 1)));
         assert(false);
     } catch (const StorageException &) {
         assert(AppError::FromCurrentException().Code().value == Models::AppErrorCode::invalidField);
     }
-    const auto message = FileActivationInbox::Encode("request-1", files);
-    FileActivationInbox inbox;
+    const auto message = inbox.Encode("request-1", files);
     std::shared_ptr<const ConfigurationFiles> owned;
     unsigned activations = 0;
     const auto handler = [&](auto files) {
@@ -32,6 +35,12 @@ int main() {
         ++activations;
         return true;
     };
+    auto smaller = imports;
+    smaller.max_file_bytes = 12;
+    assert(!FileActivationInbox(smaller).Accept(message, handler));
+    smaller = imports;
+    smaller.max_files = 1;
+    assert(!FileActivationInbox(smaller).Accept(message, handler));
     assert(inbox.Accept(message, handler));
     assert(owned->Count() == 1 && owned->SelectionFailures() == 1);
     assert(owned->Read(0).name == "Café 日本語" && owned->Read(0).text == "line 1\nline 2");
@@ -39,11 +48,11 @@ int main() {
     assert(!inbox.Accept("invalid", handler));
     assert(!inbox.Accept(R"({"version":2,"id":"request-2","files":[],"failures":0})", handler));
     assert(!inbox.Accept(R"({"version":1,"id":"request-2","files":[],"failures":-1})", handler));
-    const auto focus = FileActivationInbox::Encode("request-2", MemoryConfigurationFiles({}));
+    const auto focus = inbox.Encode("request-2", MemoryConfigurationFiles({}));
     assert(!inbox.Accept(focus, [](auto) { return false; }));
     assert(inbox.Accept(focus, handler) && activations == 2 && owned->Count() == 0);
-    const MemoryConfigurationFiles invalid({{"Too large", std::string(1024 * 1024 + 1, 'x')}});
-    assert(inbox.Accept(FileActivationInbox::Encode("request-3", invalid), handler));
+    const MemoryConfigurationFiles invalid({{"Too large", std::string(imports.max_file_bytes + 1, 'x')}});
+    assert(inbox.Accept(inbox.Encode("request-3", invalid), handler));
     assert(!owned->Count() && owned->SelectionFailures() == 1);
     std::cout << "Activation copying, Unicode, mixed failures, duplicates and retry passed.\n";
 }

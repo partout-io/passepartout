@@ -29,7 +29,7 @@ AppContext::AppContext(
     wireguard_keygen(std::make_unique<PartoutWireGuardKeyGenerator>()),
     profile_manager_(
         std::make_unique<FileProfileRepository>(Profiles::Directory(data_root, constants)),
-        ImportProfile
+        ImportProfile, cross_constants.imports.max_file_bytes
     ),
     preferences_store_(std::make_shared<PreferencesStore>(
         MakePreferencesRepository(Profiles::Directory(data_root, constants), cross_constants)
@@ -49,7 +49,7 @@ AppContext::AppContext(
                     }
                 );
         },
-        [tunnel_log = AppLog::File(data_root, constants.log.filenames.tunnel)] {
+        [tunnel_log = AppLog::File(data_root, constants.log.filenames.tunnel, cross_constants)] {
             Partout::Log::Reset(tunnel_log);
         }
     ),
@@ -89,9 +89,9 @@ AppContext::AppContext(
         );
     }()),
     credits(CreditsResource, MakeHttpClient(constants), ApplicationPlatform()),
-    diagnostics([recipient = Constants::BetaEmail(constants.emails)](const Models::Issue &issue) {
-        return ReportIssue(recipient, issue);
-    }, AppLog::File(data_root, constants.log.filenames.tunnel)) {
+    diagnostics([recipient = Constants::BetaEmail(constants.emails), frontend = cross_constants](const Models::Issue &issue) {
+        return ReportIssue(recipient, issue, frontend);
+    }, AppLog::File(data_root, constants.log.filenames.tunnel, cross_constants)) {
     try {
         const auto log_level = [default_level = constants.log.options.maxLevel](const auto &value) {
             return value.extensiveLogging ? Partout::Models::LogLevel{Partout::Models::LogLevel::debug} : default_level;
@@ -101,7 +101,7 @@ AppContext::AppContext(
         log_options.format = constants.log.format.app;
         log_options.maxLevel = log_level(snapshot);
         AppLog::Configure(
-            AppLog::File(data_root, constants.log.filenames.app),
+            AppLog::File(data_root, constants.log.filenames.app, cross_constants),
             log_options, snapshot.logsPrivateData
         );
         preferences.OnChange([log_level](const auto &value) {

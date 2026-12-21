@@ -17,18 +17,19 @@
 #include <string>
 
 namespace Passepartout {
+struct CrossConstantsType;
 std::filesystem::path DataRoot(std::filesystem::path fallback = {});
 std::filesystem::path TemporaryDirectory();
 
 namespace AppLog {
-std::filesystem::path File(const std::filesystem::path &data_root, const std::string &filename);
+std::filesystem::path File(const std::filesystem::path &data_root, const std::string &filename,
+                           const CrossConstantsType &constants);
 }
 
 namespace Profiles {
 std::filesystem::path Directory(const std::filesystem::path &root, const Models::AppConstants &constants);
 }
 
-struct CrossConstantsType;
 Models::Platform::ePlatform ApplicationPlatform();
 Profile ImportProfile(const std::string &text, const std::string &name, const std::optional<std::string> &passphrase = {});
 std::unique_ptr<HttpClient> MakeHttpClient(const Models::AppConstants &constants);
@@ -37,5 +38,5 @@ std::unique_ptr<PreferencesRepository> MakePreferencesRepository(
     const CrossConstantsType &constants
 );
 std::unique_ptr<Partout::Tunnel> MakeTunnel(bool demo, const CrossConstantsType &constants);
-bool ReportIssue(const std::string &recipient, const Models::Issue &issue);
+bool ReportIssue(const std::string &recipient, const Models::Issue &issue, const CrossConstantsType &constants);
 }

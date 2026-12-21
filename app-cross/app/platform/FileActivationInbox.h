@@ -4,6 +4,7 @@
 
 #pragma once
 #include "../business/strategy/ConfigurationFiles.h"
+#include "../../shared/context/CrossConstants.h"
 #include <functional>
 #include <set>
 
@@ -13,10 +14,11 @@ namespace Passepartout {
 class FileActivationInbox final {
 public:
     using Handler = std::function<bool(std::shared_ptr<const ConfigurationFiles>)>;
-    static constexpr std::size_t MaximumBytes = 64 * 1024 * 1024;
-    static std::string Encode(const std::string &id, const ConfigurationFiles &files);
+    explicit FileActivationInbox(CrossConstantsType::Imports imports) : imports_(imports) {}
+    std::string Encode(const std::string &id, const ConfigurationFiles &files) const;
     bool Accept(const std::string &message, const Handler &handler);
 private:
+    const CrossConstantsType::Imports imports_;
     std::set<std::string> accepted_;
 };
 }
