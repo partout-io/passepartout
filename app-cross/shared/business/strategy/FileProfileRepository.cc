@@ -121,9 +121,21 @@ bool FileProfileRepository::IsValidId(const std::string &id) {
 #endif
 }
 
-std::filesystem::path FileProfileRepository::ObjectPath(const std::string &id) const {
+std::string FileProfileRepository::ObjectFilename(const std::string &id) {
     if (!IsValidId(id)) throw ProfileException(ProfileException::Code::InvalidId);
-    return objects_directory_ / (id + ObjectExtension);
+    return id + ObjectExtension;
+}
+
+Profile FileProfileRepository::Fetch(const std::filesystem::path &directory, const std::string &id) {
+    const auto path = directory / ObjectsDirectory / ObjectFilename(id);
+    if (std::filesystem::is_symlink(path)) throw StorageException(StorageException::Code::InvalidFile);
+    auto profile = ReadProfile(path);
+    if (profile.id != id) throw StorageException(StorageException::Code::InvalidIdentity);
+    return profile;
+}
+
+std::filesystem::path FileProfileRepository::ObjectPath(const std::string &id) const {
+    return objects_directory_ / ObjectFilename(id);
 }
 
 std::vector<Profile> FileProfileRepository::ReadObjects() {

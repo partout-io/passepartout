@@ -15,8 +15,33 @@
 #include "../../shared/business/extensions/Models+Business.h"
 #include <partout/Runtime.h>
 #include <stdexcept>
+#ifdef _WIN32
+#include <windows.h>
+#include <appmodel.h>
+#include <roapi.h>
+#include <winrt/Windows.Storage.h>
+#endif
 
 using Passepartout::AppContext;
+
+static std::filesystem::path ProfileRoot(const std::filesystem::path &data_root) {
+#ifdef _WIN32
+    // The packaged VPN plugin reads profiles from the app's local folder.
+    UINT32 length = 0;
+    if (GetCurrentPackageFullName(&length, nullptr) != APPMODEL_ERROR_NO_PACKAGE) {
+        const auto result = RoInitialize(RO_INIT_SINGLETHREADED);
+        if (result != RPC_E_CHANGED_MODE) winrt::check_hresult(result);
+        struct ApartmentScope final {
+            HRESULT result;
+            ~ApartmentScope() {
+                if (SUCCEEDED(result)) RoUninitialize();
+            }
+        } scope{result};
+        return winrt::Windows::Storage::ApplicationData::Current().LocalFolder().Path().c_str();
+    }
+#endif
+    return data_root;
+}
 
 AppContext::AppContext(
     const std::filesystem::path &data_root,
@@ -28,7 +53,7 @@ AppContext::AppContext(
     cross_constants(std::move(frontend_constants)),
     wireguard_keygen(std::make_unique<PartoutWireGuardKeyGenerator>()),
     profile_manager_(
-        std::make_unique<FileProfileRepository>(Profiles::Directory(data_root, constants)),
+        std::make_unique<FileProfileRepository>(Profiles::Directory(ProfileRoot(data_root), constants)),
         ImportProfile
     ),
     preferences_store_(std::make_shared<PreferencesStore>(
