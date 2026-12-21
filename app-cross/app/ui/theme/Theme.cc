@@ -4,7 +4,7 @@
 
 #include "Theme.h"
 #ifdef __WXMSW__
-#include "../platform/ThemeSwitchRenderer.h"
+#include "ThemeSwitchRenderer.h"
 #endif
 #include "AppIconResource.h"
 #include <wx/imagpng.h>
