@@ -13,9 +13,6 @@ target_include_directories(passepartout-shared PRIVATE "${CMAKE_CURRENT_BINARY_D
 target_link_libraries(passepartout-shared
     PUBLIC passepartout-identity passepartout-models
     PRIVATE Partout::Headers)
-if(WIN32)
-    target_link_libraries(passepartout-shared PRIVATE windowsapp runtimeobject)
-endif()
 if(MSVC)
     # Let the AppContainer linker discard desktop-only functions such as atomic writes.
     target_compile_options(passepartout-shared PRIVATE /Gy /EHsc /permissive- /utf-8 /W4)
