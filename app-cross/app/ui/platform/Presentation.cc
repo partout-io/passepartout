@@ -3,25 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "Presentation.h"
-#include "../theme/Theme.h"
-#ifdef __WXMSW__
-#include "ThemeSwitchRenderer.h"
-#endif
 #include "../extensions/Models+UI.h"
 
 #ifdef _WIN32
 #include "WindowsURLLauncher.h"
 #endif
-
-wxDataViewRenderer *Passepartout::Theme::SwitchRenderer(const wxString &on_label, const wxString &off_label) {
-#ifdef __WXMSW__
-    return new ThemeSwitchRenderer(on_label, off_label);
-#else
-    wxUnusedVar(on_label);
-    wxUnusedVar(off_label);
-    return new wxDataViewToggleRenderer("bool", wxDATAVIEW_CELL_ACTIVATABLE, wxALIGN_CENTER);
-#endif
-}
 
 void Passepartout::UseSystemAppearance(wxApp &app) {
 #ifdef __WXMSW__
