@@ -25,6 +25,12 @@ std::string SingleInstanceKey(const Passepartout::CrossConstantsType::App &app) 
 using namespace Passepartout;
 
 bool PassepartoutApp::OnInit() {
+    try {
+        ui_thread_.emplace(ThreadContext::Mode::ui);
+    } catch (...) {
+        AppLog::Append(AppLog::Level::error, AppLog::Category::core, "Unable to initialize the UI thread");
+        return false;
+    }
     MainThread::SetDispatcher([this](std::function<void()> action) {
         CallAfter(std::move(action));
     });

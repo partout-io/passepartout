@@ -34,7 +34,6 @@ private:
 PreferencesRepository::PreferencesRepository(std::wstring key) : key_(std::move(key)) {}
 
 Passepartout::Models::AppPreferences PreferencesRepository::Fetch() try {
-    const ThreadContext thread(ThreadContext::Mode::any);
     const auto values = LocalSettings();
     if (!values.HasKey(key_)) return Preferences::Defaults();
     const auto encoded = winrt::unbox_value<winrt::hstring>(values.Lookup(key_));
@@ -45,7 +44,6 @@ Passepartout::Models::AppPreferences PreferencesRepository::Fetch() try {
 }
 
 void PreferencesRepository::Save(const Models::AppPreferences &preferences) try {
-    const ThreadContext thread(ThreadContext::Mode::any);
     const auto text = Storage::WithCodec([&] { return preferences.ToJson().Encode(); });
     LocalSettings().Insert(
         key_, winrt::box_value(winrt::to_hstring(text))

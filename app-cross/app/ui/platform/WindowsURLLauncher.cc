@@ -5,14 +5,12 @@
 #include <wx/weakref.h>
 #include <chrono>
 #include <utility>
-#include "../../../shared/context/ThreadContext.h"
 #include <winrt/Windows.Foundation.h>
 #include <winrt/Windows.System.h>
 
 namespace Passepartout::Windows {
 using namespace winrt::Windows::Foundation;
 struct URLLauncher::Impl {
-    ThreadContext thread{ThreadContext::Mode::ui};
     IAsyncOperation<bool> operation{nullptr};
     const std::chrono::steady_clock::time_point deadline =
         std::chrono::steady_clock::now() + std::chrono::seconds(30);

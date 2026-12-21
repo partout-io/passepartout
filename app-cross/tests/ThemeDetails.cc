@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Davide De Rosa
 // SPDX-License-Identifier: GPL-3.0
 
+#include "../shared/context/ThreadContext.h"
 #include "ErrorPipeline.h"
 #include "../app/ui/extensions/StateObserver.h"
 #include "../app/ui/theme/ThemeDetailView.h"
@@ -27,6 +28,7 @@ public:
 wxIMPLEMENT_APP_NO_MAIN(ThemeDetails);
 
 int main(int argc, char **argv) {
+    const Passepartout::ThreadContext ui_thread(Passepartout::ThreadContext::Mode::ui);
     if (!wxEntryStart(argc, argv)) return 1;
     wxSetAssertHandler([](const wxString &file, int line, const wxString &function,
         const wxString &condition, const wxString &message) {

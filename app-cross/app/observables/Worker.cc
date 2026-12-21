@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "Worker.h"
+#include "../../shared/context/ThreadContext.h"
 #include <algorithm>
 
 namespace Passepartout {
@@ -77,6 +78,7 @@ bool Worker::WaitIdle(std::chrono::milliseconds timeout) {
 }
 
 void Worker::Run() {
+    const ThreadContext context(ThreadContext::Mode::worker);
     {
         std::lock_guard lock(mutex_);
         worker_id_ = std::this_thread::get_id();

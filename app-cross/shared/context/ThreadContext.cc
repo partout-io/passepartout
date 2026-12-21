@@ -15,16 +15,13 @@ ThreadContext::ThreadContext([[maybe_unused]] Mode mode) {
 #if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     if (mode == Mode::ui) type = RO_INIT_SINGLETHREADED;
 #endif
-    const auto result = RoInitialize(type);
-    if (mode == Mode::any && result == RPC_E_CHANGED_MODE) return;
-    winrt::check_hresult(result);
-    initialized_ = true;
+    winrt::check_hresult(RoInitialize(type));
 #endif
 }
 
 ThreadContext::~ThreadContext() {
 #ifdef _WIN32
-    if (initialized_) RoUninitialize();
+    RoUninitialize();
 #endif
 }
 }

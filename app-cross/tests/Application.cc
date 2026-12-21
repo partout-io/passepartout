@@ -29,6 +29,9 @@
 #include <iostream>
 #include <future>
 #include <new>
+#ifdef _WIN32
+#include <objbase.h>
+#endif
 #ifdef _MSC_VER
 #include <crtdbg.h>
 #endif
@@ -358,6 +361,16 @@ void TestIndependentObservableState(const std::filesystem::path &root) {
     assert(!context.tunnel.Snapshot().errors.failure.has_value());
 }
 
+#ifdef _WIN32
+APTTYPE CurrentApartment() {
+    APTTYPE type{};
+    APTTYPEQUALIFIER qualifier{};
+    assert(SUCCEEDED(CoGetApartmentType(&type, &qualifier)));
+    assert(qualifier != APTTYPEQUALIFIER_IMPLICIT_MTA);
+    return type;
+}
+#endif
+
 void TestMainThreadDelivery() {
     using Passepartout::MainThread;
     using Passepartout::Worker;
@@ -366,6 +379,9 @@ void TestMainThreadDelivery() {
         MainThread owner;
         Worker worker;
         worker.Post([&] {
+#ifdef _WIN32
+            assert(CurrentApartment() == APTTYPE_MTA);
+#endif
             owner.Post([&] { delivered.push_back(1); });
             owner.Post([&] { delivered.push_back(2); });
         });
@@ -373,7 +389,12 @@ void TestMainThreadDelivery() {
         assert(delivered.empty());
         Passepartout::Tests::MainThreadQueue::Drain();
         assert((delivered == std::vector<int>{1, 2}));
-        worker.Post([&] { owner.Post([&] { delivered.push_back(3); }); });
+        worker.Post([&] {
+#ifdef _WIN32
+            assert(CurrentApartment() == APTTYPE_MTA);
+#endif
+            owner.Post([&] { delivered.push_back(3); });
+        });
         assert(worker.WaitIdle(std::chrono::seconds(5)));
     }
     // Destruction invalidates already queued completions.
@@ -1052,6 +1073,7 @@ void CheckSuppressionPersistence(const std::filesystem::path &root) {
 }
 
 int main() {
+    const Passepartout::ThreadContext ui_thread(Passepartout::ThreadContext::Mode::ui);
     Passepartout::Tests::MainThreadQueue main_thread;
 #ifdef _MSC_VER
     _set_error_mode(_OUT_TO_STDERR);
@@ -1081,11 +1103,10 @@ int main() {
     CrossConstantsType frontend;
     frontend.storage.logs_directory = "test-logs";
     assert(AppLog::File("root", "tunnel.log", frontend) == std::filesystem::path("root/test-logs/tunnel.log"));
-    {
-        const ThreadContext worker(ThreadContext::Mode::worker);
-        const ThreadContext nested(ThreadContext::Mode::any);
-        assert(!TemporaryDirectory().empty());
-    }
+    assert(!TemporaryDirectory().empty());
+#ifdef _WIN32
+    assert(CurrentApartment() == APTTYPE_MAINSTA || CurrentApartment() == APTTYPE_STA);
+#endif
     assert(Profiles::Directory("root", constants) == std::filesystem::path("root/local"));
     constants.containers.local = "Testing";
     assert(Profiles::Directory("root", constants) == std::filesystem::path("root/testing"));

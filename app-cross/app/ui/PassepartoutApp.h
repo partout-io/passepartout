@@ -5,6 +5,7 @@
 #pragma once
 #include <wx/wx.h>
 #include <wx/snglinst.h>
+#include <optional>
 #include "../context/AppContext.h"
 #include "../platform/FileActivation.h"
 
@@ -15,6 +16,8 @@ public:
     bool OnInit() override;
     int OnExit() override;
 private:
+    // Outlive the activation listener, views and application context.
+    std::optional<Passepartout::ThreadContext> ui_thread_;
     const Passepartout::CrossConstantsType constants_;
     std::unique_ptr<wxSingleInstanceChecker> instance_;
     std::unique_ptr<Passepartout::AppContext> context_;

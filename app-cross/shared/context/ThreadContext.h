@@ -5,15 +5,13 @@
 #pragma once
 
 namespace Passepartout {
-// Keep on the creating thread until all native operations have finished.
+// Construct at thread entry, before creating any native objects on that thread.
 class ThreadContext final {
 public:
-    enum class Mode { ui, worker, any };
+    enum class Mode { ui, worker };
     explicit ThreadContext(Mode mode);
     ~ThreadContext();
     ThreadContext(const ThreadContext &) = delete;
     ThreadContext &operator=(const ThreadContext &) = delete;
-private:
-    bool initialized_ = false;
 };
 }

@@ -58,7 +58,6 @@ public:
 
     Passepartout::ConfigurationSource Read(std::size_t index) const override {
         if (canceled_.load()) throw StorageException(StorageException::Code::Read, std::make_error_code(std::errc::operation_canceled));
-        const Passepartout::ThreadContext thread(Passepartout::ThreadContext::Mode::worker);
         using namespace winrt::Windows::Storage::Streams;
         const auto &file = files_.at(index);
         const auto stream = Await(file.OpenReadAsync(), canceled_);
@@ -152,6 +151,7 @@ bool FileActivation::Forward(const std::string &service, std::shared_ptr<const C
         const auto id = winrt::to_string(winrt::to_hstring(uuid));
         // Read brokered files on an MTA, then transfer a copy before the sender exits.
         const auto message = std::async(std::launch::async, [this, id, files] {
+            const ThreadContext thread(ThreadContext::Mode::worker);
             return inbox_.Encode(id, *files);
         }).get();
         const auto deadline = std::chrono::steady_clock::now() + ForwardTimeout;
@@ -177,7 +177,6 @@ bool FileActivation::Forward(const std::string &service, std::shared_ptr<const C
 std::shared_ptr<const Passepartout::ConfigurationFiles> FileActivation::ReadFiles() const {
     UINT32 size = 0;
     if (GetCurrentPackageFullName(&size, nullptr) == APPMODEL_ERROR_NO_PACKAGE) return {};
-    const Passepartout::ThreadContext thread(Passepartout::ThreadContext::Mode::ui);
     using namespace winrt::Windows::ApplicationModel;
     const auto args = AppInstance::GetActivatedEventArgs();
     if (!args || args.Kind() != Activation::ActivationKind::File) return {};

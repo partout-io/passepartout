@@ -27,7 +27,6 @@ namespace Passepartout {
 std::filesystem::path DataRoot(std::filesystem::path fallback) {
 #ifdef _WIN32
     if (Packaged()) {
-        const ThreadContext thread(ThreadContext::Mode::any);
         return winrt::Windows::Storage::ApplicationData::Current().LocalFolder().Path().c_str();
     }
 #endif
@@ -38,7 +37,6 @@ std::filesystem::path DataRoot(std::filesystem::path fallback) {
 std::filesystem::path TemporaryDirectory() {
 #ifdef _WIN32
     if (Packaged()) {
-        const ThreadContext thread(ThreadContext::Mode::any);
         return winrt::Windows::Storage::ApplicationData::Current().TemporaryFolder().Path().c_str();
     }
 #endif

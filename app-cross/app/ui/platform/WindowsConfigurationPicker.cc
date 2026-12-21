@@ -105,7 +105,6 @@ void ConfigurationPicker::Start() {
     state_ = std::make_shared<SelectionState>();
     const auto state = state_;
     try {
-        const ThreadContext thread(ThreadContext::Mode::ui);
         const auto request = NewRequestId();
         auto directory = std::make_shared<RequestDirectory>(import_directory_, request);
         // Use the owner's native window without depending on its UI toolkit.
