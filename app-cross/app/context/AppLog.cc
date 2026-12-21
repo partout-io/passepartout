@@ -3,6 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "AppLog.h"
+#ifdef _WIN32
+#include <roapi.h>
+#include <winrt/Windows.Storage.h>
+#endif
 
 namespace {
 const char *CategoryName(Passepartout::AppLog::Category category) {
@@ -19,6 +23,24 @@ const char *CategoryName(Passepartout::AppLog::Category category) {
 namespace Passepartout::AppLog {
 std::filesystem::path File(const std::filesystem::path &data_root, const std::string &filename) {
     return data_root / "logs" / filename;
+}
+
+std::filesystem::path TunnelFile(const std::filesystem::path &data_root, const std::string &filename) {
+#ifdef _WIN32
+    const auto result = RoInitialize(RO_INIT_MULTITHREADED);
+    if (result != RPC_E_CHANGED_MODE) winrt::check_hresult(result);
+    std::filesystem::path root;
+    try {
+        root = winrt::Windows::Storage::ApplicationData::Current().LocalFolder().Path().c_str();
+    } catch (...) {
+        // Unpackaged development builds have no tunnel container.
+        root = data_root;
+    }
+    if (SUCCEEDED(result)) RoUninitialize();
+    return File(root, filename);
+#else
+    return File(data_root, filename);
+#endif
 }
 
 void Configure(const std::filesystem::path &file, const Partout::Models::LogOptions &options, bool private_data) noexcept {

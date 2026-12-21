@@ -86,9 +86,7 @@ bool AppError::IsCancellation() const {
 
 std::string AppError::DiagnosticCode() const {
     // Only schema-owned codes are logged; parser details and native causes stay private.
-    if (code_.value == Models::AppErrorCode::partout) {
-        if (const auto native = PartoutError()) return std::string(PartoutCodePrefix) + native->Code().ToString();
-    }
+    if (const auto native = PartoutError()) return std::string(PartoutCodePrefix) + native->Code().ToString();
     return std::string(AppCodePrefix) + code_.ToString();
 }
 
@@ -123,9 +121,6 @@ AppError AppError::FromException(std::exception_ptr cause) {
             case ProfileManagerException::Code::NotLoaded:
             case ProfileManagerException::Code::AlreadyImported:
                 result.code_.value = AppCode::importError;
-                break;
-            case ProfileManagerException::Code::ExistingProfileName:
-                result.code_.value = AppCode::existingProfileName;
                 break;
             case ProfileManagerException::Code::Changed:
                 result.code_.value = AppCode::invalidField;

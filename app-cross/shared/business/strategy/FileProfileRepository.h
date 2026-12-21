@@ -16,10 +16,8 @@ public:
     void Remove(const std::string &id) override;
 private:
     static bool IsValidId(const std::string &id);
-    static constexpr const char ObjectsDirectory[] = "objects";
-    static constexpr const char ObjectExtension[] = ".json";
-    static Profile ReadProfile(const std::filesystem::path &path);
-    static std::filesystem::path ObjectPath(const std::filesystem::path &objects, const std::string &id);
+    static std::string ObjectFilename(const std::string &id);
+    std::filesystem::path ObjectPath(const std::string &id) const;
     std::vector<Profile> ReadObjects();
     void PersistIndex(const std::vector<Profile> &profiles);
     const std::filesystem::path objects_directory_;

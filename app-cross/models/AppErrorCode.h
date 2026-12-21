@@ -38,7 +38,6 @@ struct  AppErrorCode final
         emptyProducts,
         emptyProfileName,
         encoding,
-        existingProfileName,
         importError,
         incompatibleModules,
         incompleteModule,

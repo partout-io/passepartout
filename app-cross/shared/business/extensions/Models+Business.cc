@@ -5,9 +5,8 @@
 #include "Models+Business.h"
 #include <partout.h>
 #include <algorithm>
-#include <cctype>
-#include <fstream>
 #include <type_traits>
+#include <fstream>
 #include <stdexcept>
 #include <limits>
 #include <cmath>
@@ -26,24 +25,6 @@
 #include <iomanip>
 
 namespace {
-#ifdef _WIN32
-std::wstring WideString(const std::string &value) {
-    using Passepartout::StorageException;
-    if (value.empty()) return {};
-    if (value.size() > static_cast<std::size_t>((std::numeric_limits<int>::max)())) {
-        throw StorageException(StorageException::Code::InvalidFile);
-    }
-    const auto length = static_cast<int>(value.size());
-    const auto size = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, value.data(), length, nullptr, 0);
-    if (!size) throw StorageException(StorageException::Code::InvalidFile, {static_cast<int>(GetLastError()), std::system_category()});
-    std::wstring native(size, L'\0');
-    if (!MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, value.data(), length, native.data(), size)) {
-        throw StorageException(StorageException::Code::InvalidFile, {static_cast<int>(GetLastError()), std::system_category()});
-    }
-    return native;
-}
-#endif
-
 std::string LowerName(std::string name) {
     // Fold ASCII case without modifying UTF-8 multibyte sequences.
     std::transform(name.begin(), name.end(), name.begin(), [](unsigned char c) {
@@ -123,25 +104,14 @@ void Passepartout::Profiles::Sort(std::vector<Profile> &profiles) {
 Passepartout::StorageException::StorageException(Code value, std::error_code error, std::exception_ptr cause)
     : code(value), native(error), reason(cause) {}
 
+Passepartout::TunnelException::TunnelException(Code value, std::exception_ptr cause)
+    : code(value), reason(cause) {}
+
 Passepartout::ProfileException::ProfileException(Code value, std::exception_ptr cause) : code(value), reason(cause) {}
 
 void Passepartout::Profiles::Validate(const Profile &profile) {
     if (profile.name.empty()) throw ProfileException(ProfileException::Code::EmptyName);
 }
-
-bool Passepartout::Profiles::NamesEqual(const std::string &a, const std::string &b) {
-#ifdef _WIN32
-    // Match WinRTTunnelStrategy's ordinal comparison, including non-ASCII names.
-    return CompareStringOrdinal(WideString(a).c_str(), -1, WideString(b).c_str(), -1, TRUE) == CSTR_EQUAL;
-#else
-    return std::equal(a.begin(), a.end(), b.begin(), b.end(), [](unsigned char x, unsigned char y) {
-        return std::tolower(x) == std::tolower(y);
-    });
-#endif
-}
-
-Passepartout::TunnelException::TunnelException(Code value, std::exception_ptr cause)
-    : code(value), reason(cause) {}
 
 namespace Passepartout {
 Models::AppPreferences Preferences::Defaults() {
@@ -227,7 +197,18 @@ std::vector<AppTunnelInfo> Passepartout::Tunnels::Info(const std::vector<Partout
 namespace Passepartout::Paths {
 std::filesystem::path FromUtf8(const std::string &value) {
 #ifdef _WIN32
-    return std::filesystem::path(WideString(value));
+    if (value.empty()) return {};
+    if (value.size() > static_cast<std::size_t>((std::numeric_limits<int>::max)())) {
+        throw StorageException(StorageException::Code::InvalidFile);
+    }
+    const auto length = static_cast<int>(value.size());
+    const auto size = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, value.data(), length, nullptr, 0);
+    if (!size) throw StorageException(StorageException::Code::InvalidFile, {static_cast<int>(GetLastError()), std::system_category()});
+    std::wstring native(size, L'\0');
+    if (!MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, value.data(), length, native.data(), size)) {
+        throw StorageException(StorageException::Code::InvalidFile, {static_cast<int>(GetLastError()), std::system_category()});
+    }
+    return std::filesystem::path(native);
 #else
     return std::filesystem::path(value);
 #endif

@@ -37,7 +37,6 @@
 "entities.ui.system_appearance.system" = "System";
 "errors.app.corrupt_provider_module" = "Kan inte ansluta till leverantörsservern (anledning=%@).";
 "errors.app.duplicate" = "Kan inte duplicera profil '%@'.";
-"errors.app.duplicate_profile_name" = "Det finns redan en VPN-profil med det här namnet. Byt namn på den här profilen och försök igen.";
 "errors.app.empty_products" = "Kan inte hämta produkter, försök igen senare.";
 "errors.app.empty_profile_name" = "Profilnamnet är tomt.";
 "errors.app.encoding" = "Det gick inte att bearbeta data.";

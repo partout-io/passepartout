@@ -37,7 +37,6 @@
 "entities.ui.system_appearance.system" = "系统";
 "errors.app.corrupt_provider_module" = "无法连接到提供商服务器（原因=%@）。";
 "errors.app.duplicate" = "无法复制配置文件 \"%@\"。";
-"errors.app.duplicate_profile_name" = "已存在同名的 VPN 配置文件。请重命名此配置文件后重试。";
 "errors.app.empty_products" = "无法获取产品，请稍后重试。";
 "errors.app.empty_profile_name" = "配置文件名称为空。";
 "errors.app.encoding" = "无法处理数据。";

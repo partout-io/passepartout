@@ -37,7 +37,6 @@
 "entities.ui.system_appearance.system" = "Systeem";
 "errors.app.corrupt_provider_module" = "Kan geen verbinding maken met de provider-server (reden=%@).";
 "errors.app.duplicate" = "Kan profiel '%@' niet dupliceren.";
-"errors.app.duplicate_profile_name" = "Er bestaat al een VPN-profiel met deze naam. Geef dit profiel een andere naam en probeer het opnieuw.";
 "errors.app.empty_products" = "Kan producten niet ophalen, probeer het later opnieuw.";
 "errors.app.empty_profile_name" = "Profielnaam is leeg.";
 "errors.app.encoding" = "De gegevens kunnen niet worden verwerkt.";

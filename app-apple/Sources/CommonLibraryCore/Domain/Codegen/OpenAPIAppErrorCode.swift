@@ -14,7 +14,6 @@ public enum OpenAPIAppErrorCode: String, Sendable, Codable, CaseIterable {
     case emptyProducts = "emptyProducts"
     case emptyProfileName = "emptyProfileName"
     case encoding = "encoding"
-    case existingProfileName = "existingProfileName"
     case importError = "importError"
     case incompatibleModules = "incompatibleModules"
     case incompleteModule = "incompleteModule"

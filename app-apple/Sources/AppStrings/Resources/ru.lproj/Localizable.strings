@@ -37,7 +37,6 @@
 "entities.ui.system_appearance.system" = "Система";
 "errors.app.corrupt_provider_module" = "Не удалось подключиться к серверу поставщика (причина=%@).";
 "errors.app.duplicate" = "Не удалось дублировать профиль '%@'.";
-"errors.app.duplicate_profile_name" = "Профиль VPN с таким именем уже существует. Переименуйте этот профиль и повторите попытку.";
 "errors.app.empty_products" = "Не удалось получить продукты, повторите позже.";
 "errors.app.empty_profile_name" = "Имя профиля пустое.";
 "errors.app.encoding" = "Не удалось обработать данные.";

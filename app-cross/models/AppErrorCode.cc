@@ -74,7 +74,6 @@ std::string AppErrorCode::ToString() const {
         case AppErrorCode::emptyProducts: return "emptyProducts";
         case AppErrorCode::emptyProfileName: return "emptyProfileName";
         case AppErrorCode::encoding: return "encoding";
-        case AppErrorCode::existingProfileName: return "existingProfileName";
         case AppErrorCode::importError: return "importError";
         case AppErrorCode::incompatibleModules: return "incompatibleModules";
         case AppErrorCode::incompleteModule: return "incompleteModule";
@@ -112,7 +111,6 @@ AppErrorCode AppErrorCode::FromString(const std::string& token) {
     if (token == "emptyProducts") return { AppErrorCode::emptyProducts };
     if (token == "emptyProfileName") return { AppErrorCode::emptyProfileName };
     if (token == "encoding") return { AppErrorCode::encoding };
-    if (token == "existingProfileName") return { AppErrorCode::existingProfileName };
     if (token == "importError") return { AppErrorCode::importError };
     if (token == "incompatibleModules") return { AppErrorCode::incompatibleModules };
     if (token == "incompleteModule") return { AppErrorCode::incompleteModule };
@@ -168,9 +166,6 @@ void to_json(nlohmann::json& j, const AppErrorCode& o)
         break;
     case AppErrorCode::eAppErrorCode::encoding:
         ::Partout::JsonCodec::Write(j, "encoding");
-        break;
-    case AppErrorCode::eAppErrorCode::existingProfileName:
-        ::Partout::JsonCodec::Write(j, "existingProfileName");
         break;
     case AppErrorCode::eAppErrorCode::importError:
         ::Partout::JsonCodec::Write(j, "importError");
@@ -276,9 +271,6 @@ void from_json(const nlohmann::json& j, AppErrorCode& o)
     }
     else if(s == "encoding") {
         parsed.value = AppErrorCode::eAppErrorCode::encoding;
-    }
-    else if(s == "existingProfileName") {
-        parsed.value = AppErrorCode::eAppErrorCode::existingProfileName;
     }
     else if(s == "importError") {
         parsed.value = AppErrorCode::eAppErrorCode::importError;

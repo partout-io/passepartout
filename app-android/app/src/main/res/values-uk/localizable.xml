@@ -373,7 +373,6 @@
     <string name="alerts_providers_missing_server_message">Не вибрано сервер постачальника. Будь ласка, виберіть сервер призначення на вашому пристрої iOS/macOS.</string>
     <string name="errors_app_corrupt_provider_module">Не вдалося підключитися до сервера постачальника (причина=%1$s).</string>
     <string name="errors_app_duplicate">Не вдалося дублювати профіль \'%1$s\'.</string>
-    <string name="errors_app_duplicate_profile_name">Профіль VPN із такою назвою вже існує. Перейменуйте цей профіль і повторіть спробу.</string>
     <string name="errors_app_empty_products">Не вдалося отримати продукти, спробуйте пізніше.</string>
     <string name="errors_app_empty_profile_name">Ім\'я профілю порожнє.</string>
     <string name="errors_app_encoding">Не вдалося обробити дані.</string>

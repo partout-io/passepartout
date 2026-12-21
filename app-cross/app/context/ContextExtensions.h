@@ -16,7 +16,6 @@
 
 namespace Passepartout {
 struct CrossConstantsType;
-class Worker;
 Models::Platform::ePlatform ApplicationPlatform();
 Profile ImportProfile(const std::string &text, const std::string &name, const std::optional<std::string> &passphrase = {});
 std::unique_ptr<HttpClient> MakeHttpClient(const Models::AppConstants &constants);
@@ -25,7 +24,6 @@ std::unique_ptr<PreferencesRepository> MakePreferencesRepository(
     const CrossConstantsType &constants
 );
 std::unique_ptr<Partout::Tunnel> MakeTunnel(bool demo, const CrossConstantsType &constants);
-RegistrationReader MakeRegistrationReader(bool demo, const Worker &worker);
 bool ReportIssue(const std::string &recipient, const Models::Issue &issue);
 }
 

@@ -13,10 +13,7 @@
 #ifdef _WIN32
 #include "../business/platform/WindowsHttpClient.h"
 #include "../business/platform/WindowsPreferencesRepository.h"
-#include "../observables/Worker.h"
 #include <partout/winrt/WinRTTunnelStrategy.h>
-#include <winrt/Windows.ApplicationModel.h>
-#include <winrt/Windows.Foundation.Collections.h>
 #else
 #include "../business/strategy/FilePreferencesRepository.h"
 #include "../business/strategy/OfflineHttpClient.h"
@@ -76,42 +73,6 @@ std::unique_ptr<Partout::Tunnel> MakeTunnel([[maybe_unused]] bool demo, [[maybe_
     // FIXME: ###, Implement on .unixLike and remove the corresponding [[maybe_unused]] attributes.
 #endif
     return std::make_unique<Partout::Tunnel>(std::make_unique<FakeTunnelStrategy>());
-}
-
-RegistrationReader MakeRegistrationReader([[maybe_unused]] bool demo, [[maybe_unused]] const Worker &worker) {
-#ifdef _WIN32
-    if (demo) return {};
-    return [&worker] {
-        using namespace winrt::Windows;
-        using Strategy = Partout::WinRTTunnelStrategy;
-        winrt::init_apartment(winrt::apartment_type::multi_threaded);
-        struct Apartment {
-            ~Apartment() { winrt::uninit_apartment(); }
-        } apartment;
-        const auto family = ApplicationModel::Package::Current().Id().FamilyName();
-        const Networking::Vpn::VpnManagementAgent agent;
-        const auto operation = agent.GetProfilesAsync();
-        const auto deadline = std::chrono::steady_clock::now() + Strategy::ManagementOperationTimeout;
-        while (operation.Status() == Foundation::AsyncStatus::Started) {
-            if (worker.IsStopping() || std::chrono::steady_clock::now() >= deadline) {
-                operation.Cancel();
-                throw Partout::PartoutError({worker.IsStopping() ? Partout::Models::PartoutErrorCode::operationCancelled
-                                                                 : Partout::Models::PartoutErrorCode::timeout});
-            }
-            std::this_thread::sleep_for(Strategy::AsyncPollInterval);
-        }
-        TunnelRegistrations result;
-        for (const auto &entry : operation.GetResults()) {
-            const auto plugin = entry.try_as<Networking::Vpn::VpnPlugInProfile>();
-            if (!plugin || plugin.VpnPluginPackageFamilyName() != family) continue;
-            if (const auto id = Strategy::DecodeId(plugin.CustomConfiguration()))
-                result.emplace(*id, winrt::to_string(plugin.ProfileName()));
-        }
-        return result;
-    };
-#else
-    return {};
-#endif
 }
 
 bool ReportIssue([[maybe_unused]] const std::string &recipient, [[maybe_unused]] const Models::Issue &issue) {

@@ -373,7 +373,6 @@
     <string name="alerts_providers_missing_server_message">Geen provider-server geselecteerd. Selecteer een doellocatieserver op je iOS-/macOS-apparaat.</string>
     <string name="errors_app_corrupt_provider_module">Kan geen verbinding maken met de provider-server (reden=%1$s).</string>
     <string name="errors_app_duplicate">Kan profiel \'%1$s\' niet dupliceren.</string>
-    <string name="errors_app_duplicate_profile_name">Er bestaat al een VPN-profiel met deze naam. Geef dit profiel een andere naam en probeer het opnieuw.</string>
     <string name="errors_app_empty_products">Kan producten niet ophalen, probeer het later opnieuw.</string>
     <string name="errors_app_empty_profile_name">Profielnaam is leeg.</string>
     <string name="errors_app_encoding">De gegevens kunnen niet worden verwerkt.</string>

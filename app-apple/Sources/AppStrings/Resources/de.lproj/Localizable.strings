@@ -37,7 +37,6 @@
 "entities.ui.system_appearance.system" = "System";
 "errors.app.corrupt_provider_module" = "Verbindung zum Anbieter-Server konnte nicht hergestellt werden (Grund=%@).";
 "errors.app.duplicate" = "Profil '%@' konnte nicht dupliziert werden.";
-"errors.app.duplicate_profile_name" = "Ein VPN-Profil mit diesem Namen ist bereits vorhanden. Benenne dieses Profil um und versuche es erneut.";
 "errors.app.empty_products" = "Produkte konnten nicht abgerufen werden, bitte versuche es später erneut.";
 "errors.app.empty_profile_name" = "Profilname ist leer.";
 "errors.app.encoding" = "Die Daten konnten nicht verarbeitet werden.";

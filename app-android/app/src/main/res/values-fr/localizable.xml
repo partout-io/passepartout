@@ -373,7 +373,6 @@
     <string name="alerts_providers_missing_server_message">Aucun serveur fournisseur sélectionné. Veuillez sélectionner un serveur de destination sur votre appareil iOS/macOS.</string>
     <string name="errors_app_corrupt_provider_module">Impossible de se connecter au serveur du fournisseur (raison=%1$s).</string>
     <string name="errors_app_duplicate">Impossible de dupliquer le profil \'%1$s\'.</string>
-    <string name="errors_app_duplicate_profile_name">Un profil VPN porte déjà ce nom. Renommez ce profil et réessayez.</string>
     <string name="errors_app_empty_products">Impossible d\'obtenir les produits, réessayez plus tard.</string>
     <string name="errors_app_empty_profile_name">Le nom du profil est vide.</string>
     <string name="errors_app_encoding">Impossible de traiter les données.</string>

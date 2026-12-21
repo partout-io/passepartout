@@ -17,7 +17,6 @@ public:
         NotFound,
         NotLoaded,
         AlreadyImported,
-        ExistingProfileName,
         Changed
     };
 
@@ -39,10 +38,8 @@ public:
     void Update(const Profile &original, const Profile &replacement);
     void Remove(const std::string &id);
     const Profile &Find(const std::string &id) const;
-    const Profile *FindIfPresent(const std::string &id) const;
     const std::vector<Profile> &Profiles() const;
 private:
-    void ValidateForSave(const Profile &profile) const;
     std::unique_ptr<ProfileRepository> repository_;
     ProfileImporter importer_;
     std::vector<Profile> profiles_;
