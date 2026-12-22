@@ -237,6 +237,7 @@ wxString LocalizedMessage(const AppError &error) {
         case AppCode::binaryFile: return Localized(StringKey::ErrorsAppImportBinary);
         case AppCode::emptyProducts: return Localized(StringKey::ErrorsAppEmptyProducts);
         case AppCode::emptyProfileName: return Localized(StringKey::ErrorsAppEmptyProfileName);
+        case AppCode::existingProfileName: return Localized(StringKey::ErrorsAppDuplicateProfileName);
         case AppCode::importError: return Localized(StringKey::ErrorsAppImportGeneric);
         case AppCode::incompatibleModules: return Localized(StringKey::ErrorsAppIncompatibleModules);
         case AppCode::incompleteModule: {

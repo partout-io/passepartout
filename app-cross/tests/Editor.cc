@@ -268,6 +268,8 @@ int main() {
         Wait(session);
         const auto state = rename->Snapshot();
         assert(!state.saved && state.failure && rename->CanSave());
+        assert(state.failure->Code().value == Passepartout::Models::AppErrorCode::existingProfileName);
+        assert(state.failure->DiagnosticCode() == "App.existingProfileName");
         const auto error = state.failure->PartoutError();
         assert(error && error->Code().value == Partout::Models::PartoutErrorCode::conflict);
         assert(repository.Fetch() == before_conflict);

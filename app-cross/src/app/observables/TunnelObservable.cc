@@ -94,7 +94,9 @@ void TunnelObservable::Post(
             report_failure = connecting_id.has_value();
             tunnel_.Advance();
         } catch (...) {
-            const auto error = AppError::FromCurrentException();
+            const auto error = AppError::FromCurrentProfileException();
+            // Registration failed before the plugin started. Ignore any previous connection error.
+            if (error.Code().value == Models::AppErrorCode::existingProfileName) connecting_id.reset();
             if (!error.IsCancellation()) {
                 if (report_failure) failure = error;
                 AppLog::Append(AppLog::Level::error, AppLog::Category::tunnel, error.DiagnosticCode());

@@ -377,6 +377,7 @@ enum class StringKey {
     AlertsProvidersMissingServerMessage,
     ErrorsAppCorruptProviderModule,
     ErrorsAppDuplicate,
+    ErrorsAppDuplicateProfileName,
     ErrorsAppEmptyProducts,
     ErrorsAppEmptyProfileName,
     ErrorsAppEncoding,
@@ -845,6 +846,7 @@ constexpr const char *StringKeyName(StringKey key) {
         case StringKey::AlertsProvidersMissingServerMessage: return "alerts.providers.missing_server.message";
         case StringKey::ErrorsAppCorruptProviderModule: return "errors.app.corrupt_provider_module";
         case StringKey::ErrorsAppDuplicate: return "errors.app.duplicate";
+        case StringKey::ErrorsAppDuplicateProfileName: return "errors.app.duplicate_profile_name";
         case StringKey::ErrorsAppEmptyProducts: return "errors.app.empty_products";
         case StringKey::ErrorsAppEmptyProfileName: return "errors.app.empty_profile_name";
         case StringKey::ErrorsAppEncoding: return "errors.app.encoding";

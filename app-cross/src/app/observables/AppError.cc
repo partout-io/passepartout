@@ -109,6 +109,16 @@ std::optional<AppError> AppError::FromRequestException(std::exception_ptr cause)
     return {};
 }
 
+AppError AppError::FromCurrentProfileException() {
+    auto error = FromCurrentException();
+    if (error.code_.value == Models::AppErrorCode::partout) {
+        const auto native = error.PartoutError();
+        if (native && native->Code().value == Partout::Models::PartoutErrorCode::conflict)
+            error.code_.value = Models::AppErrorCode::existingProfileName;
+    }
+    return error;
+}
+
 AppError AppError::FromException(std::exception_ptr cause) {
     AppError result(Models::AppErrorCode::other, cause);
     if (!cause) return result;
