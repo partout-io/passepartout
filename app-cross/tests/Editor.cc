@@ -6,7 +6,7 @@
 #include "../src/shared/UnimplementedFeatures.h"
 #include <partout/extensions/ProfileExtensions.h>
 #include "../src/shared/business/strategy/FileProfileRepository.h"
-#include "business/strategy/FakeTunnelStrategy.h"
+#include <partout/tunnel/FakeTunnelStrategy.h>
 #include "observables/ProfileEditor.h"
 #include "../src/shared/business/models/InteractiveLogin.h"
 #include "observables/TunnelObservable.h"
@@ -50,13 +50,20 @@ void Wait(Passepartout::Tests::ObservableFixture &session) {
 }
 class RejectingTunnel final : public Partout::TunnelStrategy {
 public:
-    Passepartout::FakeTunnelStrategy fake;
+    Partout::FakeTunnelStrategy fake;
     bool rejects = false;
+    bool reject_validation = false;
     Passepartout::Profile saved;
     unsigned saves = 0;
     std::optional<Partout::TunnelCredentials> connection_credentials;
     std::vector<Partout::Models::TunnelSnapshot> Fetch() override {
         return fake.Fetch();
+    }
+
+    void Validate(const Passepartout::Profile &candidate, const std::vector<Passepartout::Profile> &profiles) const override {
+        if (!reject_validation) return;
+        assert(profiles.size() == 2 && candidate.name == "Original");
+        throw Partout::PartoutError({Partout::Models::PartoutErrorCode::conflict});
     }
 
     void Save(const Passepartout::Profile &profile) override {
@@ -161,10 +168,11 @@ int main() {
         repository.Save(original);
         auto strategy = std::make_unique<RejectingTunnel>();
         auto *backend = strategy.get();
-        backend->fake.Save(draft); // Existing registration is refreshed only on connection.
+        backend->fake.Save(draft);
         Tests::ObservableFixture session(std::make_unique<FileProfileRepository>(store), {}, std::make_unique<Partout::Tunnel>(std::move(strategy)));
         Wait(session);
-        assert(repository.Fetch().front() == original && backend->saves == 0);
+        assert(repository.Fetch().front() == original && backend->saves == 1);
+        assert(backend->saved == original);
         auto &profiles = session.profiles;
         auto &tunnel = session.tunnel;
         auto canceled_login = tunnel.Connect(original);
@@ -189,6 +197,7 @@ int main() {
         profiles.SaveEditor(pending);
         Wait(session);
         assert(pending->Snapshot().saved && !pending->Snapshot().failure);
+        assert(tunnel.Snapshot().errors.failure.has_value());
         assert(repository.Fetch().front().name == "Retry name");
         assert(ProfileObservable::CanSave(session.profiles.Snapshot(), original.id));
         backend->connection_credentials.reset();
@@ -229,15 +238,16 @@ int main() {
         Wait(session);
         assert(active_editor->Snapshot().saved);
         assert(repository.Fetch().front().name == "Saved while active");
-        assert(backend->saved.name == "Retry name");
+        assert(backend->saved.name == "Saved while active");
+        const auto saves = backend->saves;
         backend->fake.Disconnect(original.id);
         session.tunnel.Refresh();
         Wait(session);
-        assert(backend->saved.name == "Retry name");
+        assert(backend->saves == saves);
         session.tunnel.Connect(*profiles.FindProfile(original.id), submitted_login->credentials);
         Wait(session);
         assert(backend->saved.name == "Saved while active");
-        // Reload changes stored profiles only; deletion explicitly removes native registrations.
+        // Reload registers persisted profiles. Only explicit deletions remove registrations.
         auto imported = original;
         imported.id = "abcdef01-2345-4678-9abc-000000000002";
         repository.Save(imported);
@@ -247,7 +257,28 @@ int main() {
         session.profiles.Load();
         Wait(session);
         assert(repository.Fetch().size() == 2);
-        assert(backend->fake.Fetch().size() == 2);
+        assert(backend->fake.Fetch().size() == 3);
+        const auto before_conflict = repository.Fetch();
+        const auto before_saves = backend->saves;
+        auto rename = profiles.CreateEditor(original.id);
+        assert(rename);
+        backend->reject_validation = true;
+        rename->Rename(imported.name);
+        profiles.SaveEditor(rename);
+        Wait(session);
+        const auto state = rename->Snapshot();
+        assert(!state.saved && state.failure && rename->CanSave());
+        const auto error = state.failure->PartoutError();
+        assert(error && error->Code().value == Partout::Models::PartoutErrorCode::conflict);
+        assert(repository.Fetch() == before_conflict);
+        assert(profiles.FindProfile(original.id)->name == "Saved while active");
+        assert(backend->saves == before_saves && !tunnel.Snapshot().errors.failure);
+        backend->reject_validation = false;
+        rename->Rename("SAVED WHILE ACTIVE");
+        profiles.SaveEditor(rename);
+        Wait(session);
+        assert(rename->Snapshot().saved && backend->saves == before_saves + 1);
+        assert(backend->saved.name == "SAVED WHILE ACTIVE");
         session.profiles.Remove({original.id, imported.id});
         Wait(session);
         assert(repository.Fetch().empty());

@@ -10,6 +10,10 @@
 #include <exception>
 #include <memory>
 
+namespace Partout {
+class Tunnel;
+}
+
 namespace Passepartout {
 class ProfileManagerException final : public std::exception {
 public:
@@ -31,7 +35,10 @@ using ProfileImporter = std::function<Profile(const std::string &, const std::st
 class ProfileManager final {
 public:
     EventEmitter<const Models::Event &> events;
-    ProfileManager(std::unique_ptr<ProfileRepository> repository, ProfileImporter importer, std::size_t max_file_bytes);
+    ProfileManager(
+        std::unique_ptr<ProfileRepository> repository, ProfileImporter importer,
+        std::size_t max_file_bytes, const Partout::Tunnel &tunnel
+    );
     std::size_t MaxFileBytes() const { return max_file_bytes_; }
     void Load();
     Profile Import(const std::filesystem::path &path);
@@ -44,6 +51,7 @@ private:
     std::unique_ptr<ProfileRepository> repository_;
     ProfileImporter importer_;
     const std::size_t max_file_bytes_;
+    const Partout::Tunnel &tunnel_;
     std::vector<Profile> profiles_;
     bool loaded_ = false;
 };

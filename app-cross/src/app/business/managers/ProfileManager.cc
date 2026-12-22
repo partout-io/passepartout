@@ -5,13 +5,16 @@
 #include "ProfileManager.h"
 #include "../strategy/ConfigurationFiles.h"
 #include <algorithm>
+#include <partout/tunnel/Tunnel.h>
 
 namespace Passepartout {
 ProfileManagerException::ProfileManagerException(Code value, std::string id)
     : code(value), profile_id(std::move(id)) {}
 
-ProfileManager::ProfileManager(std::unique_ptr<ProfileRepository> repository, ProfileImporter importer, std::size_t max_file_bytes)
-    : repository_(std::move(repository)), importer_(std::move(importer)), max_file_bytes_(max_file_bytes) {}
+ProfileManager::ProfileManager(
+    std::unique_ptr<ProfileRepository> repository, ProfileImporter importer,
+    std::size_t max_file_bytes, const Partout::Tunnel &tunnel
+) : repository_(std::move(repository)), importer_(std::move(importer)), max_file_bytes_(max_file_bytes), tunnel_(tunnel) {}
 
 void ProfileManager::Load() {
     auto profiles = repository_->Fetch();
@@ -37,6 +40,7 @@ Profile ProfileManager::ImportText(const std::string &text, const std::string &n
     for (const auto &existing : profiles_) {
         if (existing.id == profile.id) throw ProfileManagerException(ProfileManagerException::Code::AlreadyImported, profile.id);
     }
+    tunnel_.Validate(profile, profiles_);
     // Prepare the published collection before any external side effects.
     auto committed = profiles_;
     committed.push_back(profile);
@@ -54,6 +58,7 @@ void ProfileManager::Update(const Profile &original, const Profile &replacement)
         throw ProfileManagerException(ProfileManagerException::Code::Changed, original.id);
     if (original == replacement) return;
     Profiles::Validate(replacement);
+    tunnel_.Validate(replacement, profiles_);
     auto committed = profiles_;
     for (auto &profile : committed) {
         if (profile.id == replacement.id) profile = replacement;

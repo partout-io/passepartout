@@ -22,7 +22,7 @@
 #include <string_view>
 
 #include "../../shared/business/strategy/FileProfileRepository.h"
-#include <partout/winrt/WinRTTunnelStrategy.h>
+#include <partout/winrt/ProfileConfiguration.h>
 #include <windows.h>
 #include <winstring.h>
 
@@ -80,7 +80,7 @@ Partout::Models::TaggedProfile ReadProfile(
     const std::filesystem::path &profile_directory
 ) {
     try {
-        const auto id = Partout::WinRTTunnelStrategy::DecodeId(channel.Configuration().CustomField());
+        const auto id = Partout::WinRT::ProfileConfiguration::DecodeId(channel.Configuration().CustomField());
         if (!id) throw winrt::hresult_invalid_argument();
         return Passepartout::FileProfileRepository::Fetch(profile_directory, *id);
     } catch (...) {

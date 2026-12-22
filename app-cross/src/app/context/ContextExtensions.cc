@@ -5,7 +5,7 @@
 #include "ContextExtensions.h"
 #include "../../shared/context/CrossConstants.h"
 #include "../business/extensions/AppConstantsExtensions.h"
-#include "../business/strategy/FakeTunnelStrategy.h"
+#include <partout/tunnel/FakeTunnelStrategy.h>
 #include <partout/Runtime.h>
 #ifdef _WIN32
 #include "../business/platform/WindowsHttpClient.h"
@@ -56,7 +56,7 @@ std::unique_ptr<Partout::Tunnel> MakeTunnel([[maybe_unused]] bool demo, [[maybe_
 #else
     // FIXME: ###, Implement on .unixLike and remove the corresponding [[maybe_unused]] attributes.
 #endif
-    return std::make_unique<Partout::Tunnel>(std::make_unique<FakeTunnelStrategy>());
+    return std::make_unique<Partout::Tunnel>(std::make_unique<Partout::FakeTunnelStrategy>());
 }
 
 bool ReportIssue(
