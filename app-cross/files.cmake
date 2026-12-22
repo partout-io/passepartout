@@ -58,7 +58,6 @@ set(CORE_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/app/business/managers/VersionChecker.cc"
     "${CMAKE_CURRENT_LIST_DIR}/app/business/strategy/ConfigurationFiles.cc"
     "${CMAKE_CURRENT_LIST_DIR}/app/business/strategy/FakeTunnelStrategy.cc"
-    "${CMAKE_CURRENT_LIST_DIR}/app/business/strategy/FilePreferencesRepository.cc"
     "${CMAKE_CURRENT_LIST_DIR}/app/business/strategy/GitHubConfigStrategy.cc"
     "${CMAKE_CURRENT_LIST_DIR}/app/business/strategy/GitHubReleaseStrategy.cc"
     "${CMAKE_CURRENT_LIST_DIR}/app/business/strategy/HttpClient.cc"
@@ -89,6 +88,7 @@ endif()
 set(SHARED_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/shared/business/extensions/Models+Business.cc"
     "${CMAKE_CURRENT_LIST_DIR}/shared/business/models/InteractiveLogin.cc"
+    "${CMAKE_CURRENT_LIST_DIR}/shared/business/strategy/FilePreferencesRepository.cc"
     "${CMAKE_CURRENT_LIST_DIR}/shared/business/strategy/FileProfileRepository.cc"
     "${CMAKE_CURRENT_LIST_DIR}/shared/context/CrossConstants.cc"
     "${CMAKE_CURRENT_LIST_DIR}/shared/context/Storage.cc"

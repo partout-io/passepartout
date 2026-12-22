@@ -5,7 +5,7 @@
 #include "../business/strategy/ConfigurationFiles.h"
 #include "PassepartoutApp.h"
 #include "../context/AppLog.h"
-#include "../context/ContextExtensions.h"
+#include "../../shared/context/Storage.h"
 #include "app/MainView.h"
 #include "extensions/Models+UI.h"
 #include "platform/Presentation.h"

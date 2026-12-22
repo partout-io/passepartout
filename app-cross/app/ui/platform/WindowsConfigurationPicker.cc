@@ -3,7 +3,7 @@
 
 #include "WindowsConfigurationPicker.h"
 #include "../../../shared/business/extensions/Models+Business.h"
-#include "../../context/ContextExtensions.h"
+#include "../../../shared/context/Storage.h"
 #include "../../business/strategy/ConfigurationFiles.h"
 #include "../extensions/Models+UI.h"
 #include <shobjidl.h>

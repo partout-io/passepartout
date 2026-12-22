@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #ifdef _WIN32
-#include "../../app/context/ContextExtensions.h"
+#include "../business/strategy/PreferencesRepository.h"
+#include "../business/extensions/Models+Business.h"
 #include "CrossConstants.h"
 #include <windows.h>
 #include <winrt/Windows.Foundation.Collections.h>

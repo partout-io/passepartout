@@ -11,7 +11,6 @@
 #include "../business/platform/WindowsHttpClient.h"
 #include <partout/winrt/WinRTTunnelStrategy.h>
 #else
-#include "../business/strategy/FilePreferencesRepository.h"
 #include "../business/strategy/OfflineHttpClient.h"
 #endif
 
@@ -46,15 +45,6 @@ std::unique_ptr<HttpClient> MakeHttpClient([[maybe_unused]] const Models::AppCon
     return std::make_unique<OfflineHttpClient>();
 #endif
 }
-
-#ifndef _WIN32
-std::unique_ptr<PreferencesRepository> MakePreferencesRepository(
-    const std::filesystem::path &directory,
-    const CrossConstantsType &constants
-) {
-    return std::make_unique<FilePreferencesRepository>(directory / constants.storage.preferences_file);
-}
-#endif
 
 std::unique_ptr<Partout::Tunnel> MakeTunnel([[maybe_unused]] bool demo, [[maybe_unused]] const CrossConstantsType &constants) {
 #ifdef _WIN32

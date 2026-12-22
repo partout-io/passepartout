@@ -9,6 +9,8 @@
 #include "../business/strategy/GitHubConfigStrategy.h"
 #include "../business/strategy/PartoutWireGuardKeyGenerator.h"
 #include "ContextExtensions.h"
+#include "../../shared/context/Storage.h"
+#include "../../shared/business/strategy/PreferencesRepository.h"
 #include "../business/managers/ProfileManager.h"
 #include "../../shared/business/strategy/FileProfileRepository.h"
 #include "SettingsResources.h"

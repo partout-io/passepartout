@@ -8,7 +8,8 @@
 #include "AppConstants.h"
 #include "AppPreferences.h"
 #include <partout/Json.h>
-#include "../../app/context/ContextExtensions.h"
+#include "../../shared/business/strategy/PreferencesRepository.h"
+#include "../../shared/context/Storage.h"
 #include "../../shared/context/CrossConstants.h"
 #include "../../shared/strings/Catalog.h"
 #include "../../shared/strings/ErrorKeys.h"

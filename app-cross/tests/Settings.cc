@@ -5,7 +5,7 @@
 #include "MainThreadQueue.h"
 #include "business/extensions/AppConstantsExtensions.h"
 #include "TestLog.h"
-#include "business/strategy/FilePreferencesRepository.h"
+#include "../shared/business/strategy/FilePreferencesRepository.h"
 #include "business/managers/ConfigManager.h"
 #include "observables/VersionObservable.h"
 #include "business/strategy/GitHubConfigStrategy.h"
