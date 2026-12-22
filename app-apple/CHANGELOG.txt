@@ -1,1 +1,1 @@
-* Fine-tune crypto vendors by platform
+* OpenVPN: Skip error alert on decryption failure (#2027)
