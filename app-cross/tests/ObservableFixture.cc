@@ -8,7 +8,12 @@ namespace Passepartout::Tests {
 ObservableFixture::ObservableFixture(std::unique_ptr<ProfileRepository> repository, ProfileImporter importer,
                                      std::unique_ptr<Partout::Tunnel> backend, CrossConstantsType::Imports imports
 ) : tunnel_backend(std::move(backend)),
-    profile_manager(std::move(repository), std::move(importer), imports.max_file_bytes, *tunnel_backend),
+    profile_manager(
+        std::move(repository), std::move(importer), imports.max_file_bytes,
+        [this](const Profile &candidate, const std::vector<Profile> &committed) {
+            tunnel_backend->Validate(candidate, committed);
+        }
+    ),
     profiles(executor, profile_manager),
     tunnel(executor, *tunnel_backend, profile_manager) {
     tunnel.Refresh();

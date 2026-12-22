@@ -604,7 +604,12 @@ void TestProfileEvents(const std::filesystem::path &root) {
     failing->stored = {original};
     failing->fail_remove = true;
     auto *storage = failing.get();
-    Passepartout::ProfileManager manager(std::move(failing), {}, TestImports.max_file_bytes, *session.tunnel_backend);
+    Passepartout::ProfileManager manager(
+        std::move(failing), {}, TestImports.max_file_bytes,
+        [](const auto &, const auto &) {
+            assert(false && "Unchanged edits and removals must skip validation");
+        }
+    );
     manager.Load();
     std::vector<Passepartout::Models::Event> events;
     const auto subscription = manager.events.Subscribe([&](const auto &event) { events.push_back(event); });
@@ -1269,9 +1274,12 @@ int main() {
             return Example(text == "test configuration" ? ImportedId : BatchId, name);
         };
         auto validation_tunnel = MakeTunnel(false, frontend);
+        const auto validate = [&validation_tunnel](const Profile &candidate, const std::vector<Profile> &profiles) {
+            validation_tunnel->Validate(candidate, profiles);
+        };
         ProfileManager manager(
             std::make_unique<FileProfileRepository>(root / "profiles"), importer,
-            frontend.imports.max_file_bytes, *validation_tunnel
+            frontend.imports.max_file_bytes, validate
         );
         Rejects([&] {
             manager.Import(config);
@@ -1306,7 +1314,7 @@ int main() {
         {
             auto repository = std::make_unique<FailingImportRepository>();
             auto *storage = repository.get();
-            ProfileManager manager(std::move(repository), importer, frontend.imports.max_file_bytes, *validation_tunnel);
+            ProfileManager manager(std::move(repository), importer, frontend.imports.max_file_bytes, validate);
             manager.Load();
             Rejects([&] { manager.Import(config); });
             assert(manager.Profiles().empty());

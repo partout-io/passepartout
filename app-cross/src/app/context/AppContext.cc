@@ -32,7 +32,10 @@ AppContext::AppContext(
     tunnel_backend_(MakeTunnel(demo, cross_constants)),
     profile_manager_(
         std::make_unique<FileProfileRepository>(Profiles::Directory(data_root, constants)),
-        ImportProfile, cross_constants.imports.max_file_bytes, *tunnel_backend_
+        ImportProfile, cross_constants.imports.max_file_bytes,
+        [this](const Profile &candidate, const std::vector<Profile> &committed) {
+            tunnel_backend_->Validate(candidate, committed);
+        }
     ),
     preferences_store_(std::make_shared<PreferencesStore>(
         MakePreferencesRepository(Profiles::Directory(data_root, constants), cross_constants)
