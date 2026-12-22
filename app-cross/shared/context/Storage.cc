@@ -13,7 +13,7 @@
 #include <winrt/Windows.Storage.h>
 
 namespace {
-bool Packaged() {
+bool IsPackaged() {
     UINT32 length = 0;
     const auto status = GetCurrentPackageFullName(&length, nullptr);
     if (status == APPMODEL_ERROR_NO_PACKAGE) return false;
@@ -26,7 +26,7 @@ bool Packaged() {
 namespace Passepartout {
 std::filesystem::path DataRoot(std::filesystem::path fallback) {
 #ifdef _WIN32
-    if (Packaged()) {
+    if (IsPackaged()) {
         return winrt::Windows::Storage::ApplicationData::Current().LocalFolder().Path().c_str();
     }
 #endif
@@ -36,7 +36,7 @@ std::filesystem::path DataRoot(std::filesystem::path fallback) {
 
 std::filesystem::path TemporaryDirectory() {
 #ifdef _WIN32
-    if (Packaged()) {
+    if (IsPackaged()) {
         return winrt::Windows::Storage::ApplicationData::Current().TemporaryFolder().Path().c_str();
     }
 #endif

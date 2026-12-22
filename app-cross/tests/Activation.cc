@@ -19,7 +19,18 @@ int main() {
     CrossConstantsType::Imports imports;
     imports.max_files = 2;
     imports.max_file_bytes = 16;
+    imports.max_activation_id_bytes = 9;
     FileActivationInbox inbox(imports);
+    const auto expect_invalid_id = [&](const std::string &id, StorageException::Code expected) {
+        try {
+            inbox.Encode(id, MemoryConfigurationFiles({}));
+            assert(false);
+        } catch (const StorageException &error) {
+            assert(error.code == expected);
+        }
+    };
+    expect_invalid_id("", StorageException::Code::Empty);
+    expect_invalid_id("request-10", StorageException::Code::TooLarge);
     const MemoryConfigurationFiles files({{"Café 日本語", "line 1\nline 2"}, {"Broken", std::string(1, '\xff')}});
     try {
         inbox.Encode("too-many", MemoryConfigurationFiles(std::vector<ConfigurationSource>(imports.max_files + 1)));
@@ -36,6 +47,9 @@ int main() {
         return true;
     };
     auto smaller = imports;
+    --smaller.max_activation_id_bytes;
+    assert(!FileActivationInbox(smaller).Accept(message, handler));
+    smaller = imports;
     smaller.max_file_bytes = 12;
     assert(!FileActivationInbox(smaller).Accept(message, handler));
     smaller = imports;

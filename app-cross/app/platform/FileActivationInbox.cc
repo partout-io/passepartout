@@ -21,10 +21,17 @@ constexpr const char Failures[] = "failures";
 constexpr const char Name[] = "name";
 constexpr const char Text[] = "text";
 }
+
+void ValidateActivationId(const std::string &id, std::size_t max_bytes) {
+    using Passepartout::StorageException;
+    if (id.empty()) throw StorageException(StorageException::Code::Empty);
+    if (id.size() > max_bytes) throw StorageException(StorageException::Code::TooLarge);
+}
 }
 
 namespace Passepartout {
 std::string FileActivationInbox::Encode(const std::string &id, const ConfigurationFiles &files) const {
+    ValidateActivationId(id, imports_.max_activation_id_bytes);
     if (files.Count() > imports_.max_files) throw StorageException(StorageException::Code::TooLarge);
     auto sources = Partout::Json::Array();
     std::size_t failures = files.SelectionFailures();
@@ -54,7 +61,7 @@ bool FileActivationInbox::Accept(const std::string &message, const Handler &hand
         const auto json = Partout::Json::Parse(message);
         if (json.At(MessageFields::Version) != MessageVersion) return false;
         const auto id = json.At(MessageFields::Id).Get<std::string>();
-        if (id.empty() || id.size() > imports_.max_activation_id_bytes) return false;
+        ValidateActivationId(id, imports_.max_activation_id_bytes);
         if (accepted_.count(id)) return true;
         const auto &files = json.At(MessageFields::Files);
         if (!files.IsArray() || files.Size() > imports_.max_files) return false;
