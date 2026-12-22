@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify explicit CMake source lists against the files tracked by Git."""
+"""Check maintained C++ filenames and explicit CMake source lists."""
 from collections import Counter
 from pathlib import Path
 import re
@@ -8,21 +8,35 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[1]
+CPP_SUFFIX = re.compile(r'\.(?:cc|cpp|h|hpp)(?:\.in)?$')
+CPP_NAME = re.compile(r'[A-Z][a-zA-Z0-9]*(?:\+[A-Z][a-zA-Z0-9]*)?')
 
 
 def main():
     tracked = subprocess.check_output(
-        ['git', 'ls-files', '-z', '--', 'src/app', 'src/shared', 'src/models'],
+        ['git', 'ls-files', '-z', '--', 'src', 'tests'],
         cwd=ROOT, text=True,
-    ).split('\0')
-    expected = Counter(path for path in tracked if path.endswith('.cc'))
+    ).rstrip('\0').split('\0')
+    invalid_names = False
+    for path in tracked:
+        # Generated model names belong to the shared code generator.
+        if path.startswith('src/models/'):
+            continue
+        name = Path(path).name
+        suffix = CPP_SUFFIX.search(name)
+        if suffix and not CPP_NAME.fullmatch(name[:suffix.start()]):
+            print(f'Use UpperCamelCase (optionally Type+Domain) for C++ filenames: {path}', file=sys.stderr)
+            invalid_names = True
+
+    expected = Counter(path for path in tracked
+                       if path.startswith(('src/app/', 'src/shared/', 'src/models/')) and path.endswith('.cc'))
     cmake = (ROOT / 'cmake/files.cmake').read_text(encoding='utf-8')
     listed = Counter(re.findall(r'^\s*"?([\w./+\-]+\.cc)"?\s*$', cmake, re.MULTILINE))
     for path in sorted(expected - listed):
         print(f'Missing from cmake/files.cmake: {path}', file=sys.stderr)
     for path in sorted(listed - expected):
         print(f'Unknown or duplicate entry in cmake/files.cmake: {path}', file=sys.stderr)
-    return int(expected != listed)
+    return int(invalid_names or expected != listed)
 
 
 if __name__ == '__main__':

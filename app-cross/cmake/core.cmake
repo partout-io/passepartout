@@ -1,6 +1,5 @@
 # Portable application core, also used by the standalone tests.
 include_guard(GLOBAL)
-include("${CMAKE_CURRENT_LIST_DIR}/filenames.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/shared.cmake")
 
 # Shared application state and persistence
