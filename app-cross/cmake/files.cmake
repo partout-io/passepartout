@@ -1,0 +1,166 @@
+# Explicit target membership. Keep generated models separate from shared implementations.
+set(APP_SOURCES
+    src/app/Main.cc
+    src/app/platform/FileActivation.cc
+    src/app/platform/FileActivationInbox.cc
+    src/app/strings/Strings.cc
+    src/app/ui/PassepartoutApp.cc
+    src/app/ui/alerts/InteractiveLoginView.cc
+    src/app/ui/app/MainView.cc
+    src/app/ui/app/ProfileListView.cc
+    src/app/ui/diagnostics/DiagnosticsView.cc
+    src/app/ui/diagnostics/IssueReportView.cc
+    src/app/ui/diagnostics/LogFilesView.cc
+    src/app/ui/diagnostics/RuntimeLogView.cc
+    src/app/ui/extensions/Models+UI.cc
+    src/app/ui/extensions/StateObserver.cc
+    src/app/ui/platform/ConfigurationPicker.cc
+    src/app/ui/platform/Presentation.cc
+    src/app/ui/profile/ModuleDetailView.cc
+    src/app/ui/profile/ProfileCoordinator.cc
+    src/app/ui/profile/ProfileModuleList.cc
+    src/app/ui/profile/ProfileView.cc
+    src/app/ui/profile/modules/DNSView.cc
+    src/app/ui/profile/modules/HTTPProxyView.cc
+    src/app/ui/profile/modules/IPView.cc
+    src/app/ui/profile/modules/OnDemandView.cc
+    src/app/ui/profile/modules/OpenVPNCredentialsView.cc
+    src/app/ui/profile/modules/OpenVPNView.cc
+    src/app/ui/profile/modules/WireGuardView.cc
+    src/app/ui/settings/ChangelogView.cc
+    src/app/ui/settings/CreditsView.cc
+    src/app/ui/settings/LicenseView.cc
+    src/app/ui/settings/LinksView.cc
+    src/app/ui/settings/PreferencesView.cc
+    src/app/ui/settings/SettingsCoordinator.cc
+    src/app/ui/settings/SettingsView.cc
+    src/app/ui/settings/VersionView.cc
+    src/app/ui/theme/Theme.cc
+    src/app/ui/theme/ThemeButtonRow.cc
+    src/app/ui/theme/ThemeContentLink.cc
+    src/app/ui/theme/ThemeDetailView.cc
+    src/app/ui/theme/ThemeList.cc
+    src/app/ui/theme/ThemeLongContent.cc
+    src/app/ui/theme/ThemeModal.cc
+    src/app/ui/theme/ThemeSplitView.cc
+    src/app/ui/theme/ThemeTextList.cc
+)
+if(WIN32)
+    list(APPEND APP_SOURCES
+        src/app/ui/platform/WindowsConfigurationPicker.cc
+        src/app/ui/platform/WindowsURLLauncher.cc
+    )
+endif()
+set(CORE_SOURCES
+    "${PASSEPARTOUT_SRC}/app/business/extensions/AppConstantsExtensions.cc"
+    "${PASSEPARTOUT_SRC}/app/business/managers/ConfigManager.cc"
+    "${PASSEPARTOUT_SRC}/app/business/managers/ProfileManager.cc"
+    "${PASSEPARTOUT_SRC}/app/business/managers/VersionChecker.cc"
+    "${PASSEPARTOUT_SRC}/app/business/strategy/ConfigurationFiles.cc"
+    "${PASSEPARTOUT_SRC}/app/business/strategy/FakeTunnelStrategy.cc"
+    "${PASSEPARTOUT_SRC}/app/business/strategy/GitHubConfigStrategy.cc"
+    "${PASSEPARTOUT_SRC}/app/business/strategy/GitHubReleaseStrategy.cc"
+    "${PASSEPARTOUT_SRC}/app/business/strategy/HttpClient.cc"
+    "${PASSEPARTOUT_SRC}/app/business/strategy/OfflineHttpClient.cc"
+    "${PASSEPARTOUT_SRC}/app/business/strategy/PartoutWireGuardKeyGenerator.cc"
+    "${PASSEPARTOUT_SRC}/app/business/strategy/PreferencesStore.cc"
+    "${PASSEPARTOUT_SRC}/app/context/AppContext.cc"
+    "${PASSEPARTOUT_SRC}/app/context/AppLog.cc"
+    "${PASSEPARTOUT_SRC}/app/context/ContextExtensions.cc"
+    "${PASSEPARTOUT_SRC}/app/observables/AppError.cc"
+    "${PASSEPARTOUT_SRC}/app/observables/ConfigObservable.cc"
+    "${PASSEPARTOUT_SRC}/app/observables/CreditsObservable.cc"
+    "${PASSEPARTOUT_SRC}/app/observables/DiagnosticsObservable.cc"
+    "${PASSEPARTOUT_SRC}/app/observables/MainThread.cc"
+    "${PASSEPARTOUT_SRC}/app/observables/ProfileEditor.cc"
+    "${PASSEPARTOUT_SRC}/app/observables/ProfileObservable.cc"
+    "${PASSEPARTOUT_SRC}/app/observables/TunnelObservable.cc"
+    "${PASSEPARTOUT_SRC}/app/observables/UserPreferencesObservable.cc"
+    "${PASSEPARTOUT_SRC}/app/observables/VersionObservable.cc"
+    "${PASSEPARTOUT_SRC}/app/observables/Worker.cc"
+)
+if(WIN32)
+    list(APPEND CORE_SOURCES
+        "${PASSEPARTOUT_SRC}/app/business/platform/WindowsHttpClient.cc"
+        "${PASSEPARTOUT_SRC}/app/context/platform/WindowsIssueHandoff.cc"
+    )
+endif()
+set(SHARED_SOURCES
+    "${PASSEPARTOUT_SRC}/shared/business/extensions/Models+Business.cc"
+    "${PASSEPARTOUT_SRC}/shared/business/models/InteractiveLogin.cc"
+    "${PASSEPARTOUT_SRC}/shared/business/strategy/FilePreferencesRepository.cc"
+    "${PASSEPARTOUT_SRC}/shared/business/strategy/FileProfileRepository.cc"
+    "${PASSEPARTOUT_SRC}/shared/context/CrossConstants.cc"
+    "${PASSEPARTOUT_SRC}/shared/context/Storage.cc"
+    "${PASSEPARTOUT_SRC}/shared/context/ThreadContext.cc"
+    "${PASSEPARTOUT_SRC}/shared/context/WindowsPreferencesRepository.cc"
+    "${PASSEPARTOUT_SRC}/shared/strings/Catalog.cc"
+    "${PASSEPARTOUT_SRC}/shared/strings/ErrorKeys.cc"
+)
+set(MODEL_SOURCES
+    "${PASSEPARTOUT_SRC}/models/AppBundle.cc"
+    "${PASSEPARTOUT_SRC}/models/AppConfiguration.cc"
+    "${PASSEPARTOUT_SRC}/models/AppConstants.cc"
+    "${PASSEPARTOUT_SRC}/models/AppConstantsTunnelVerificationParameters.cc"
+    "${PASSEPARTOUT_SRC}/models/AppConstants_containers.cc"
+    "${PASSEPARTOUT_SRC}/models/AppConstants_emails.cc"
+    "${PASSEPARTOUT_SRC}/models/AppConstants_emails_recipients.cc"
+    "${PASSEPARTOUT_SRC}/models/AppConstants_formats.cc"
+    "${PASSEPARTOUT_SRC}/models/AppConstants_github.cc"
+    "${PASSEPARTOUT_SRC}/models/AppConstants_iap.cc"
+    "${PASSEPARTOUT_SRC}/models/AppConstants_log.cc"
+    "${PASSEPARTOUT_SRC}/models/AppConstants_log_filenames.cc"
+    "${PASSEPARTOUT_SRC}/models/AppConstants_log_format.cc"
+    "${PASSEPARTOUT_SRC}/models/AppConstants_tunnel.cc"
+    "${PASSEPARTOUT_SRC}/models/AppConstants_tunnel_verification.cc"
+    "${PASSEPARTOUT_SRC}/models/AppConstants_url.cc"
+    "${PASSEPARTOUT_SRC}/models/AppConstants_webReceiver.cc"
+    "${PASSEPARTOUT_SRC}/models/AppConstants_websites.cc"
+    "${PASSEPARTOUT_SRC}/models/AppErrorCode.cc"
+    "${PASSEPARTOUT_SRC}/models/AppFeature.cc"
+    "${PASSEPARTOUT_SRC}/models/AppPreferenceKey.cc"
+    "${PASSEPARTOUT_SRC}/models/AppPreferences.cc"
+    "${PASSEPARTOUT_SRC}/models/AppProfileHeader.cc"
+    "${PASSEPARTOUT_SRC}/models/AppProfileStatus.cc"
+    "${PASSEPARTOUT_SRC}/models/AppTunnelInfo.cc"
+    "${PASSEPARTOUT_SRC}/models/AppUserLevel.cc"
+    "${PASSEPARTOUT_SRC}/models/ChangelogEntry.cc"
+    "${PASSEPARTOUT_SRC}/models/ConfigBundleConfig.cc"
+    "${PASSEPARTOUT_SRC}/models/ConfigEventRefresh.cc"
+    "${PASSEPARTOUT_SRC}/models/ConfigFlag.cc"
+    "${PASSEPARTOUT_SRC}/models/Credits.cc"
+    "${PASSEPARTOUT_SRC}/models/Credits_licenses_inner.cc"
+    "${PASSEPARTOUT_SRC}/models/Credits_notices_inner.cc"
+    "${PASSEPARTOUT_SRC}/models/DistributionTarget.cc"
+    "${PASSEPARTOUT_SRC}/models/Event.cc"
+    "${PASSEPARTOUT_SRC}/models/ExperimentalPreferences.cc"
+    "${PASSEPARTOUT_SRC}/models/IAPEventEligibleFeatures.cc"
+    "${PASSEPARTOUT_SRC}/models/IAPEventLoadReceipt.cc"
+    "${PASSEPARTOUT_SRC}/models/IAPEventNewReceipt.cc"
+    "${PASSEPARTOUT_SRC}/models/IAPEventStatus.cc"
+    "${PASSEPARTOUT_SRC}/models/Issue.cc"
+    "${PASSEPARTOUT_SRC}/models/IssueAttachment.cc"
+    "${PASSEPARTOUT_SRC}/models/MixedEventShouldReconnect.cc"
+    "${PASSEPARTOUT_SRC}/models/OriginalPurchase.cc"
+    "${PASSEPARTOUT_SRC}/models/Platform.cc"
+    "${PASSEPARTOUT_SRC}/models/ProfileEventChangeRemoteImporting.cc"
+    "${PASSEPARTOUT_SRC}/models/ProfileEventDelete.cc"
+    "${PASSEPARTOUT_SRC}/models/ProfileEventLocalProfiles.cc"
+    "${PASSEPARTOUT_SRC}/models/ProfileEventReady.cc"
+    "${PASSEPARTOUT_SRC}/models/ProfileEventRefresh.cc"
+    "${PASSEPARTOUT_SRC}/models/ProfileEventSave.cc"
+    "${PASSEPARTOUT_SRC}/models/ProfileEventStartRemoteImport.cc"
+    "${PASSEPARTOUT_SRC}/models/ProfileEventStopRemoteImport.cc"
+    "${PASSEPARTOUT_SRC}/models/ProfileSharingFlag.cc"
+    "${PASSEPARTOUT_SRC}/models/ProfileTransfer.cc"
+    "${PASSEPARTOUT_SRC}/models/ProviderInfo.cc"
+    "${PASSEPARTOUT_SRC}/models/SemanticVersion.cc"
+    "${PASSEPARTOUT_SRC}/models/VersionEventNew.cc"
+    "${PASSEPARTOUT_SRC}/models/VersionRelease.cc"
+    "${PASSEPARTOUT_SRC}/models/WebFileUpload.cc"
+    "${PASSEPARTOUT_SRC}/models/WebReceiverEventNewUpload.cc"
+    "${PASSEPARTOUT_SRC}/models/WebReceiverEventStart.cc"
+    "${PASSEPARTOUT_SRC}/models/WebReceiverEventStop.cc"
+    "${PASSEPARTOUT_SRC}/models/WebReceiverEventUploadFailure.cc"
+    "${PASSEPARTOUT_SRC}/models/WebsiteWithPasscode.cc"
+)

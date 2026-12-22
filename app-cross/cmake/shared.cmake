@@ -2,10 +2,10 @@ include_guard(GLOBAL)
 include("${CMAKE_CURRENT_LIST_DIR}/files.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/models.cmake")
 
-set(APP_CONSTANTS_PATH "${CMAKE_CURRENT_LIST_DIR}/../resources/constants.json")
+set(APP_CONSTANTS_PATH "${PASSEPARTOUT_ROOT}/../resources/constants.json")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${APP_CONSTANTS_PATH}")
 file(READ "${APP_CONSTANTS_PATH}" APP_CONSTANTS_JSON)
-configure_file("${CMAKE_CURRENT_LIST_DIR}/shared/context/AppConstantsResource.h.in"
+configure_file("${PASSEPARTOUT_SRC}/shared/context/AppConstantsResource.h.in"
     "${CMAKE_CURRENT_BINARY_DIR}/generated/AppConstantsResource.h" @ONLY)
 
 add_library(passepartout-shared STATIC ${SHARED_SOURCES})

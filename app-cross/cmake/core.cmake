@@ -1,10 +1,13 @@
 # Shared application identity and portable core setup.
 include_guard(GLOBAL)
+get_filename_component(PASSEPARTOUT_ROOT "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
+set(PASSEPARTOUT_SRC "${PASSEPARTOUT_ROOT}/src")
+
 # App version and shared builds/<build> identity are independent of MSIX revisions.
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_LIST_DIR}/version.txt" "${CMAKE_CURRENT_LIST_DIR}/build.txt")
-file(READ "${CMAKE_CURRENT_LIST_DIR}/version.txt" PASSEPARTOUT_APP_VERSION)
-file(READ "${CMAKE_CURRENT_LIST_DIR}/build.txt" PASSEPARTOUT_APP_BUILD)
+    "${PASSEPARTOUT_ROOT}/version.txt" "${PASSEPARTOUT_ROOT}/build.txt")
+file(READ "${PASSEPARTOUT_ROOT}/version.txt" PASSEPARTOUT_APP_VERSION)
+file(READ "${PASSEPARTOUT_ROOT}/build.txt" PASSEPARTOUT_APP_BUILD)
 string(STRIP "${PASSEPARTOUT_APP_VERSION}" PASSEPARTOUT_APP_VERSION)
 string(STRIP "${PASSEPARTOUT_APP_BUILD}" PASSEPARTOUT_APP_BUILD)
 if(NOT PASSEPARTOUT_APP_VERSION MATCHES "^[0-9]+\\.[0-9]+\\.[0-9]+$")
@@ -29,12 +32,12 @@ function(configure_application_core)
     # Shared application state and persistence
     find_package(Threads REQUIRED)
 
-    set(APP_CREDITS_PATH "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../resources/credits.json")
-    set(APP_ISSUE_PATH "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../resources/issue.txt")
+    set(APP_CREDITS_PATH "${PASSEPARTOUT_ROOT}/../resources/credits.json")
+    set(APP_ISSUE_PATH "${PASSEPARTOUT_ROOT}/../resources/issue.txt")
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${APP_CREDITS_PATH}" "${APP_ISSUE_PATH}")
     file(READ "${APP_CREDITS_PATH}" APP_CREDITS_JSON)
     file(READ "${APP_ISSUE_PATH}" APP_ISSUE_TEMPLATE)
-    configure_file("${CMAKE_CURRENT_FUNCTION_LIST_DIR}/app/context/SettingsResources.h.in"
+    configure_file("${PASSEPARTOUT_SRC}/app/context/SettingsResources.h.in"
         "${CMAKE_CURRENT_BINARY_DIR}/generated/SettingsResources.h" @ONLY)
 
     add_library(passepartout-core STATIC ${CORE_SOURCES})
@@ -49,7 +52,7 @@ function(configure_application_core)
     if(WIN32)
         target_link_libraries(passepartout-core PRIVATE ole32)
     endif()
-    target_include_directories(passepartout-core PUBLIC "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/app"
+    target_include_directories(passepartout-core PUBLIC "${PASSEPARTOUT_SRC}/app"
         "${CMAKE_CURRENT_BINARY_DIR}/generated")
 
     if(MSVC)

@@ -1,14 +1,14 @@
 // SPDX-FileCopyrightText: 2026 Davide De Rosa
 // SPDX-License-Identifier: GPL-3.0
-#include "../models/AppProfileHeader.h"
-#include "../models/AppPreferences.h"
+#include "../src/models/AppProfileHeader.h"
+#include "../src/models/AppPreferences.h"
 #include <partout/models/OnDemandModule.h>
-#include "../models/AppTunnelInfo.h"
-#include "../models/Event.h"
-#include "../models/Platform.h"
-#include "../models/ProfileEventDelete.h"
-#include "../models/ProfileEventSave.h"
-#include "../shared/UnimplementedFeatures.h"
+#include "../src/models/AppTunnelInfo.h"
+#include "../src/models/Event.h"
+#include "../src/models/Platform.h"
+#include "../src/models/ProfileEventDelete.h"
+#include "../src/models/ProfileEventSave.h"
+#include "../src/shared/UnimplementedFeatures.h"
 #include <cassert>
 #include <type_traits>
 

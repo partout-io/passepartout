@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #pragma once
-#include "../shared/context/CrossConstants.h"
+#include "../src/shared/context/CrossConstants.h"
 #include "observables/ProfileObservable.h"
 #include "observables/TunnelObservable.h"
 

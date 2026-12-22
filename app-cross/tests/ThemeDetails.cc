@@ -1,18 +1,18 @@
 // SPDX-FileCopyrightText: 2026 Davide De Rosa
 // SPDX-License-Identifier: GPL-3.0
 
-#include "../shared/context/ThreadContext.h"
+#include "../src/shared/context/ThreadContext.h"
 #include "ErrorPipeline.h"
-#include "../app/ui/extensions/StateObserver.h"
-#include "../app/ui/theme/ThemeDetailView.h"
-#include "../app/ui/profile/modules/DNSView.h"
-#include "../app/ui/profile/modules/OpenVPNView.h"
-#include "../app/ui/theme/ThemeLongContent.h"
-#include "../app/strings/Strings.h"
-#include "../app/ui/extensions/Models+UI.h"
-#include "../app/ui/settings/SettingsView.h"
-#include "../app/ui/diagnostics/IssueReportView.h"
-#include "../app/ui/theme/ThemeModal.h"
+#include "../src/app/ui/extensions/StateObserver.h"
+#include "../src/app/ui/theme/ThemeDetailView.h"
+#include "../src/app/ui/profile/modules/DNSView.h"
+#include "../src/app/ui/profile/modules/OpenVPNView.h"
+#include "../src/app/ui/theme/ThemeLongContent.h"
+#include "../src/app/strings/Strings.h"
+#include "../src/app/ui/extensions/Models+UI.h"
+#include "../src/app/ui/settings/SettingsView.h"
+#include "../src/app/ui/diagnostics/IssueReportView.h"
+#include "../src/app/ui/theme/ThemeModal.h"
 #include <cstdio>
 #include <cstdlib>
 #include <wx/simplebook.h>

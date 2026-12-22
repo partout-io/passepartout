@@ -97,7 +97,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--source-directory', type=Path,
                         default=root.parent / 'app-apple/Sources/AppStrings/Resources')
-    parser.add_argument('--output-path', type=Path, default=root / 'shared/strings/strings.inc')
+    parser.add_argument('--output-path', type=Path, default=root / 'src/shared/strings/strings.inc')
     parser.add_argument('--keys-path', type=Path)
     args = parser.parse_args()
     generate(args.source_directory, args.output_path,
