@@ -12,7 +12,6 @@ if(POLICY CMP0177)
     set(CMAKE_POLICY_DEFAULT_CMP0177 NEW)
 endif()
 project(Passepartout LANGUAGES C CXX)
-include("cmake/core.cmake")
 
 # No target uses C++ modules, including the C++20 WinRT bridge. Avoid
 # unnecessary dyndep scanning, which can assert in Ninja on rebuilds.
@@ -81,7 +80,7 @@ endfunction()
 
 # Desktop application (optional)
 if(BUILD_APP)
-    configure_application_core()
+    include("cmake/core.cmake")
     add_executable(passepartout ${APP_SOURCES})
     target_link_partout_runtime(passepartout)
     target_link_libraries(passepartout PRIVATE passepartout-core)
@@ -90,7 +89,7 @@ if(BUILD_APP)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${PASSEPARTOUT_APP_ICON}")
     file(READ "${PASSEPARTOUT_APP_ICON}" APP_ICON_HEX HEX)
     string(REGEX REPLACE "(..)" "0x\\1," APP_ICON_BYTES "${APP_ICON_HEX}")
-    configure_file("${PASSEPARTOUT_SRC}/app/ui/theme/AppIconResource.h.in"
+    configure_file("src/app/ui/theme/AppIconResource.h.in"
         "${CMAKE_CURRENT_BINARY_DIR}/generated/AppIconResource.h" @ONLY)
 
     # Load wxWidgets only for the desktop application.
@@ -155,6 +154,9 @@ if(BUILD_APP)
                 "${CMAKE_INSTALL_PREFIX};$<TARGET_PROPERTY:wxWidgets::wxWidgets,INTERFACE_LINK_DIRECTORIES>")
         ]])
     endif()
+elseif(WIN32)
+    # The plugin also needs shared storage in tunnel-only builds.
+    include("cmake/shared.cmake")
 endif()
 
 # Tunnel executable (always built)

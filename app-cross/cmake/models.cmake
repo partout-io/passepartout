@@ -1,6 +1,5 @@
 # Generated contracts shared by the desktop app and tunnel plugin.
 include_guard(GLOBAL)
-include("${CMAKE_CURRENT_LIST_DIR}/files.cmake")
 
 # Configuration
 option(PASSEPARTOUT_MODEL_UNITY_BUILD "Batch generated model compilation" ON)
@@ -8,7 +7,7 @@ option(PASSEPARTOUT_MODEL_UNITY_BUILD "Batch generated model compilation" ON)
 # Generated application models
 add_library(passepartout-models STATIC ${MODEL_SOURCES})
 target_compile_features(passepartout-models PUBLIC cxx_std_17)
-target_include_directories(passepartout-models PUBLIC "${PASSEPARTOUT_SRC}/models")
+target_include_directories(passepartout-models PUBLIC "${CMAKE_CURRENT_LIST_DIR}/../src/models")
 target_link_libraries(passepartout-models PUBLIC Partout::Partout)
 target_precompile_headers(passepartout-models PRIVATE <partout/Json.h>)
 

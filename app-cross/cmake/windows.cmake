@@ -57,8 +57,8 @@ function(configure_windows_targets)
 
     # The host loads the plugin dynamically; only the plugin links to Partout.
     add_library(passepartout-vpnplugin SHARED
-        "${PASSEPARTOUT_SRC}/tunnel/windows/Plugin.cc"
-        "${PASSEPARTOUT_SRC}/tunnel/windows/plugin.def"
+        "src/tunnel/windows/Plugin.cc"
+        "src/tunnel/windows/plugin.def"
     )
     foreach(PLUGIN_TARGET IN ITEMS passepartout-vpnplugin passepartout-tunnel)
         set_target_properties(${PLUGIN_TARGET} PROPERTIES
@@ -77,7 +77,6 @@ function(configure_windows_targets)
         target_link_libraries(${PLUGIN_TARGET} PRIVATE windowsapp runtimeobject)
     endforeach()
     target_compile_options(passepartout-vpnplugin PRIVATE /utf-8)
-    include("${CMAKE_CURRENT_FUNCTION_LIST_DIR}/shared.cmake")
     target_link_libraries(passepartout-vpnplugin PRIVATE passepartout-shared)
     target_link_options(passepartout-vpnplugin PRIVATE /OPT:REF)
     target_link_partout_runtime(passepartout-vpnplugin)
@@ -132,7 +131,7 @@ function(configure_windows_targets)
     # Generate identity headers for the host and plugin, including host-only builds.
     set(PASSEPARTOUT_PLUGIN_FILE "$<TARGET_FILE_NAME:passepartout-vpnplugin>")
     set(PASSEPARTOUT_TUNNEL_FILE "$<TARGET_FILE_NAME:passepartout-tunnel>")
-    configure_file("${PASSEPARTOUT_SRC}/windows/PackageConstants.h.in"
+    configure_file("src/windows/PackageConstants.h.in"
         "${CMAKE_CURRENT_BINARY_DIR}/PackageConstants.h.in" @ONLY)
     file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/$<CONFIG>/PackageConstants.h"
         INPUT "${CMAKE_CURRENT_BINARY_DIR}/PackageConstants.h.in")
@@ -145,11 +144,11 @@ function(configure_windows_targets)
 
     # Full application package: desktop activation, MSIX manifest, and assets.
     set(PASSEPARTOUT_FRONTEND_FILE "$<TARGET_FILE_NAME:passepartout>")
-    configure_file("${PASSEPARTOUT_SRC}/windows/frontend.manifest.in"
+    configure_file("src/windows/frontend.manifest.in"
         "${CMAKE_CURRENT_BINARY_DIR}/frontend.manifest" @ONLY)
     target_sources(passepartout PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/frontend.manifest")
 
-    configure_file("${PASSEPARTOUT_SRC}/windows/AppxManifest.xml.in"
+    configure_file("src/windows/AppxManifest.xml.in"
         "${CMAKE_CURRENT_BINARY_DIR}/AppxManifest.xml.in" @ONLY)
     file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/AppxManifest.xml"
         INPUT "${CMAKE_CURRENT_BINARY_DIR}/AppxManifest.xml.in")

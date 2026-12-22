@@ -17,8 +17,7 @@ set(PP_TEST_CPP_RUNTIME OFF)
 set(PP_TEST_WINRT_RUNTIME OFF)
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../../partout" partout)
 
-include("${CMAKE_CURRENT_SOURCE_DIR}/../cmake/core.cmake")
-configure_application_core()
+include("../cmake/core.cmake")
 
 # Keep generated C++ warning-clean in the standalone regression build.
 if(MSVC)

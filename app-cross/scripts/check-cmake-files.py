@@ -17,7 +17,6 @@ def main():
     ).split('\0')
     expected = Counter(path for path in tracked if path.endswith('.cc'))
     cmake = (ROOT / 'cmake/files.cmake').read_text(encoding='utf-8')
-    cmake = cmake.replace('${PASSEPARTOUT_SRC}/', 'src/')
     listed = Counter(re.findall(r'^\s*"?([\w./+\-]+\.cc)"?\s*$', cmake, re.MULTILINE))
     for path in sorted(expected - listed):
         print(f'Missing from cmake/files.cmake: {path}', file=sys.stderr)
