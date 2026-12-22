@@ -22,7 +22,7 @@
 #include <string_view>
 
 #include "../../shared/business/strategy/FileProfileRepository.h"
-#include <partout/winrt/ProfileConfiguration.h>
+#include <partout/winrt/WinRTTunnelStrategy.h>
 #include <windows.h>
 #include <winstring.h>
 
@@ -80,9 +80,10 @@ Partout::Models::TaggedProfile ReadProfile(
     const std::filesystem::path &profile_directory
 ) {
     try {
-        const auto id = Partout::WinRT::ProfileConfiguration::DecodeId(channel.Configuration().CustomField());
-        if (!id) throw winrt::hresult_invalid_argument();
-        return Passepartout::FileProfileRepository::Fetch(profile_directory, *id);
+        const auto coder = Partout::WinRTTunnelStrategy::Coder::Default();
+        const auto profile = coder.decode(channel.Configuration().CustomField());
+        if (!profile) throw winrt::hresult_invalid_argument();
+        return Passepartout::FileProfileRepository::Fetch(profile_directory, profile->id);
     } catch (...) {
         // Parser exceptions can include profile contents. Expose only a fixed message.
         throw winrt::hresult_invalid_argument(L"Missing or invalid PartoutProfile configuration.");
