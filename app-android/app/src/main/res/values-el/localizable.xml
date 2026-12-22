@@ -373,6 +373,7 @@
     <string name="alerts_providers_missing_server_message">Δεν έχει επιλεγεί διακομιστής παρόχου. Επιλέξτε έναν διακομιστή προορισμού στη συσκευή σας iOS/macOS.</string>
     <string name="errors_app_corrupt_provider_module">Δεν ήταν δυνατή η σύνδεση στον διακομιστή παρόχου (λόγος=%1$s).</string>
     <string name="errors_app_duplicate">Δεν ήταν δυνατή η αντιγραφή του προφίλ \'%1$s\'.</string>
+    <string name="errors_app_duplicate_profile_name">Υπάρχει ήδη προφίλ VPN με αυτό το όνομα. Μετονομάστε αυτό το προφίλ και δοκιμάστε ξανά.</string>
     <string name="errors_app_empty_products">Δεν ήταν δυνατή η ανάκτηση προϊόντων, παρακαλώ δοκιμάστε αργότερα.</string>
     <string name="errors_app_empty_profile_name">Το όνομα του προφίλ είναι κενό.</string>
     <string name="errors_app_encoding">Δεν ήταν δυνατή η επεξεργασία των δεδομένων.</string>

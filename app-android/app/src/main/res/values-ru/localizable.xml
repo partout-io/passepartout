@@ -373,6 +373,7 @@
     <string name="alerts_providers_missing_server_message">Не выбран сервер поставщика. Выберите целевой сервер на вашем устройстве iOS/macOS.</string>
     <string name="errors_app_corrupt_provider_module">Не удалось подключиться к серверу поставщика (причина=%1$s).</string>
     <string name="errors_app_duplicate">Не удалось дублировать профиль \'%1$s\'.</string>
+    <string name="errors_app_duplicate_profile_name">Профиль VPN с таким именем уже существует. Переименуйте этот профиль и повторите попытку.</string>
     <string name="errors_app_empty_products">Не удалось получить продукты, повторите позже.</string>
     <string name="errors_app_empty_profile_name">Имя профиля пустое.</string>
     <string name="errors_app_encoding">Не удалось обработать данные.</string>

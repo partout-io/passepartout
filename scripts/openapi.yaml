@@ -267,6 +267,7 @@ components:
       - emptyProducts
       - emptyProfileName
       - encoding
+      - existingProfileName
       - importError
       - incompatibleModules
       - incompleteModule
@@ -300,6 +301,7 @@ components:
       - emptyProducts
       - emptyProfileName
       - encoding
+      - existingProfileName
       - importError
       - incompatibleModules
       - incompleteModule

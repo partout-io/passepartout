@@ -95,7 +95,7 @@ void ProfileObservable::SaveEditor(std::shared_ptr<ProfileEditor> editor) {
         try {
             manager_.Update(original, draft);
         } catch (...) {
-            failure = AppError::FromCurrentException();
+            failure = AppError::FromCurrentProfileException();
             if (!failure->IsCancellation()) AppLog::Append(AppLog::Level::error, AppLog::Category::profiles, failure->DiagnosticCode());
         }
         delivery_.Post([weak_editor, failure] {
@@ -178,7 +178,7 @@ void ProfileObservable::ImportFiles(std::shared_ptr<const ConfigurationFiles> fi
                 source = files->Read(index);
                 manager_.ImportText(source->text, source->name);
             } catch (...) {
-                const auto error = AppError::FromCurrentException();
+                const auto error = AppError::FromCurrentProfileException();
                 if (error.IsCancellation()) return;
                 const auto native = error.PartoutError();
                 if (source && native && native->RequiresPassphrase())
@@ -204,11 +204,11 @@ void ProfileObservable::SubmitPassphrase(std::string passphrase) {
         try {
             manager_.ImportText(source.text, source.name, passphrase);
         } catch (...) {
-            const auto error = AppError::FromCurrentException();
+            const auto error = AppError::FromCurrentProfileException();
             const auto native = error.PartoutError();
             const bool retry = native && native->RequiresPassphrase();
             delivery_.Post([this, retry] { FinishPassphrase(!retry); });
-            if (!retry) throw;
+            if (!retry) throw error;
             return;
         }
         delivery_.Post([this] { FinishPassphrase(true); });

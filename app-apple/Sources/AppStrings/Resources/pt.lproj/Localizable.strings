@@ -37,6 +37,7 @@
 "entities.ui.system_appearance.system" = "Sistema";
 "errors.app.corrupt_provider_module" = "Não foi possível conectar ao servidor do provedor (motivo=%@).";
 "errors.app.duplicate" = "Não foi possível duplicar o perfil '%@'.";
+"errors.app.duplicate_profile_name" = "Já existe um perfil VPN com este nome. Altere o nome deste perfil e tente novamente.";
 "errors.app.empty_products" = "Não foi possível buscar os produtos, tente novamente mais tarde.";
 "errors.app.empty_profile_name" = "O nome do perfil está vazio.";
 "errors.app.encoding" = "Não foi possível processar os dados.";
