@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #pragma once
+#include "../shared/context/CrossConstants.h"
 #include "observables/ProfileObservable.h"
 #include "observables/TunnelObservable.h"
 
@@ -11,7 +12,7 @@ namespace Passepartout::Tests {
 class ObservableFixture final {
 public:
     ObservableFixture(std::unique_ptr<ProfileRepository> repository, ProfileImporter importer,
-                      std::unique_ptr<Partout::Tunnel> tunnel
+                      std::unique_ptr<Partout::Tunnel> tunnel, CrossConstantsType::Imports imports = {}
     );
     ~ObservableFixture();
     void ClearOperationErrors();

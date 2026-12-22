@@ -24,5 +24,6 @@ public:
     virtual void Cancel() = 0;
 };
 
-std::unique_ptr<ConfigurationPicker> MakeConfigurationPicker(wxWindow &owner);
+struct CrossConstantsType;
+std::unique_ptr<ConfigurationPicker> MakeConfigurationPicker(wxWindow &owner, const CrossConstantsType &constants);
 }

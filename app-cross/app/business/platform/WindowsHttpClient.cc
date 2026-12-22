@@ -39,12 +39,6 @@ HttpClient::HttpClient(std::chrono::milliseconds timeout) : timeout_(timeout) {}
 
 std::string HttpClient::Get(const std::string &url) {
     if (canceled_.load()) throw HttpClientException(HttpClientException::Code::Cancelled);
-    winrt::init_apartment(winrt::apartment_type::multi_threaded);
-    struct Apartment {
-        ~Apartment() {
-            winrt::uninit_apartment();
-        }
-    } apartment;
     using namespace winrt::Windows;
     const Foundation::Uri uri(winrt::to_hstring(url));
     if (uri.SchemeName() != L"https") throw HttpClientException(HttpClientException::Code::RequestFailed);

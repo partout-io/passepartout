@@ -3,10 +3,10 @@
 
 #include "WindowsConfigurationPicker.h"
 #include "../../../shared/business/extensions/Models+Business.h"
+#include "../../../shared/context/Storage.h"
 #include "../../business/strategy/ConfigurationFiles.h"
 #include "../extensions/Models+UI.h"
 #include <shobjidl.h>
-#include <roapi.h>
 #include <winrt/Windows.Foundation.Collections.h>
 #include <winrt/Windows.Storage.h>
 #include <winrt/Windows.Storage.Pickers.h>
@@ -16,17 +16,18 @@
 
 namespace {
 using Passepartout::StorageException;
-constexpr wchar_t ImportFolder[] = L"configuration-imports";
-constexpr std::uint32_t MaxBytes = 1024 * 1024;
 
 struct RequestDirectory {
-    explicit RequestDirectory(std::filesystem::path value) : path(std::move(value)) {}
+    RequestDirectory(const std::wstring &folder, const std::wstring &request)
+        : temporary(Passepartout::TemporaryDirectory()), import_directory(folder), path(temporary / folder / request) {}
 
     ~RequestDirectory() {
         // The path is constructed locally from a generated ID.
         std::error_code error;
         std::filesystem::remove_all(path, error);
     }
+    const std::filesystem::path temporary;
+    const std::wstring import_directory;
     const std::filesystem::path path;
 };
 struct StagedFiles final : Passepartout::ConfigurationFiles {
@@ -61,19 +62,21 @@ std::wstring NewRequestId() {
 }
 
 Passepartout::ConfigurationPickerResult Collect(const winrt::Windows::Foundation::Collections::IVectorView<winrt::Windows::Storage::StorageFile> &files, const std::wstring &request,
-                                  const std::shared_ptr<RequestDirectory> &directory) {
+                                  const std::shared_ptr<RequestDirectory> &directory, std::uint32_t max_file_bytes) {
     if (!files || !files.Size()) return {};
     const auto count = files.Size();
-    const auto root = winrt::Windows::Storage::ApplicationData::Current().TemporaryFolder().CreateFolderAsync(
-        ImportFolder, winrt::Windows::Storage::CreationCollisionOption::OpenIfExists).get();
+    const auto temporary = winrt::Windows::Storage::StorageFolder::GetFolderFromPathAsync(
+        directory->temporary.native()).get();
+    const auto root = temporary.CreateFolderAsync(
+        directory->import_directory, winrt::Windows::Storage::CreationCollisionOption::OpenIfExists).get();
     const auto destination = root.CreateFolderAsync(request, winrt::Windows::Storage::CreationCollisionOption::FailIfExists).get();
-    auto selected = Passepartout::CollectConfigurationFiles(count, [&](std::size_t index) {
+    auto selected = Passepartout::CollectConfigurationFiles(count, max_file_bytes, [&](std::size_t index) {
         const auto file = files.GetAt(static_cast<std::uint32_t>(index));
         const auto stream = file.OpenReadAsync().get();
-        if (!stream.Size() || stream.Size() > MaxBytes) throw StorageException(StorageException::Code::InvalidFile);
-        const auto buffer = stream.ReadAsync(winrt::Windows::Storage::Streams::Buffer(MaxBytes + 1),
-            MaxBytes + 1, winrt::Windows::Storage::Streams::InputStreamOptions::None).get();
-        if (!buffer.Length() || buffer.Length() > MaxBytes) throw StorageException(StorageException::Code::InvalidFile);
+        if (!stream.Size() || stream.Size() > max_file_bytes) throw StorageException(StorageException::Code::InvalidFile);
+        const auto buffer = stream.ReadAsync(winrt::Windows::Storage::Streams::Buffer(max_file_bytes + 1),
+            max_file_bytes + 1, winrt::Windows::Storage::Streams::InputStreamOptions::None).get();
+        if (!buffer.Length() || buffer.Length() > max_file_bytes) throw StorageException(StorageException::Code::InvalidFile);
         const auto folder = destination.CreateFolderAsync(std::to_wstring(index)).get();
         const auto copy = folder.CreateFileAsync(file.Name()).get();
         winrt::Windows::Storage::FileIO::WriteBufferAsync(copy, buffer).get();
@@ -90,7 +93,8 @@ void ConfigurationPicker::SelectionState::Finish(ConfigurationPickerResult value
     if (!cancelled) result = std::move(value);
 }
 
-ConfigurationPicker::ConfigurationPicker(HWND owner) : owner_(owner) {}
+ConfigurationPicker::ConfigurationPicker(HWND owner, std::wstring import_directory, std::uint32_t max_file_bytes)
+    : owner_(owner), import_directory_(std::move(import_directory)), max_file_bytes_(max_file_bytes) {}
 
 ConfigurationPicker::~ConfigurationPicker() {
     Cancel();
@@ -101,29 +105,20 @@ void ConfigurationPicker::Start() {
     state_ = std::make_shared<SelectionState>();
     const auto state = state_;
     try {
-        // Balance WinRT initialization on the owner's STA thread.
-        winrt::check_hresult(RoInitialize(RO_INIT_SINGLETHREADED));
-        struct Apartment {
-            ~Apartment() {
-                RoUninitialize();
-            }
-        } apartment;
         const auto request = NewRequestId();
-        const auto temporary = winrt::Windows::Storage::ApplicationData::Current().TemporaryFolder().Path();
-        auto directory = std::make_shared<RequestDirectory>(
-            std::filesystem::path(temporary.c_str()) / ImportFolder / request);
+        auto directory = std::make_shared<RequestDirectory>(import_directory_, request);
         // Use the owner's native window without depending on its UI toolkit.
         winrt::Windows::Storage::Pickers::FileOpenPicker picker;
         winrt::check_hresult(picker.as<IInitializeWithWindow>()->Initialize(owner_));
         picker.FileTypeFilter().Append(L"*");
         operation_ = picker.PickMultipleFilesAsync();
-        operation_.Completed([state, directory, request](const auto &completed, auto) {
+        operation_.Completed([state, directory, request, max_file_bytes = max_file_bytes_](const auto &completed, auto) {
             // Completion may run on the STA. Keep filesystem I/O off the UI
             // thread and never capture the picker or its owner in callbacks.
             try {
-                winrt::Windows::System::Threading::ThreadPool::RunAsync([state, directory, request, completed](auto) {
+                winrt::Windows::System::Threading::ThreadPool::RunAsync([state, directory, request, max_file_bytes, completed](auto) {
                     try {
-                        state->Finish(Collect(completed.GetResults(), request, directory));
+                        state->Finish(Collect(completed.GetResults(), request, directory, max_file_bytes));
                     } catch (...) {
                         state->Finish({nullptr, true});
                     }

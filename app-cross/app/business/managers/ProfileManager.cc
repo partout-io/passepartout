@@ -10,8 +10,8 @@ namespace Passepartout {
 ProfileManagerException::ProfileManagerException(Code value, std::string id)
     : code(value), profile_id(std::move(id)) {}
 
-ProfileManager::ProfileManager(std::unique_ptr<ProfileRepository> repository, ProfileImporter importer)
-    : repository_(std::move(repository)), importer_(std::move(importer)) {}
+ProfileManager::ProfileManager(std::unique_ptr<ProfileRepository> repository, ProfileImporter importer, std::size_t max_file_bytes)
+    : repository_(std::move(repository)), importer_(std::move(importer)), max_file_bytes_(max_file_bytes) {}
 
 void ProfileManager::Load() {
     auto profiles = repository_->Fetch();
@@ -21,13 +21,13 @@ void ProfileManager::Load() {
 }
 
 Profile ProfileManager::Import(const std::filesystem::path &path) {
-    const auto source = ConfigurationSource::FromFile(path);
+    const auto source = ConfigurationSource::FromFile(path, max_file_bytes_);
     return ImportText(source.text, source.name);
 }
 
 Profile ProfileManager::ImportText(const std::string &text, const std::string &name, const std::optional<std::string> &passphrase) {
     if (!loaded_) throw ProfileManagerException(ProfileManagerException::Code::NotLoaded, {});
-    if (text.empty() || text.size() > Files::MaxTextBytes || text.find('\0') != std::string::npos)
+    if (text.empty() || text.size() > max_file_bytes_ || text.find('\0') != std::string::npos)
         throw ProfileException(ProfileException::Code::BinaryConfiguration);
     auto profile = importer_(text, name, passphrase);
     if (profile.name.empty()) profile.name = name;

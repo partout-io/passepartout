@@ -3,7 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "Worker.h"
+#include "../context/AppLog.h"
+#include "../../shared/context/ThreadContext.h"
 #include <algorithm>
+#include <exception>
+#include <optional>
 
 namespace Passepartout {
 Worker::Worker(std::function<void()> cancel) : cancel_(std::move(cancel)), worker_([this] {
@@ -77,6 +81,14 @@ bool Worker::WaitIdle(std::chrono::milliseconds timeout) {
 }
 
 void Worker::Run() {
+    std::optional<ThreadContext> context;
+    try {
+        context.emplace(ThreadContext::Mode::worker);
+    } catch (...) {
+        AppLog::Append(AppLog::Level::error, AppLog::Category::core, "Unable to initialize the worker thread apartment");
+        AppLog::Flush();
+        std::terminate();
+    }
     {
         std::lock_guard lock(mutex_);
         worker_id_ = std::this_thread::get_id();

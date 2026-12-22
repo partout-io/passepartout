@@ -4,7 +4,6 @@
 
 #pragma once
 #include "PreferencesRepository.h"
-#include <filesystem>
 
 namespace Passepartout {
 class FilePreferencesRepository final : public PreferencesRepository {

@@ -127,7 +127,7 @@ void Write(const std::filesystem::path &path, const std::string &content);
 }
 
 namespace Passepartout::Issues {
-std::string Subject(const Models::Issue &issue);
+std::string Subject(const Models::Issue &issue, const std::string &app_name);
 std::string Body(const Models::Issue &issue, const std::string &text);
 }
 

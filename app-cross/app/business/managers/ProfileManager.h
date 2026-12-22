@@ -31,7 +31,8 @@ using ProfileImporter = std::function<Profile(const std::string &, const std::st
 class ProfileManager final {
 public:
     EventEmitter<const Models::Event &> events;
-    ProfileManager(std::unique_ptr<ProfileRepository> repository, ProfileImporter importer);
+    ProfileManager(std::unique_ptr<ProfileRepository> repository, ProfileImporter importer, std::size_t max_file_bytes);
+    std::size_t MaxFileBytes() const { return max_file_bytes_; }
     void Load();
     Profile Import(const std::filesystem::path &path);
     Profile ImportText(const std::string &text, const std::string &name, const std::optional<std::string> &passphrase = {});
@@ -42,6 +43,7 @@ public:
 private:
     std::unique_ptr<ProfileRepository> repository_;
     ProfileImporter importer_;
+    const std::size_t max_file_bytes_;
     std::vector<Profile> profiles_;
     bool loaded_ = false;
 };

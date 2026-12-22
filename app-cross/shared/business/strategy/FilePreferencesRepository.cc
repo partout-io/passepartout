@@ -2,10 +2,20 @@
 //
 // SPDX-License-Identifier: GPL-3.0
 
-#include "../../../shared/business/extensions/Models+Business.h"
+#include "../extensions/Models+Business.h"
+#include "../../context/CrossConstants.h"
 #include "FilePreferencesRepository.h"
 
 namespace Passepartout {
+#ifndef _WIN32
+std::unique_ptr<PreferencesRepository> MakePreferencesRepository(
+    const std::filesystem::path &directory,
+    const CrossConstantsType &constants
+) {
+    return std::make_unique<FilePreferencesRepository>(directory / constants.storage.preferences_file);
+}
+#endif
+
 FilePreferencesRepository::FilePreferencesRepository(std::filesystem::path path) : path_(std::move(path)) {
     std::filesystem::create_directories(path_.parent_path());
 }
