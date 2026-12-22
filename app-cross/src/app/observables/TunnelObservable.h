@@ -34,7 +34,7 @@ public:
     };
 
 
-    TunnelObservable(Worker &executor, std::unique_ptr<Partout::Tunnel> tunnel, ProfileManager &profiles);
+    TunnelObservable(Worker &executor, Partout::Tunnel &tunnel, ProfileManager &profiles);
     ~TunnelObservable();
     void Cancel();
     // Returns a login request without connecting when credentials are needed.
@@ -46,14 +46,13 @@ public:
 private:
     MainThread delivery_;
     void OnUpdate(const Models::Event &event);
-    void Remove(std::string id);
     ProfileManager &profiles_;
     std::size_t profile_subscription_;
     void Post(std::function<void()> operation, bool foreground = true,
         std::optional<std::string> connecting_id = {});
     void FinishOperation();
     Worker &executor_;
-    std::unique_ptr<Partout::Tunnel> tunnel_;
+    Partout::Tunnel &tunnel_;
     bool last_error_cleared_ = true;
     State snapshot_;
     std::size_t pending_operations_ = 0;

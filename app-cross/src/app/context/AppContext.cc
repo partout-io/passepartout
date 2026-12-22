@@ -29,15 +29,20 @@ AppContext::AppContext(
     constants(std::move(app_constants)),
     cross_constants(std::move(frontend_constants)),
     wireguard_keygen(std::make_unique<PartoutWireGuardKeyGenerator>()),
+    tunnel_backend_(MakeTunnel(demo, cross_constants)),
     profile_manager_(
         std::make_unique<FileProfileRepository>(Profiles::Directory(data_root, constants)),
-        ImportProfile, cross_constants.imports.max_file_bytes
+        ImportProfile,
+        [this](const Profile &candidate, const std::vector<Profile> &committed) {
+            tunnel_backend_->Validate(candidate, committed);
+        },
+        cross_constants.imports.max_file_bytes
     ),
     preferences_store_(std::make_shared<PreferencesStore>(
         MakePreferencesRepository(Profiles::Directory(data_root, constants), cross_constants)
     )),
     profiles(executor_, profile_manager_),
-    tunnel(executor_, MakeTunnel(demo, cross_constants), profile_manager_),
+    tunnel(executor_, *tunnel_backend_, profile_manager_),
     preferences(
         preferences_store_,
         [this] {

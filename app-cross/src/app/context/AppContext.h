@@ -22,6 +22,7 @@ public:
     const std::unique_ptr<WireGuardKeyGenerator> wireguard_keygen;
 private:
     Worker executor_;
+    std::unique_ptr<Partout::Tunnel> tunnel_backend_;
     ProfileManager profile_manager_;
     std::shared_ptr<PreferencesStore> preferences_store_;
 public:

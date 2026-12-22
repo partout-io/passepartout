@@ -57,7 +57,6 @@ set(CORE_SOURCES
     src/app/business/managers/ProfileManager.cc
     src/app/business/managers/VersionChecker.cc
     src/app/business/strategy/ConfigurationFiles.cc
-    src/app/business/strategy/FakeTunnelStrategy.cc
     src/app/business/strategy/GitHubConfigStrategy.cc
     src/app/business/strategy/GitHubReleaseStrategy.cc
     src/app/business/strategy/HttpClient.cc

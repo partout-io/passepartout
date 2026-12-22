@@ -28,10 +28,15 @@ public:
 
 // Keep import/configuration conversion in Partout, including in tests.
 using ProfileImporter = std::function<Profile(const std::string &, const std::string &, const std::optional<std::string> &)>;
+using ProfileValidator = std::function<void(const Profile &, const std::vector<Profile> &)>;
+
 class ProfileManager final {
 public:
     EventEmitter<const Models::Event &> events;
-    ProfileManager(std::unique_ptr<ProfileRepository> repository, ProfileImporter importer, std::size_t max_file_bytes);
+    ProfileManager(
+        std::unique_ptr<ProfileRepository> repository, ProfileImporter importer,
+        ProfileValidator validator, std::size_t max_file_bytes
+    );
     std::size_t MaxFileBytes() const { return max_file_bytes_; }
     void Load();
     Profile Import(const std::filesystem::path &path);
@@ -43,6 +48,7 @@ public:
 private:
     std::unique_ptr<ProfileRepository> repository_;
     ProfileImporter importer_;
+    ProfileValidator validator_;
     const std::size_t max_file_bytes_;
     std::vector<Profile> profiles_;
     bool loaded_ = false;

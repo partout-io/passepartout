@@ -70,6 +70,7 @@ ProfileCoordinator::ProfileCoordinator(wxWindow *parent, ProfileObservable &prof
     actions->Realize();
     buttons->Add(actions);
     SetAffirmativeId(wxID_SAVE);
+    save_->SetDefault();
     SetEscapeId(wxID_CANCEL);
     layout->Add(buttons, 0, wxEXPAND | wxALL, Theme::Spacing(this));
     SetSizer(layout);

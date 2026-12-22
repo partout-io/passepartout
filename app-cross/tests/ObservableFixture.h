@@ -17,6 +17,7 @@ public:
     ~ObservableFixture();
     void ClearOperationErrors();
     Worker executor;
+    std::unique_ptr<Partout::Tunnel> tunnel_backend;
     ProfileManager profile_manager;
     ProfileObservable profiles;
     TunnelObservable tunnel;
