@@ -12,9 +12,9 @@ ProfileManagerException::ProfileManagerException(Code value, std::string id)
 
 ProfileManager::ProfileManager(
     std::unique_ptr<ProfileRepository> repository, ProfileImporter importer,
-    std::size_t max_file_bytes, ProfileValidator validator
+    ProfileValidator validator, std::size_t max_file_bytes
 ) : repository_(std::move(repository)), importer_(std::move(importer)),
-    max_file_bytes_(max_file_bytes), validator_(std::move(validator)) {}
+    validator_(std::move(validator)), max_file_bytes_(max_file_bytes) {}
 
 void ProfileManager::Load() {
     auto profiles = repository_->Fetch();

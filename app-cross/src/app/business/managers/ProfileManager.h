@@ -35,7 +35,7 @@ public:
     EventEmitter<const Models::Event &> events;
     ProfileManager(
         std::unique_ptr<ProfileRepository> repository, ProfileImporter importer,
-        std::size_t max_file_bytes, ProfileValidator validator
+        ProfileValidator validator, std::size_t max_file_bytes
     );
     std::size_t MaxFileBytes() const { return max_file_bytes_; }
     void Load();
@@ -48,8 +48,8 @@ public:
 private:
     std::unique_ptr<ProfileRepository> repository_;
     ProfileImporter importer_;
-    const std::size_t max_file_bytes_;
     ProfileValidator validator_;
+    const std::size_t max_file_bytes_;
     std::vector<Profile> profiles_;
     bool loaded_ = false;
 };

@@ -605,10 +605,11 @@ void TestProfileEvents(const std::filesystem::path &root) {
     failing->fail_remove = true;
     auto *storage = failing.get();
     Passepartout::ProfileManager manager(
-        std::move(failing), {}, TestImports.max_file_bytes,
+        std::move(failing), {},
         [](const auto &, const auto &) {
             assert(false && "Unchanged edits and removals must skip validation");
-        }
+        },
+        TestImports.max_file_bytes
     );
     manager.Load();
     std::vector<Passepartout::Models::Event> events;
@@ -1279,7 +1280,7 @@ int main() {
         };
         ProfileManager manager(
             std::make_unique<FileProfileRepository>(root / "profiles"), importer,
-            frontend.imports.max_file_bytes, validate
+            validate, frontend.imports.max_file_bytes
         );
         Rejects([&] {
             manager.Import(config);
@@ -1314,7 +1315,7 @@ int main() {
         {
             auto repository = std::make_unique<FailingImportRepository>();
             auto *storage = repository.get();
-            ProfileManager manager(std::move(repository), importer, frontend.imports.max_file_bytes, validate);
+            ProfileManager manager(std::move(repository), importer, validate, frontend.imports.max_file_bytes);
             manager.Load();
             Rejects([&] { manager.Import(config); });
             assert(manager.Profiles().empty());
