@@ -86,15 +86,17 @@ void TunnelObservable::Post(
     }
     const auto accepted = executor_.Dispatch([this, operation = std::move(operation), foreground, connecting_id]() mutable {
         std::optional<AppError> failure;
+        bool report_failure = foreground;
         try {
             operation();
-            // Advance clears the pending profile on failure, including during a later poll.
+            // Advance completes a user connection or retries background removals.
             connecting_id = tunnel_.PendingProfile();
+            report_failure = connecting_id.has_value();
             tunnel_.Advance();
         } catch (...) {
             const auto error = AppError::FromCurrentException();
             if (!error.IsCancellation()) {
-                failure = error;
+                if (report_failure) failure = error;
                 AppLog::Append(AppLog::Level::error, AppLog::Category::tunnel, error.DiagnosticCode());
             }
         }

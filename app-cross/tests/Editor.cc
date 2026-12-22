@@ -197,7 +197,7 @@ int main() {
         profiles.SaveEditor(pending);
         Wait(session);
         assert(pending->Snapshot().saved && !pending->Snapshot().failure);
-        assert(tunnel.Snapshot().errors.failure.has_value());
+        assert(!tunnel.Snapshot().errors.failure);
         assert(repository.Fetch().front().name == "Retry name");
         assert(ProfileObservable::CanSave(session.profiles.Snapshot(), original.id));
         backend->connection_credentials.reset();

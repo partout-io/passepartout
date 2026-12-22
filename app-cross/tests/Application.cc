@@ -1463,7 +1463,7 @@ int main() {
             imported.profiles.Import({another});
             Wait(imported);
             assert(!imported.profiles.Snapshot().failure.has_value());
-            assert(imported.tunnel.Snapshot().errors.failure.has_value());
+            assert(!imported.tunnel.Snapshot().errors.failure);
             assert(registration->events.back() == "save:" + BatchId);
             imported.tunnel.Connect(Example(BatchId));
             Wait(imported);
@@ -1617,7 +1617,20 @@ int main() {
         assert(reopened.Fetch().empty());
         // Keep the Windows registration until disconnect actually finishes.
         assert(delayed_strategy->fake.Fetch().size() == 1);
-        delayed_strategy->fake.SetStatus(p.id, Partout::Models::TunnelStatus::inactive);
+        delayed_strategy->fail_disconnect = true;
+        removal.tunnel.Disconnect(p.id);
+        Wait(removal);
+        assert(removal.tunnel.Snapshot().errors.failure);
+
+        // A successful disconnect may also retry a pending background removal.
+        delayed_strategy->fail_disconnect = false;
+        delayed_strategy->delayed_disconnect = false;
+        delayed_strategy->fail_remove = true;
+        removal.tunnel.Disconnect(p.id);
+        Wait(removal);
+        assert(delayed_strategy->removal_attempts == 1);
+        assert(!removal.tunnel.Snapshot().errors.failure);
+        delayed_strategy->fail_remove = false;
         removal.tunnel.Refresh();
         Wait(removal);
         assert(removal.tunnel.Snapshot().available);
