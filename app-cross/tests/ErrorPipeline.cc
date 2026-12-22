@@ -5,8 +5,8 @@
 #include "ErrorPipeline.h"
 #include "ObservableFixture.h"
 #include "TestLog.h"
-#include "../app/ui/platform/Presentation.h"
-#include "../app/ui/extensions/Models+UI.h"
+#include "../src/app/ui/platform/Presentation.h"
+#include "../src/app/ui/extensions/Models+UI.h"
 #include <partout/Runtime.h>
 #include <wx/modalhook.h>
 #include <chrono>

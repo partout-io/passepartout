@@ -3,15 +3,15 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "MainThreadQueue.h"
-#include "../shared/UnimplementedFeatures.h"
+#include "../src/shared/UnimplementedFeatures.h"
 #include "business/strategy/ConfigurationFiles.h"
 #include "business/managers/ProfileManager.h"
-#include "../shared/business/strategy/FileProfileRepository.h"
-#include "../shared/business/strategy/FilePreferencesRepository.h"
-#include "../shared/context/Storage.h"
-#include "../shared/business/extensions/Models+Business.h"
+#include "../src/shared/business/strategy/FileProfileRepository.h"
+#include "../src/shared/business/strategy/FilePreferencesRepository.h"
+#include "../src/shared/context/Storage.h"
+#include "../src/shared/business/extensions/Models+Business.h"
 #include "context/ContextExtensions.h"
-#include "../shared/context/CrossConstants.h"
+#include "../src/shared/context/CrossConstants.h"
 #include <atomic>
 #include <partout/tunnel/Tunnel.h>
 #include "business/strategy/FakeTunnelStrategy.h"

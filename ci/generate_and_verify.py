@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerate CMake sources and string catalogs in place, then test both importers."""
+"""Check CMake source lists, regenerate string catalogs and test both importers."""
 import argparse
 from pathlib import Path
 import subprocess
@@ -16,7 +16,7 @@ def main():
     args = parser.parse_args()
 
     for script in (
-        'app-cross/scripts/gen-cmake-files.py',
+        'app-cross/ci/check-cmake-files.py',
         'app-android/scripts/import-apple-strings.py',
         'app-cross/scripts/import-apple-strings.py',
         'app-android/tests/string_generation.py',

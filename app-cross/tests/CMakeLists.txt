@@ -17,8 +17,7 @@ set(PP_TEST_CPP_RUNTIME OFF)
 set(PP_TEST_WINRT_RUNTIME OFF)
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../../partout" partout)
 
-include("${CMAKE_CURRENT_SOURCE_DIR}/../core.cmake")
-configure_application_core()
+include("../cmake/core.cmake")
 
 # Keep generated C++ warning-clean in the standalone regression build.
 if(MSVC)
@@ -35,7 +34,7 @@ target_link_libraries(passepartout-editor-test PRIVATE passepartout-core)
 add_executable(passepartout-settings-test MainThreadQueue.cc Settings.cc)
 target_link_libraries(passepartout-settings-test PRIVATE passepartout-core)
 add_executable(passepartout-activation-test Activation.cc
-    ../app/platform/FileActivationInbox.cc)
+    ../src/app/platform/FileActivationInbox.cc)
 target_link_libraries(passepartout-activation-test PRIVATE passepartout-core)
 
 # UI implementation tests require the frontend toolkit and are excluded here.
@@ -73,10 +72,10 @@ if(WIN32)
     # Compile adapters without wxWidgets independently of the desktop application.
     # WindowsURLLauncher owns a wxWindow and is compiled with the application.
     add_library(passepartout-windows-integration-check OBJECT
-        ../app/ui/platform/WindowsConfigurationPicker.cc
-        ../app/platform/FileActivation.cc
-        ../app/business/platform/WindowsHttpClient.cc
-        ../app/context/platform/WindowsIssueHandoff.cc)
+        ../src/app/ui/platform/WindowsConfigurationPicker.cc
+        ../src/app/platform/FileActivation.cc
+        ../src/app/business/platform/WindowsHttpClient.cc
+        ../src/app/context/platform/WindowsIssueHandoff.cc)
     target_link_libraries(passepartout-windows-integration-check PRIVATE
         passepartout-core Partout::Headers)
     target_compile_features(passepartout-windows-integration-check PRIVATE cxx_std_20)

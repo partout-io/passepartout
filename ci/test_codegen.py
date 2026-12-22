@@ -25,7 +25,7 @@ def main():
     roots = {
         'swift': parent / 'app-apple/Sources/CommonLibraryCore/Domain/Codegen',
         'kotlin': parent / 'app-android/app/src/main/kotlin/com/algoritmico/passepartout/models',
-        'cpp': parent / 'app-cross/models',
+        'cpp': parent / 'app-cross/src/models',
     }
     golden = json.loads((parent / 'ci/codegen-golden.json').read_text())
     schema = (parent / 'scripts/openapi.yaml').read_text()

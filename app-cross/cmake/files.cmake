@@ -1,0 +1,171 @@
+# Explicit target membership. Keep generated models separate from shared implementations.
+set(APP_SOURCES
+    src/app/Main.cc
+    src/app/platform/FileActivation.cc
+    src/app/platform/FileActivationInbox.cc
+    src/app/strings/Strings.cc
+    src/app/ui/PassepartoutApp.cc
+    src/app/ui/alerts/InteractiveLoginView.cc
+    src/app/ui/app/MainView.cc
+    src/app/ui/app/ProfileListView.cc
+    src/app/ui/diagnostics/DiagnosticsView.cc
+    src/app/ui/diagnostics/IssueReportView.cc
+    src/app/ui/diagnostics/LogFilesView.cc
+    src/app/ui/diagnostics/RuntimeLogView.cc
+    src/app/ui/extensions/Models+UI.cc
+    src/app/ui/extensions/StateObserver.cc
+    src/app/ui/platform/ConfigurationPicker.cc
+    src/app/ui/platform/Presentation.cc
+    src/app/ui/profile/ModuleDetailView.cc
+    src/app/ui/profile/ProfileCoordinator.cc
+    src/app/ui/profile/ProfileModuleList.cc
+    src/app/ui/profile/ProfileView.cc
+    src/app/ui/profile/modules/DNSView.cc
+    src/app/ui/profile/modules/HTTPProxyView.cc
+    src/app/ui/profile/modules/IPView.cc
+    src/app/ui/profile/modules/OnDemandView.cc
+    src/app/ui/profile/modules/OpenVPNCredentialsView.cc
+    src/app/ui/profile/modules/OpenVPNView.cc
+    src/app/ui/profile/modules/WireGuardView.cc
+    src/app/ui/settings/ChangelogView.cc
+    src/app/ui/settings/CreditsView.cc
+    src/app/ui/settings/LicenseView.cc
+    src/app/ui/settings/LinksView.cc
+    src/app/ui/settings/PreferencesView.cc
+    src/app/ui/settings/SettingsCoordinator.cc
+    src/app/ui/settings/SettingsView.cc
+    src/app/ui/settings/VersionView.cc
+    src/app/ui/theme/Theme.cc
+    src/app/ui/theme/ThemeButtonRow.cc
+    src/app/ui/theme/ThemeContentLink.cc
+    src/app/ui/theme/ThemeDetailView.cc
+    src/app/ui/theme/ThemeList.cc
+    src/app/ui/theme/ThemeLongContent.cc
+    src/app/ui/theme/ThemeModal.cc
+    src/app/ui/theme/ThemeSplitView.cc
+    src/app/ui/theme/ThemeTextList.cc
+)
+if(WIN32)
+    list(APPEND APP_SOURCES
+        src/app/ui/platform/WindowsConfigurationPicker.cc
+        src/app/ui/platform/WindowsURLLauncher.cc
+    )
+endif()
+set(CORE_SOURCES
+    src/app/business/extensions/AppConstantsExtensions.cc
+    src/app/business/managers/ConfigManager.cc
+    src/app/business/managers/ProfileManager.cc
+    src/app/business/managers/VersionChecker.cc
+    src/app/business/strategy/ConfigurationFiles.cc
+    src/app/business/strategy/FakeTunnelStrategy.cc
+    src/app/business/strategy/GitHubConfigStrategy.cc
+    src/app/business/strategy/GitHubReleaseStrategy.cc
+    src/app/business/strategy/HttpClient.cc
+    src/app/business/strategy/OfflineHttpClient.cc
+    src/app/business/strategy/PartoutWireGuardKeyGenerator.cc
+    src/app/business/strategy/PreferencesStore.cc
+    src/app/context/AppContext.cc
+    src/app/context/AppLog.cc
+    src/app/context/ContextExtensions.cc
+    src/app/observables/AppError.cc
+    src/app/observables/ConfigObservable.cc
+    src/app/observables/CreditsObservable.cc
+    src/app/observables/DiagnosticsObservable.cc
+    src/app/observables/MainThread.cc
+    src/app/observables/ProfileEditor.cc
+    src/app/observables/ProfileObservable.cc
+    src/app/observables/TunnelObservable.cc
+    src/app/observables/UserPreferencesObservable.cc
+    src/app/observables/VersionObservable.cc
+    src/app/observables/Worker.cc
+)
+if(WIN32)
+    list(APPEND CORE_SOURCES
+        src/app/business/platform/WindowsHttpClient.cc
+        src/app/context/platform/WindowsIssueHandoff.cc
+    )
+endif()
+set(SHARED_SOURCES
+    src/shared/business/extensions/Models+Business.cc
+    src/shared/business/models/InteractiveLogin.cc
+    src/shared/business/strategy/FilePreferencesRepository.cc
+    src/shared/business/strategy/FileProfileRepository.cc
+    src/shared/context/CrossConstants.cc
+    src/shared/context/Storage.cc
+    src/shared/context/ThreadContext.cc
+    src/shared/context/WindowsPreferencesRepository.cc
+    src/shared/strings/Catalog.cc
+    src/shared/strings/ErrorKeys.cc
+)
+set(MODEL_SOURCES
+    src/models/AppBundle.cc
+    src/models/AppConfiguration.cc
+    src/models/AppConstants.cc
+    src/models/AppConstantsTunnelVerificationParameters.cc
+    src/models/AppConstants_containers.cc
+    src/models/AppConstants_emails.cc
+    src/models/AppConstants_emails_recipients.cc
+    src/models/AppConstants_formats.cc
+    src/models/AppConstants_github.cc
+    src/models/AppConstants_iap.cc
+    src/models/AppConstants_log.cc
+    src/models/AppConstants_log_filenames.cc
+    src/models/AppConstants_log_format.cc
+    src/models/AppConstants_tunnel.cc
+    src/models/AppConstants_tunnel_verification.cc
+    src/models/AppConstants_url.cc
+    src/models/AppConstants_webReceiver.cc
+    src/models/AppConstants_websites.cc
+    src/models/AppErrorCode.cc
+    src/models/AppFeature.cc
+    src/models/AppPreferenceKey.cc
+    src/models/AppPreferences.cc
+    src/models/AppProfileHeader.cc
+    src/models/AppProfileStatus.cc
+    src/models/AppTunnelInfo.cc
+    src/models/AppUserLevel.cc
+    src/models/ChangelogEntry.cc
+    src/models/ConfigBundleConfig.cc
+    src/models/ConfigEventRefresh.cc
+    src/models/ConfigFlag.cc
+    src/models/Credits.cc
+    src/models/Credits_licenses_inner.cc
+    src/models/Credits_notices_inner.cc
+    src/models/DistributionTarget.cc
+    src/models/Event.cc
+    src/models/ExperimentalPreferences.cc
+    src/models/IAPEventEligibleFeatures.cc
+    src/models/IAPEventLoadReceipt.cc
+    src/models/IAPEventNewReceipt.cc
+    src/models/IAPEventStatus.cc
+    src/models/Issue.cc
+    src/models/IssueAttachment.cc
+    src/models/MixedEventShouldReconnect.cc
+    src/models/OriginalPurchase.cc
+    src/models/Platform.cc
+    src/models/ProfileEventChangeRemoteImporting.cc
+    src/models/ProfileEventDelete.cc
+    src/models/ProfileEventLocalProfiles.cc
+    src/models/ProfileEventReady.cc
+    src/models/ProfileEventRefresh.cc
+    src/models/ProfileEventSave.cc
+    src/models/ProfileEventStartRemoteImport.cc
+    src/models/ProfileEventStopRemoteImport.cc
+    src/models/ProfileSharingFlag.cc
+    src/models/ProfileTransfer.cc
+    src/models/ProviderInfo.cc
+    src/models/SemanticVersion.cc
+    src/models/VersionEventNew.cc
+    src/models/VersionRelease.cc
+    src/models/WebFileUpload.cc
+    src/models/WebReceiverEventNewUpload.cc
+    src/models/WebReceiverEventStart.cc
+    src/models/WebReceiverEventStop.cc
+    src/models/WebReceiverEventUploadFailure.cc
+    src/models/WebsiteWithPasscode.cc
+)
+
+# Standalone tests configure from tests/ instead of the app-cross root.
+foreach(sources IN ITEMS APP_SOURCES CORE_SOURCES SHARED_SOURCES MODEL_SOURCES)
+    list(TRANSFORM ${sources} PREPEND "${CMAKE_CURRENT_LIST_DIR}/../")
+endforeach()

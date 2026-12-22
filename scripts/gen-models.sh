@@ -48,6 +48,6 @@ if [[ "$mode" == all || "$mode" == kotlin ]]; then
         com.algoritmico.passepartout.models "$external"
 fi
 if [[ "$mode" == all || "$mode" == cpp ]]; then
-    generate_model_files "$input" cpp "$root_dir/app-cross/models" \
+    generate_model_files "$input" cpp "$root_dir/app-cross/src/models" \
         Passepartout.Models "$external"
 fi

@@ -12,7 +12,6 @@ if(POLICY CMP0177)
     set(CMAKE_POLICY_DEFAULT_CMP0177 NEW)
 endif()
 project(Passepartout LANGUAGES C CXX)
-include("core.cmake")
 
 # No target uses C++ modules, including the C++20 WinRT bridge. Avoid
 # unnecessary dyndep scanning, which can assert in Ninja on rebuilds.
@@ -60,7 +59,7 @@ set(PP_BUILD_USE_WIREGUARD ON)
 
 # Set the Windows toolchain defaults and register the stop-host install hook
 # before Partout registers installation of its shared libraries.
-include("windows.cmake")
+include("cmake/windows.cmake")
 configure_windows_platform()
 
 add_subdirectory(../partout partout)
@@ -81,7 +80,7 @@ endfunction()
 
 # Desktop application (optional)
 if(BUILD_APP)
-    configure_application_core()
+    include("cmake/core.cmake")
     add_executable(passepartout ${APP_SOURCES})
     target_link_partout_runtime(passepartout)
     target_link_libraries(passepartout PRIVATE passepartout-core)
@@ -90,27 +89,27 @@ if(BUILD_APP)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${PASSEPARTOUT_APP_ICON}")
     file(READ "${PASSEPARTOUT_APP_ICON}" APP_ICON_HEX HEX)
     string(REGEX REPLACE "(..)" "0x\\1," APP_ICON_BYTES "${APP_ICON_HEX}")
-    configure_file("${CMAKE_CURRENT_LIST_DIR}/app/ui/theme/AppIconResource.h.in"
+    configure_file("src/app/ui/theme/AppIconResource.h.in"
         "${CMAKE_CURRENT_BINARY_DIR}/generated/AppIconResource.h" @ONLY)
 
     # Load wxWidgets only for the desktop application.
-    include("wx.cmake")
+    include("cmake/wx.cmake")
     target_precompile_headers(passepartout PRIVATE <wx/wx.h> <partout/Json.h>)
 
     option(BUILD_UI_TESTS "Build native wxWidgets presentation regression tests" OFF)
     if(BUILD_UI_TESTS)
         add_executable(passepartout-ui-test
-            app/ui/extensions/StateObserver.cc
+            src/app/ui/extensions/StateObserver.cc
             tests/ThemeDetails.cc tests/ErrorPipeline.cc tests/ObservableFixture.cc
-            app/ui/platform/Presentation.cc app/ui/settings/SettingsView.cc app/ui/diagnostics/IssueReportView.cc
-            app/ui/profile/ModuleDetailView.cc app/ui/profile/modules/DNSView.cc
-            app/ui/profile/modules/IPView.cc app/ui/profile/modules/HTTPProxyView.cc
-            app/ui/profile/modules/OpenVPNView.cc app/ui/profile/modules/WireGuardView.cc
-            app/ui/theme/Theme.cc app/ui/theme/ThemeList.cc
-            app/ui/theme/ThemeDetailView.cc app/ui/theme/ThemeLongContent.cc
-            app/ui/theme/ThemeButtonRow.cc app/ui/theme/ThemeModal.cc
-            app/ui/theme/ThemeContentLink.cc app/ui/extensions/Models+UI.cc
-            app/strings/Strings.cc)
+            src/app/ui/platform/Presentation.cc src/app/ui/settings/SettingsView.cc src/app/ui/diagnostics/IssueReportView.cc
+            src/app/ui/profile/ModuleDetailView.cc src/app/ui/profile/modules/DNSView.cc
+            src/app/ui/profile/modules/IPView.cc src/app/ui/profile/modules/HTTPProxyView.cc
+            src/app/ui/profile/modules/OpenVPNView.cc src/app/ui/profile/modules/WireGuardView.cc
+            src/app/ui/theme/Theme.cc src/app/ui/theme/ThemeList.cc
+            src/app/ui/theme/ThemeDetailView.cc src/app/ui/theme/ThemeLongContent.cc
+            src/app/ui/theme/ThemeButtonRow.cc src/app/ui/theme/ThemeModal.cc
+            src/app/ui/theme/ThemeContentLink.cc src/app/ui/extensions/Models+UI.cc
+            src/app/strings/Strings.cc)
         target_compile_features(passepartout-ui-test PRIVATE cxx_std_17)
         target_link_libraries(passepartout-ui-test PRIVATE passepartout-core)
         if(MSVC)
@@ -118,7 +117,7 @@ if(BUILD_APP)
         endif()
         target_include_directories(passepartout-ui-test PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
         if(WIN32)
-            target_sources(passepartout-ui-test PRIVATE app/ui/platform/WindowsURLLauncher.cc)
+            target_sources(passepartout-ui-test PRIVATE src/app/ui/platform/WindowsURLLauncher.cc)
             target_link_windows_wxwidgets(passepartout-ui-test)
         else()
             target_link_system_wxwidgets(passepartout-ui-test)
@@ -155,18 +154,21 @@ if(BUILD_APP)
                 "${CMAKE_INSTALL_PREFIX};$<TARGET_PROPERTY:wxWidgets::wxWidgets,INTERFACE_LINK_DIRECTORIES>")
         ]])
     endif()
+elseif(WIN32)
+    # The plugin also needs shared storage in tunnel-only builds.
+    include("cmake/shared.cmake")
 endif()
 
 # Tunnel executable (always built)
 add_executable(passepartout-tunnel "")
 if(WIN32)
-    target_sources(passepartout-tunnel PRIVATE tunnel/windows/Main.cc shared/context/ThreadContext.cc)
+    target_sources(passepartout-tunnel PRIVATE src/tunnel/windows/Main.cc src/shared/context/ThreadContext.cc)
     option(PASSEPARTOUT_WAIT_FOR_DEBUGGER "Wait up to 30 seconds for a debugger before VPN plugin initialization (Debug only)" OFF)
     if(PASSEPARTOUT_WAIT_FOR_DEBUGGER)
         target_compile_definitions(passepartout-tunnel PRIVATE $<$<CONFIG:Debug>:PASSEPARTOUT_WAIT_FOR_DEBUGGER>)
     endif()
 else()
-    target_sources(passepartout-tunnel PRIVATE tunnel/posix/main.c)
+    target_sources(passepartout-tunnel PRIVATE src/tunnel/posix/main.c)
     target_link_partout_runtime(passepartout-tunnel)
 endif()
 
