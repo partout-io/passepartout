@@ -16,7 +16,7 @@ def main():
     args = parser.parse_args()
 
     for script in (
-        'app-cross/scripts/check-cmake-files.py',
+        'app-cross/ci/check-cmake-files.py',
         'app-android/scripts/import-apple-strings.py',
         'app-cross/scripts/import-apple-strings.py',
         'app-android/tests/string_generation.py',
