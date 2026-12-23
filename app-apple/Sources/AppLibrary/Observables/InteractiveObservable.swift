@@ -14,6 +14,11 @@ public final class InteractiveObservable {
 
     public private(set) var moduleId: UniqueID?
 
+    var interactiveProvider: (any InteractiveViewProviding)? {
+        guard let moduleId else { return nil }
+        return editor.module(withId: moduleId) as? any InteractiveViewProviding
+    }
+
     private var onComplete: CompletionBlock?
 
     public init() {
@@ -23,6 +28,7 @@ public final class InteractiveObservable {
         moduleId = profile.interactiveModules?.first?.id
         editor = ProfileEditor()
         editor.load(profile.editable(), isShared: false)
+        interactiveProvider?.prepareForInteractiveLogin(in: editor)
         self.onComplete = onComplete
         isPresented = true
     }

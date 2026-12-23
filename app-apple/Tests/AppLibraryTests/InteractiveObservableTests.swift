@@ -9,6 +9,70 @@ import Testing
 
 @MainActor
 struct InteractiveObservableTests {
+    @Test(arguments: [OpenVPN.Credentials.OTPMethod.append, .encode])
+    func otpLoginRequestsUsernameOnceAndFreshCodeOnEachConnection(method: OpenVPN.Credentials.OTPMethod) throws {
+        var configuration = OpenVPN.Configuration.Builder()
+        configuration.ca = OpenVPN.CryptoContainer(pem: "ca")
+        configuration.remotes = [try ExtendedEndpoint("vpn.example.com", EndpointProtocol(.udp, 1194))]
+        configuration.authUserPass = true
+        let module = try OpenVPNModule.Builder(
+            configurationBuilder: configuration,
+            credentials: OpenVPN.Credentials(username: "", password: "base", otpMethod: method)
+        ).build()
+        var profile = try Profile.Builder(name: "OTP", modules: [module], activatingModules: true).build()
+        let observable = InteractiveObservable()
+        for (index, code) in ["123456", "654321"].enumerated() {
+            try #require(profile.isInteractive)
+            var submitted: Profile?
+            observable.present(with: profile) { submitted = $0 }
+            #expect(observable.moduleId == module.id)
+            var edited = try #require(observable.editor.module(withId: module.id) as? OpenVPNModule.Builder)
+            var credentials = try #require(edited.credentials?.builder())
+            #expect(credentials.otp == nil)
+            #expect(credentials.password == "base")
+            #expect(OpenVPNCredentialsGroup.loginFields(for: credentials, authUserPass: false) == [.otp])
+            let fields = OpenVPNCredentialsGroup.loginFields(for: credentials, authUserPass: true)
+            if index == 0 {
+                #expect(fields == [.username, .otp])
+                credentials.username = "user"
+            } else {
+                #expect(fields == [.otp])
+                #expect(credentials.username == "user")
+            }
+            credentials.otp = code
+            edited.credentials = credentials.build()
+            observable.editor.saveModule(edited, activating: false)
+            try observable.complete()
+
+            profile = try #require(submitted)
+            let result = try #require((profile.activeModules.first as? OpenVPNModule)?.credentials)
+            #expect(result.username == "user")
+            #expect(result.password == "base")
+            #expect(result.otp == code)
+            #expect(result.otpMethod == method)
+            #expect(profile.isInteractive)
+        }
+    }
+
+    @Test
+    func usernameOnlyLoginDoesNotRequireAnotherPrompt() throws {
+        var configuration = OpenVPN.Configuration.Builder()
+        configuration.ca = OpenVPN.CryptoContainer(pem: "ca")
+        configuration.remotes = [try ExtendedEndpoint("vpn.example.com", EndpointProtocol(.udp, 1194))]
+        configuration.authUserPass = true
+        let module = try OpenVPNModule.Builder(configurationBuilder: configuration).build()
+        let profile = try Profile.Builder(name: "Login", modules: [module], activatingModules: true).build()
+        let observable = InteractiveObservable()
+        var submitted: Profile?
+        observable.present(with: profile) { submitted = $0 }
+        var edited = try #require(observable.editor.module(withId: module.id) as? OpenVPNModule.Builder)
+        edited.credentials = OpenVPN.Credentials(username: "user", password: "", otpMethod: .none)
+        observable.editor.saveModule(edited, activating: false)
+        try observable.complete()
+        let result = try #require(submitted)
+        #expect(!result.isInteractive)
+    }
+
     @Test(arguments: [OpenVPN.Credentials.OTPMethod.none, .append, .encode])
     func submitsEditedProfileAcrossRepeatedPresentations(method: OpenVPN.Credentials.OTPMethod) throws {
         var configuration = OpenVPN.Configuration.Builder()

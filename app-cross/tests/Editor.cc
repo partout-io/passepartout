@@ -42,6 +42,32 @@ Passepartout::Profile Example() {
     return profile;
 }
 
+void TestAuthUserPassLogin() {
+    auto profile = Example();
+    auto &module = std::get<Partout::Models::TaggedModuleOpenVpn>(profile.modules.front()).value;
+    module.requiresInteractiveCredentials = false;
+    module.configuration.emplace();
+    module.configuration->authUserPass = true;
+    assert(!Passepartout::Profiles::InteractiveLoginFor(profile));
+
+    module.credentials->username.clear();
+    auto login = Passepartout::Profiles::InteractiveLoginFor(profile);
+    assert(login && !login->CanSubmit());
+    assert(login->credentials.password.empty());
+    login->credentials.username = "user";
+    assert(login->CanSubmit());
+
+    module.credentials->password.clear();
+    assert(Passepartout::Profiles::InteractiveLoginFor(profile));
+    module.credentials->username = "user";
+    assert(!Passepartout::Profiles::InteractiveLoginFor(profile));
+
+    module.credentials.reset();
+    assert(Passepartout::Profiles::InteractiveLoginFor(profile));
+    module.configuration->authUserPass = false;
+    assert(!Passepartout::Profiles::InteractiveLoginFor(profile));
+}
+
 void Wait(Passepartout::Tests::ObservableFixture &session) {
     do {
         assert(session.executor.WaitIdle(std::chrono::seconds(5)));
@@ -96,6 +122,7 @@ using namespace Passepartout;
 int main() {
     Passepartout::Tests::MainThreadQueue main_thread;
     InitializeTests();
+    TestAuthUserPassLogin();
     const auto original = Example();
     auto login = Profiles::InteractiveLoginFor(original);
     assert(login && !login->needs_otp && login->CanSubmit());
