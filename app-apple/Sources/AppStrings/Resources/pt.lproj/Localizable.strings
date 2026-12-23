@@ -46,6 +46,7 @@
 "errors.app.incompatible_modules" = "Alguns módulos ativos são incompatíveis, tente ativar apenas um.";
 "errors.app.incomplete_module" = "Conclua a configuração do módulo %@.";
 "errors.app.ineligible" = "Compra necessária";
+"errors.app.interactive_login" = "Open Passepartout to enter the credentials required for this VPN.";
 "errors.app.invalid_fields" = "Campos inválidos.";
 "errors.app.io_failure" = "Não foi possível ler ou escrever dados.";
 "errors.app.malformed_module" = "O módulo %@ está corrompido. %@";
