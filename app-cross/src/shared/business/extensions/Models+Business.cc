@@ -4,6 +4,7 @@
 
 #include "Models+Business.h"
 #include <partout.h>
+#include <partout/extensions/ProfileExtensions.h>
 #include <algorithm>
 #include <type_traits>
 #include <fstream>
@@ -61,16 +62,10 @@ std::string Passepartout::Profiles::ConfigurationName(const std::filesystem::pat
 }
 
 std::optional<Passepartout::InteractiveLogin> Passepartout::Profiles::InteractiveLoginFor(const Profile &profile) {
-    for (const auto &tagged : profile.modules) {
-        const auto *openvpn = std::get_if<Partout::Models::TaggedModuleOpenVpn>(&tagged);
+    for (const auto *tagged : Partout::Profile::InteractiveModules(profile)) {
+        const auto *openvpn = std::get_if<Partout::Models::TaggedModuleOpenVpn>(tagged);
         if (!openvpn) continue;
-        const auto &module = openvpn->value;
-        if (std::find(profile.activeModulesIds.begin(), profile.activeModulesIds.end(), module.id) == profile.activeModulesIds.end()) continue;
-        const auto &saved = module.credentials;
-        const bool missing_username = !saved || saved->username.empty();
-        if (!module.requiresInteractiveCredentials.value_or(false) &&
-            !(module.configuration && (module.configuration->staticChallenge.value_or(false) ||
-                (module.configuration->authUserPass.value_or(false) && missing_username)))) continue;
+        const auto &saved = openvpn->value.credentials;
         Passepartout::InteractiveLogin login{};
         login.original = profile;
         if (saved) {
