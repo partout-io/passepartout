@@ -67,10 +67,10 @@ std::optional<Passepartout::InteractiveLogin> Passepartout::Profiles::Interactiv
         const auto &module = openvpn->value;
         if (std::find(profile.activeModulesIds.begin(), profile.activeModulesIds.end(), module.id) == profile.activeModulesIds.end()) continue;
         const auto &saved = module.credentials;
-        const bool missing = !saved || (saved->username.empty() && saved->password.empty());
+        const bool missing_username = !saved || saved->username.empty();
         if (!module.requiresInteractiveCredentials.value_or(false) &&
             !(module.configuration && (module.configuration->staticChallenge.value_or(false) ||
-                (module.configuration->authUserPass.value_or(false) && missing)))) continue;
+                (module.configuration->authUserPass.value_or(false) && missing_username)))) continue;
         Passepartout::InteractiveLogin login{};
         login.original = profile;
         if (saved) {
