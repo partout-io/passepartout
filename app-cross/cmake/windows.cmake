@@ -55,11 +55,15 @@ function(configure_windows_targets)
         )
     endif()
 
-    # The host loads the plugin dynamically; only the plugin links to Partout.
-    add_library(passepartout-vpnplugin SHARED
-        "src/tunnel/windows/Plugin.cc"
-        "src/tunnel/windows/plugin.def"
-    )
+    option(PASSEPARTOUT_NOP_PLUGIN "Use the Windows no-op VPN plugin for lifecycle testing" OFF)
+    add_library(passepartout-vpnplugin SHARED "src/tunnel/windows/plugin.def")
+    if(PASSEPARTOUT_NOP_PLUGIN)
+        target_sources(passepartout-vpnplugin PRIVATE "src/tunnel/windows/PluginNOP.cc")
+    else()
+        target_sources(passepartout-vpnplugin PRIVATE "src/tunnel/windows/Plugin.cc")
+        target_link_libraries(passepartout-vpnplugin PRIVATE passepartout-shared)
+        target_link_partout_runtime(passepartout-vpnplugin)
+    endif()
     foreach(PLUGIN_TARGET IN ITEMS passepartout-vpnplugin passepartout-tunnel)
         set_target_properties(${PLUGIN_TARGET} PROPERTIES
             CXX_STANDARD 20
@@ -77,9 +81,7 @@ function(configure_windows_targets)
         target_link_libraries(${PLUGIN_TARGET} PRIVATE windowsapp runtimeobject)
     endforeach()
     target_compile_options(passepartout-vpnplugin PRIVATE /utf-8)
-    target_link_libraries(passepartout-vpnplugin PRIVATE passepartout-shared)
     target_link_options(passepartout-vpnplugin PRIVATE /OPT:REF)
-    target_link_partout_runtime(passepartout-vpnplugin)
     set_target_properties(passepartout-vpnplugin PROPERTIES
         PREFIX ""
     )
