@@ -9,7 +9,7 @@
 #include <partout/Runtime.h>
 #ifdef _WIN32
 #include "../business/platform/WindowsHttpClient.h"
-#include <partout/winrt/WinRTTunnelStrategy.h>
+#include <partout/winrt/TunnelStrategy.h>
 #else
 #include "../business/strategy/OfflineHttpClient.h"
 #endif
@@ -50,8 +50,8 @@ std::unique_ptr<Partout::Tunnel> MakeTunnel([[maybe_unused]] bool demo, [[maybe_
 #ifdef _WIN32
     if (!demo) {
         return std::make_unique<Partout::Tunnel>(
-            std::make_unique<Partout::WinRTTunnelStrategy>(
-                constants.tunnel.server_uri, constants.app.name, Partout::WinRTTunnelStrategy::Coder::Default()
+            std::make_unique<Partout::WinRT::TunnelStrategy>(
+                constants.tunnel.server_uri, constants.app.name
             )
         );
     }
