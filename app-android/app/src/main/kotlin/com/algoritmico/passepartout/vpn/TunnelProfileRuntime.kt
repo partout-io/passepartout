@@ -24,7 +24,7 @@ class TunnelProfileRuntime(
         minDataCountDelta: Long,
         cryptoBackend: Int,
         featureFlags: Long
-    ): Int {
+    ): Long {
         val connectionProfile = JSON.decode<TaggedProfile>(profile).withoutUnimplementedFeatures {
             AppLog.w(logTag, "Ignoring unimplemented feature: $it")
         }

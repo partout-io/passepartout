@@ -14,8 +14,11 @@ import com.algoritmico.passepartout.business.strategy.FileProfileRepository
 import com.algoritmico.passepartout.context.AndroidConstants
 import com.algoritmico.passepartout.vpn.TunnelProfileRuntime
 import com.algoritmico.passepartout.vpn.VpnServiceStore
-import io.partout.PartoutVpnServiceRuntime
+import io.partout.NativeTunnelControllerJNI
+import io.partout.PartoutRuntime
 import io.partout.PartoutRuntimeProtocol
+import io.partout.PartoutVpnServiceRuntime
+import io.partout.abi.PartoutException
 import io.partout.models.OpenVPNCredentialsOTPMethod
 import io.partout.models.TaggedModuleOpenVPN
 import io.partout.models.TaggedProfile
@@ -35,6 +38,23 @@ import java.util.UUID
 class TunnelPersistenceInstrumentedTest {
     private class TestService(context: Context) : VpnService() {
         init { attachBaseContext(context) }
+    }
+
+    @Test
+    fun invalidProfileThrowsNativeStartupError() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val controller = Proxy.newProxyInstance(
+            NativeTunnelControllerJNI::class.java.classLoader,
+            arrayOf(NativeTunnelControllerJNI::class.java)
+        ) { _, call, _ -> error("Unexpected callback: ${call.name}") } as NativeTunnelControllerJNI
+        val runtime = PartoutRuntime()
+        try {
+            val handle = runtime.daemonStart("invalid", context.cacheDir.absolutePath, controller, 0L, 0)
+            runtime.daemonStop(handle)
+            fail("Invalid profile started a daemon")
+        } catch (error: PartoutException) {
+            assertEquals(-2, error.result) // PartoutCompletionCodeArgs
+        }
     }
 
     @Test
@@ -66,6 +86,8 @@ class TunnelPersistenceInstrumentedTest {
                 val store = VpnServiceStore("SuppressionTest", context, storage)
                 val started = CompletableDeferred<String>()
                 val stopped = CompletableDeferred<Unit>()
+                val handle = 0x123456789ABCDEFL
+                val stoppedHandles = mutableListOf<Long>()
                 val native = Proxy.newProxyInstance(
                     PartoutRuntimeProtocol::class.java.classLoader,
                     arrayOf(PartoutRuntimeProtocol::class.java)
@@ -74,9 +96,13 @@ class TunnelPersistenceInstrumentedTest {
                         "version" -> "test"
                         "daemonStart" -> {
                             started.complete(args!![0] as String)
-                            0
+                            handle
                         }
-                        "logInit", "logAppend", "daemonStop", "daemonHold" -> null
+                        "daemonStop" -> {
+                            stoppedHandles.add(args!![0] as Long)
+                            null
+                        }
+                        "logInit", "logAppend", "daemonHold" -> null
                         "logFlush", "logUpdate" -> true
                         "logLive" -> "[]".toByteArray()
                         else -> error("Unexpected native call: ${call.name}")
@@ -110,6 +136,7 @@ class TunnelPersistenceInstrumentedTest {
                     withTimeout(10000) { stopped.await() }
                     instrumentation.runOnMainSync { runtime.onDestroy() }
                 }
+                assertEquals(listOf(handle), stoppedHandles)
                 assertEquals(originalJSON, JSON.encodeElement(JSON.decode<TaggedProfile>(
                     VpnServiceStore("SuppressionTest", context, storage).readLastProfile())))
                 assertEquals(originalJSON, JSON.encodeElement(
