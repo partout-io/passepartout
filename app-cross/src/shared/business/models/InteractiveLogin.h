@@ -4,7 +4,7 @@
 
 #pragma once
 #include <partout/models/TaggedProfile.h>
-#include <partout/tunnel/TunnelCredentials.h>
+#include <partout/shared/TunnelCredentials.h>
 
 namespace Passepartout {
 struct InteractiveLogin final {

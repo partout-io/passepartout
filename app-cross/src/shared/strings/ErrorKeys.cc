@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "ErrorKeys.h"
-#include <partout/PartoutError.h>
+#include <partout/shared/PartoutError.h>
 
 namespace Passepartout::Strings {
 std::optional<StringKey> ConnectionStatusKey(const Models::AppErrorCode &code) {

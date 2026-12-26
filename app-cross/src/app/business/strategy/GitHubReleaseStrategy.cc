@@ -4,7 +4,7 @@
 
 #include "GitHubReleaseStrategy.h"
 #include "../../../shared/business/extensions/Models+Business.h"
-#include <partout/Json.h>
+#include <partout/shared/Json.h>
 #include <stdexcept>
 
 namespace Passepartout {

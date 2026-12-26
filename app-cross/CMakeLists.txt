@@ -94,7 +94,7 @@ if(BUILD_APP)
 
     # Load wxWidgets only for the desktop application.
     include("cmake/wx.cmake")
-    target_precompile_headers(passepartout PRIVATE <wx/wx.h> <partout/Json.h>)
+    target_precompile_headers(passepartout PRIVATE <wx/wx.h> <partout/shared/Json.h>)
 
     option(BUILD_UI_TESTS "Build native wxWidgets presentation regression tests" OFF)
     if(BUILD_UI_TESTS)

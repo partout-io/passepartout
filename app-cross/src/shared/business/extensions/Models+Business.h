@@ -8,7 +8,7 @@
 #include <exception>
 #include <stdexcept>
 #include <system_error>
-#include <partout/Json.h>
+#include <partout/shared/Json.h>
 #include <partout/models/Helpers.h>
 #include <partout/models/TaggedProfile.h>
 #include <filesystem>
