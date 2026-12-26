@@ -14,7 +14,7 @@
     ProcessorArchitecture="@PASSEPARTOUT_WINDOWS_ARCH@" />
   <Properties>
     <DisplayName>@PASSEPARTOUT_DISPLAY_NAME_XML@</DisplayName>
-    <PublisherDisplayName>@PASSEPARTOUT_PUBLISHER_DISPLAY_NAME_XML@</PublisherDisplayName>
+    <PublisherDisplayName>@PASSEPARTOUT_PACKAGE_PUBLISHER_DISPLAY_NAME_XML@</PublisherDisplayName>
     <Logo>@PASSEPARTOUT_PACKAGE_LOGO_XML@</Logo>
   </Properties>
   <Dependencies>

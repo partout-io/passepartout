@@ -112,7 +112,7 @@ Push-Location $source
 try {
     $debuggerWait = if ($WaitForDebugger -and $Configuration -eq 'Debug') { 'ON' } else { 'OFF' }
     InvokeCMake -Arguments @('--preset', "windows-$Architecture", "-DCMAKE_INSTALL_PREFIX=$install",
-        "-DPASSEPARTOUT_WAIT_FOR_DEBUGGER=$debuggerWait",
+        "-DPASSEPARTOUT_BUILD_WAIT_FOR_DEBUGGER=$debuggerWait",
         "-DCMAKE_C_COMPILER=$compiler", "-DCMAKE_CXX_COMPILER=$compiler")
     [xml]$manifest = Get-Content -LiteralPath $buildManifest -Raw
     $identity = $manifest.Package.Identity

@@ -79,7 +79,7 @@ $configureArguments = @('-S', $source, '--preset', "windows-$Architecture", '-B'
     "-DCMAKE_C_COMPILER=$compiler", "-DCMAKE_CXX_COMPILER=$compiler",
     "-DPASSEPARTOUT_PACKAGE_NAME=$packageName",
     "-DPASSEPARTOUT_PACKAGE_PUBLISHER=$packagePublisher",
-    "-DPASSEPARTOUT_PUBLISHER_DISPLAY_NAME=$publisherDisplayName")
+    "-DPASSEPARTOUT_PACKAGE_PUBLISHER_DISPLAY_NAME=$publisherDisplayName")
 if ($Fresh) { $configureArguments = @('--fresh') + $configureArguments }
 InvokeTool $cmake $configureArguments
 $buildArguments = @('--build', $build, '--config', 'Release')

@@ -18,29 +18,23 @@ project(Passepartout LANGUAGES C CXX)
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
 # Application options and output layout
-option(BUILD_APP "Build app executable" OFF)
+option(PASSEPARTOUT_BUILD_APP "Build app executable" OFF)
 set(PASSEPARTOUT_APP_ICON "${CMAKE_CURRENT_SOURCE_DIR}/logo.png")
 
-if(NOT OUTPUT_DIR)
-    set(OUTPUT_DIR "${CMAKE_CURRENT_BINARY_DIR}")
+if(NOT PASSEPARTOUT_BUILD_OUTPUT)
+    set(PASSEPARTOUT_BUILD_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}")
 endif()
 
 # Install shared runtimes beside the app and tunnel executables.
 set(CMAKE_INSTALL_BINDIR ".")
 set(CMAKE_INSTALL_LIBDIR ".")
 
-# Dependency archive defaults; caller-supplied locations take precedence.
+# Use the repository's pinned dependency archives.
 include("${CMAKE_CURRENT_SOURCE_DIR}/../cmake/prebuilts.cmake")
-if(NOT PP_BUILD_VENDOR_PREBUILT_URL)
-    set(PP_BUILD_VENDOR_PREBUILT_URL "${PASSEPARTOUT_PREBUILTS_URL}")
-endif()
-if(NOT PASSEPARTOUT_WX_PREBUILT_BASE_URL)
-    set(PASSEPARTOUT_WX_PREBUILT_BASE_URL "${PASSEPARTOUT_PREBUILTS_URL}")
-endif()
 
 # Partout configuration
-set(PP_BUILD_OUTPUT "${OUTPUT_DIR}")
-if(BUILD_APP)
+set(PP_BUILD_OUTPUT "${PASSEPARTOUT_BUILD_OUTPUT}")
+if(PASSEPARTOUT_BUILD_APP)
     set(PP_BUILD_CPP_RUNTIME ON)
 endif()
 if(WIN32)
@@ -65,7 +59,7 @@ configure_windows_platform()
 add_subdirectory(../partout partout)
 
 # App and plugin runtime outputs share the selected directory.
-set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${OUTPUT_DIR}")
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${PASSEPARTOUT_BUILD_OUTPUT}")
 
 # Runtime linkage shared by the app, POSIX tunnel, and Windows plugin.
 # The Windows tunnel host loads its plugin without linking Partout directly.
@@ -79,7 +73,7 @@ function(target_link_partout_runtime target)
 endfunction()
 
 # Desktop application (optional)
-if(BUILD_APP)
+if(PASSEPARTOUT_BUILD_APP)
     include("cmake/core.cmake")
     add_executable(passepartout ${APP_SOURCES})
     target_link_partout_runtime(passepartout)
@@ -96,8 +90,8 @@ if(BUILD_APP)
     include("cmake/wx.cmake")
     target_precompile_headers(passepartout PRIVATE <wx/wx.h> <partout/shared/Json.h>)
 
-    option(BUILD_UI_TESTS "Build native wxWidgets presentation regression tests" OFF)
-    if(BUILD_UI_TESTS)
+    option(PASSEPARTOUT_TEST_UI "Build native wxWidgets presentation regression tests" OFF)
+    if(PASSEPARTOUT_TEST_UI)
         add_executable(passepartout-ui-test
             src/app/ui/extensions/StateObserver.cc
             tests/ThemeDetails.cc tests/ErrorPipeline.cc tests/ObservableFixture.cc
@@ -163,9 +157,9 @@ endif()
 add_executable(passepartout-tunnel "")
 if(WIN32)
     target_sources(passepartout-tunnel PRIVATE src/tunnel/windows/Main.cc src/shared/context/ThreadContext.cc)
-    option(PASSEPARTOUT_WAIT_FOR_DEBUGGER "Wait up to 30 seconds for a debugger before VPN plugin initialization (Debug only)" OFF)
-    if(PASSEPARTOUT_WAIT_FOR_DEBUGGER)
-        target_compile_definitions(passepartout-tunnel PRIVATE $<$<CONFIG:Debug>:PASSEPARTOUT_WAIT_FOR_DEBUGGER>)
+    option(PASSEPARTOUT_BUILD_WAIT_FOR_DEBUGGER "Wait up to 30 seconds for a debugger before VPN plugin initialization (Debug only)" OFF)
+    if(PASSEPARTOUT_BUILD_WAIT_FOR_DEBUGGER)
+        target_compile_definitions(passepartout-tunnel PRIVATE $<$<CONFIG:Debug>:PASSEPARTOUT_BUILD_WAIT_FOR_DEBUGGER>)
     endif()
 else()
     target_sources(passepartout-tunnel PRIVATE src/tunnel/posix/main.c)
@@ -175,7 +169,7 @@ endif()
 # Native executable properties
 # Windows properties are applied by configure_windows_targets below.
 set(APP_TARGETS passepartout-tunnel)
-if(BUILD_APP)
+if(PASSEPARTOUT_BUILD_APP)
     list(APPEND APP_TARGETS passepartout)
 endif()
 foreach(APP_TARGET IN LISTS APP_TARGETS)

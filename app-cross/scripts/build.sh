@@ -2,10 +2,8 @@
 set -e
 script_dir="$(cd "$(dirname "$0")" && pwd)"
 app_cross_dir="$(cd "$script_dir/.." && pwd)"
-root_dir="$(cd "$app_cross_dir/.." && pwd)"
 build_dir="$app_cross_dir/.cmake"
 bin_dir="$app_cross_dir/bin"
-prebuilts_version=$(tr -d '\r\n' < "$root_dir/.prebuilts-version")
 
 pushd "$app_cross_dir"
 
@@ -30,15 +28,6 @@ while [[ $# -gt 0 ]]; do
             build_app=1
             shift
             ;;
-        -prebuilts)
-            if [[ -z ${2:-} || $2 == -* ]]; then
-                echo "-prebuilts requires a version"
-                exit 1
-            fi
-            prebuilts_version=$2
-            shift
-            shift
-            ;;
         -*|--*)
             echo "Unknown option $1"
             exit 1
@@ -51,11 +40,6 @@ while [[ $# -gt 0 ]]; do
 done
 set -- "${positional_args[@]}"
 
-if [[ ! $prebuilts_version =~ ^[0-9A-Za-z][0-9A-Za-z._+-]*$ ]]; then
-    echo "Invalid prebuilts version: $prebuilts_version"
-    exit 1
-fi
-
 if [[ -z $build_type ]]; then
     build_type=Debug
 fi
@@ -65,14 +49,13 @@ output_dir="$bin_dir/$platform_name-$arch_name"
 dist_dir="$app_cross_dir/dist"
 
 cmake_opts+=("-DCMAKE_BUILD_TYPE=$build_type")
-cmake_opts+=("-DOUTPUT_DIR=$output_dir")
+cmake_opts+=("-DPASSEPARTOUT_BUILD_OUTPUT=$output_dir")
 
 if [[ $build_app == 1 ]]; then
-    cmake_opts+=("-DBUILD_APP=ON")
+    cmake_opts+=("-DPASSEPARTOUT_BUILD_APP=ON")
 else
-    cmake_opts+=("-DBUILD_APP=OFF")
+    cmake_opts+=("-DPASSEPARTOUT_BUILD_APP=OFF")
 fi
-cmake_opts+=("-DPASSEPARTOUT_PREBUILTS_VERSION=$prebuilts_version")
 
 if [[ ! -d "$build_dir" ]]; then
     mkdir "$build_dir"

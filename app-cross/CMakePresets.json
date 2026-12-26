@@ -9,7 +9,7 @@
       "installDir": "${sourceDir}/out/install/${presetName}",
       "cacheVariables": {
         "CMAKE_CONFIGURATION_TYPES": "Debug;Release",
-        "BUILD_APP": "ON"
+        "PASSEPARTOUT_BUILD_APP": "ON"
       }
     },
     {

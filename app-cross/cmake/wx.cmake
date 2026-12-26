@@ -1,10 +1,6 @@
 # wxWidgets dependency configuration for the desktop application.
 # Windows uses vendor archives; macOS and Linux use system packages.
 
-set(PASSEPARTOUT_WX_PREBUILT_DIR "" CACHE PATH "Path to an extracted wxWidgets Windows prebuilt.")
-set(PASSEPARTOUT_WX_PREBUILT_BASE_URL "" CACHE STRING
-    "Base URL for wxWidgets Windows prebuilts.")
-
 # System package discovery and platform dependencies
 function(target_link_system_wxwidgets TARGET_NAME)
     if(APPLE AND NOT wxWidgets_CONFIG_EXECUTABLE)
@@ -39,22 +35,15 @@ endfunction()
 # Windows archive selection, validation, and static linkage
 function(target_link_windows_wxwidgets TARGET_NAME)
     set(WX_PREBUILT_ARCH "${PASSEPARTOUT_WINDOWS_ARCH}")
-    set(WX_PREBUILT_URL "${PASSEPARTOUT_WX_PREBUILT_BASE_URL}/wxwidgets-windows-${WX_PREBUILT_ARCH}.zip")
-    if(PASSEPARTOUT_WX_PREBUILT_DIR)
-        set(WX_PREBUILT_DIR "${PASSEPARTOUT_WX_PREBUILT_DIR}")
-    else()
-        if(NOT PASSEPARTOUT_WX_PREBUILT_BASE_URL)
-            message(FATAL_ERROR "PASSEPARTOUT_WX_PREBUILT_BASE_URL is required when no local prebuilt is supplied")
-        endif()
-        include(FetchContent)
-        FetchContent_Declare(PassepartoutWxWidgets
-            URL "${WX_PREBUILT_URL}"
-            DOWNLOAD_EXTRACT_TIMESTAMP TRUE
-            SOURCE_SUBDIR cmake-no-add-subdirectory
-        )
-        FetchContent_MakeAvailable(PassepartoutWxWidgets)
-        set(WX_PREBUILT_DIR "${passepartoutwxwidgets_SOURCE_DIR}")
-    endif()
+    set(WX_PREBUILT_URL "${PASSEPARTOUT_PREBUILTS_URL}/wxwidgets-windows-${WX_PREBUILT_ARCH}.zip")
+    include(FetchContent)
+    FetchContent_Declare(PassepartoutWxWidgets
+        URL "${WX_PREBUILT_URL}"
+        DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+        SOURCE_SUBDIR cmake-no-add-subdirectory
+    )
+    FetchContent_MakeAvailable(PassepartoutWxWidgets)
+    set(WX_PREBUILT_DIR "${passepartoutwxwidgets_SOURCE_DIR}")
     set(WX_LIB_DIR "${WX_PREBUILT_DIR}/lib/vc_${WX_PREBUILT_ARCH}_lib")
 
     if(EXISTS "${WX_PREBUILT_DIR}/include/wx/wx.h")
@@ -64,8 +53,7 @@ function(target_link_windows_wxwidgets TARGET_NAME)
     else()
         message(FATAL_ERROR
             "wxWidgets Windows ${WX_PREBUILT_ARCH} headers not found under "
-            "${WX_PREBUILT_DIR}/include. Check ${WX_PREBUILT_URL}, or set "
-            "PASSEPARTOUT_WX_PREBUILT_DIR to an extracted prebuilt directory."
+            "${WX_PREBUILT_DIR}/include. Check ${WX_PREBUILT_URL}."
         )
     endif()
 
@@ -79,9 +67,7 @@ function(target_link_windows_wxwidgets TARGET_NAME)
         if(NOT EXISTS "${WX_REQUIRED_FILE}")
             message(FATAL_ERROR
                 "wxWidgets Windows ${WX_PREBUILT_ARCH} prebuilt file not found: "
-                "${WX_REQUIRED_FILE}. "
-                "Check ${WX_PREBUILT_URL}, or set PASSEPARTOUT_WX_PREBUILT_DIR "
-                "to an extracted prebuilt directory."
+                "${WX_REQUIRED_FILE}. Check ${WX_PREBUILT_URL}."
             )
         endif()
     endforeach()

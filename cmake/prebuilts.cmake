@@ -1,17 +1,13 @@
-set(PASSEPARTOUT_PREBUILTS_VERSION "" CACHE STRING
-    "Override the partout-io/prebuilts release version")
-if(PASSEPARTOUT_PREBUILTS_VERSION)
-    set(_PASSEPARTOUT_PREBUILTS_VERSION
-        "${PASSEPARTOUT_PREBUILTS_VERSION}")
-else()
-    file(STRINGS "${CMAKE_CURRENT_LIST_DIR}/../.prebuilts-version"
-        _PASSEPARTOUT_PREBUILTS_VERSION LIMIT_COUNT 1)
-endif()
-if(NOT _PASSEPARTOUT_PREBUILTS_VERSION MATCHES
+set(_prebuilts_file "${CMAKE_CURRENT_LIST_DIR}/../.prebuilts-version")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_prebuilts_file}")
+file(READ "${_prebuilts_file}" _prebuilts_version)
+string(STRIP "${_prebuilts_version}" _prebuilts_version)
+if(NOT _prebuilts_version MATCHES
    "^[0-9A-Za-z][0-9A-Za-z._+-]*$")
     message(FATAL_ERROR
-        "Invalid Passepartout prebuilts version: '${_PASSEPARTOUT_PREBUILTS_VERSION}'")
+        "Invalid Passepartout prebuilts version: '${_prebuilts_version}'")
 endif()
 
 set(PASSEPARTOUT_PREBUILTS_URL
-    "https://github.com/partout-io/prebuilts/releases/download/${_PASSEPARTOUT_PREBUILTS_VERSION}")
+    "https://github.com/partout-io/prebuilts/releases/download/${_prebuilts_version}")
+set(PP_BUILD_VENDOR_PREBUILT_URL "${PASSEPARTOUT_PREBUILTS_URL}")

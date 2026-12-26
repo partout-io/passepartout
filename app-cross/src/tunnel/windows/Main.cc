@@ -18,7 +18,7 @@
 
 namespace {
 
-#if defined(_DEBUG) && defined(PASSEPARTOUT_WAIT_FOR_DEBUGGER)
+#if defined(_DEBUG) && defined(PASSEPARTOUT_BUILD_WAIT_FOR_DEBUGGER)
 void WaitForDebugger() {
     constexpr ULONGLONG TimeoutMilliseconds = 30000;
     const auto started = GetTickCount64();
@@ -102,7 +102,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
                                .c_str());
         return 1;
     }
-#if defined(_DEBUG) && defined(PASSEPARTOUT_WAIT_FOR_DEBUGGER)
+#if defined(_DEBUG) && defined(PASSEPARTOUT_BUILD_WAIT_FOR_DEBUGGER)
     WaitForDebugger();
 #endif
     return RunHost();
