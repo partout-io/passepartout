@@ -7,7 +7,7 @@
 #include "TestLog.h"
 #include "../src/app/ui/platform/Presentation.h"
 #include "../src/app/ui/extensions/Models+UI.h"
-#include <partout/Runtime.h>
+#include <partout/shared/Runtime.h>
 #include <wx/modalhook.h>
 #include <chrono>
 #include <stdexcept>
@@ -29,7 +29,7 @@ public:
     void Remove(const std::string &) override {}
 };
 
-class Strategy final : public Partout::TunnelStrategy {
+class ErrorTunnel final : public Passepartout::Tests::TestTunnel {
 public:
     std::function<void()> failure = [] {};
     std::vector<Partout::Models::TunnelSnapshot> snapshots;
@@ -59,22 +59,40 @@ public:
         );
     }
 
-    bool reject_registration = false;
-    void Save(const Partout::Models::TaggedProfile &) override {
-        if (reject_registration) throw Partout::PartoutError({Partout::Models::PartoutErrorCode::conflict});
+    std::map<std::string, Partout::TunnelEnvironment> AllEnvironments() const override {
+        std::map<std::string, Partout::TunnelEnvironment> result;
+        for (const auto &snapshot : snapshots) result.emplace(snapshot.id, *Environment(snapshot.id));
+        return result;
     }
 
-    void Connect(const std::string &id) override {
+    bool reject_registration = false;
+    std::optional<std::string> pending;
+
+    void Connect(const Passepartout::Profile &profile, std::optional<Partout::TunnelCredentials>) override {
+        pending = profile.id;
+        Advance();
+    }
+
+    std::optional<std::string> PendingProfile() const override { return pending; }
+
+    void Advance() override {
+        if (!pending) return;
+        for (const auto &snapshot : snapshots) {
+            if (snapshot.status.value == Partout::Models::TunnelStatus::deactivating) return;
+        }
+        const auto id = *pending;
+        pending.reset();
+        if (reject_registration) throw Partout::PartoutError({Partout::Models::PartoutErrorCode::conflict});
         // The plugin resets only the environment of the profile being started.
         (*stores)[id].clear();
         failure();
     }
 
-    void Disconnect(const std::string &) override {
+    void Disconnect(const std::string &) override try {
         failure();
+    } catch (...) {
+        throw Partout::PartoutError::FromCurrentException();
     }
-
-    void Remove(const std::string &) override {}
 };
 
 class Dispatcher final {
@@ -119,7 +137,7 @@ void Wait(Passepartout::Tests::ObservableFixture &session) {
 void Passepartout::Tests::TestErrorPipeline() {
     {
         using SystemStatus = Partout::Models::TunnelStatus;
-        auto strategy = std::make_unique<Strategy>();
+        auto strategy = std::make_unique<ErrorTunnel>();
         auto &snapshot = strategy->snapshots.emplace_back();
         snapshot.id = "vpn";
         snapshot.isEnabled = true;
@@ -128,7 +146,7 @@ void Passepartout::Tests::TestErrorPipeline() {
         values["connectionStatus"] = R"("connecting")";
         values["dataCount"] = R"({"received":123,"sent":45})";
         values["lastErrorCode"] = R"("openVPN.tlsFailure")";
-        Partout::Tunnel tunnel(std::move(strategy));
+        auto &tunnel = *strategy;
         TunnelObservable::State state;
         state.available = true;
         state.pending_profile = snapshot.id;
@@ -212,12 +230,12 @@ void Passepartout::Tests::TestErrorPipeline() {
     Dispatcher dispatcher;
     Dialogs dialogs;
     TestLog log;
-    auto strategy = std::make_unique<Strategy>();
+    auto strategy = std::make_unique<ErrorTunnel>();
     auto *native = strategy.get();
     ObservableFixture session(std::make_unique<Repository>(),
         [](const std::string &text, const std::string &name, const std::optional<std::string> &) {
             return Partout::Runtime::ImportProfile(text, name);
-        }, std::make_unique<Partout::Tunnel>(std::move(strategy))
+        }, std::move(strategy)
     );
     Wait(session);
 

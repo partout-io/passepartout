@@ -5,7 +5,7 @@
 #include "../../shared/business/extensions/Models+Business.h"
 #include "../business/strategy/ConfigurationFiles.h"
 #include "FileActivationInbox.h"
-#include <partout/Json.h>
+#include <partout/shared/Json.h>
 
 namespace {
 constexpr int MessageVersion = 1;

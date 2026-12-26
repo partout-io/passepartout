@@ -4,9 +4,9 @@
 
 #include "MainThreadQueue.h"
 #include "../src/shared/UnimplementedFeatures.h"
-#include <partout/extensions/ProfileExtensions.h>
+#include <partout/shared/ProfileExtensions.h>
 #include "../src/shared/business/strategy/FileProfileRepository.h"
-#include <partout/tunnel/FakeTunnelStrategy.h>
+#include <partout/frontend/FakeTunnel.h>
 #include "observables/ProfileEditor.h"
 #include "../src/shared/business/models/InteractiveLogin.h"
 #include "observables/TunnelObservable.h"
@@ -74,18 +74,13 @@ void Wait(Passepartout::Tests::ObservableFixture &session) {
         Passepartout::Tests::MainThreadQueue::Drain();
     } while (session.executor.CurrentActivity().busy);
 }
-class RejectingTunnel final : public Partout::TunnelStrategy {
+class RejectingTunnel final : public Passepartout::Tests::TestTunnel {
 public:
-    Partout::FakeTunnelStrategy fake;
     bool rejects = false;
     bool reject_validation = false;
     Passepartout::Profile saved;
     unsigned saves = 0;
     std::optional<Partout::TunnelCredentials> connection_credentials;
-    std::vector<Partout::Models::TunnelSnapshot> Fetch() override {
-        return fake.Fetch();
-    }
-
     void Validate(const Passepartout::Profile &candidate, const std::vector<Passepartout::Profile> &profiles) const override {
         if (!reject_validation) return;
         assert(profiles.size() == 2 && candidate.name == "Original");
@@ -99,21 +94,10 @@ public:
         fake.Save(profile);
     }
 
-    void Connect(const std::string &id) override {
-        fake.Connect(id);
-    }
-
-    void ConnectWithCredentials(const std::string &id, const Partout::TunnelCredentials &credentials) override {
-        connection_credentials = credentials;
-        fake.Connect(id);
-    }
-
-    void Disconnect(const std::string &id) override {
-        fake.Disconnect(id);
-    }
-
-    void Remove(const std::string &id) override {
-        fake.Remove(id);
+    void Connect(const Passepartout::Profile &profile, std::optional<Partout::TunnelCredentials> credentials) override {
+        Save(profile);
+        connection_credentials = std::move(credentials);
+        fake.Connect(profile);
     }
 };
 }
@@ -196,7 +180,7 @@ int main() {
         auto strategy = std::make_unique<RejectingTunnel>();
         auto *backend = strategy.get();
         backend->fake.Save(draft);
-        Tests::ObservableFixture session(std::make_unique<FileProfileRepository>(store), {}, std::make_unique<Partout::Tunnel>(std::move(strategy)));
+        Tests::ObservableFixture session(std::make_unique<FileProfileRepository>(store), {}, std::move(strategy));
         Wait(session);
         assert(repository.Fetch().front() == original && backend->saves == 1);
         assert(backend->saved == original);
@@ -255,7 +239,7 @@ int main() {
         stale->ClearOperationError();
         assert(!stale->Snapshot().failure);
         assert(!profiles.Snapshot().failure);
-        backend->fake.Connect(original.id);
+        backend->fake.Connect(original);
         session.tunnel.Refresh();
         Wait(session);
         assert(ProfileObservable::CanSave(session.profiles.Snapshot(), original.id));

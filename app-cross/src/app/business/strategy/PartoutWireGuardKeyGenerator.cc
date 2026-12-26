@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "PartoutWireGuardKeyGenerator.h"
-#include <partout/Runtime.h>
+#include <partout/shared/Runtime.h>
 
 namespace Passepartout {
 std::string PartoutWireGuardKeyGenerator::PublicKey(const std::string &private_key) const {

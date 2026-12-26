@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #pragma once
-#include <partout/Log.h>
+#include <partout/shared/Log.h>
 #include <string>
 
 namespace Passepartout::AppLog {

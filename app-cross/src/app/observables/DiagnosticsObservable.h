@@ -9,7 +9,7 @@
 #include <functional>
 #include <string>
 #include <optional>
-#include <partout/Log.h>
+#include <partout/shared/Log.h>
 
 namespace Passepartout {
 class DiagnosticsObservable final {

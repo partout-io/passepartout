@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0
 
-#include <partout/Log.h>
+#include <partout/shared/Log.h>
 #include "PackageConstants.h"
 #include "../../shared/UnimplementedFeatures.h"
 #include "AppConstants.h"

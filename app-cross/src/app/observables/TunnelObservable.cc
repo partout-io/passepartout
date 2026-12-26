@@ -7,7 +7,7 @@
 #include <algorithm>
 
 namespace {
-Passepartout::TunnelObservable::State ReadState(Partout::Tunnel &tunnel) {
+Passepartout::TunnelObservable::State ReadState(Partout::BaseTunnel &tunnel) {
     Passepartout::TunnelObservable::State state;
     try {
         state.tunnels = Passepartout::Tunnels::Info(tunnel.Fetch());
@@ -34,7 +34,7 @@ bool TunnelObservable::State::HasActivity() const {
 }
 
 TunnelObservable::TunnelObservable(
-    Worker &executor, Partout::Tunnel &tunnel, ProfileManager &profiles
+    Worker &executor, Partout::BaseTunnel &tunnel, ProfileManager &profiles
 ) : profiles_(profiles),
     profile_subscription_(profiles.events.Subscribe([this](const Models::Event &event) {
         OnUpdate(event);

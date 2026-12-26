@@ -10,7 +10,7 @@
 #include "../../shared/business/models/InteractiveLogin.h"
 #include "Worker.h"
 #include "../business/managers/ProfileManager.h"
-#include <partout/tunnel/Tunnel.h>
+#include <partout/frontend/BaseTunnel.h>
 #include <set>
 
 namespace Passepartout {
@@ -34,7 +34,7 @@ public:
     };
 
 
-    TunnelObservable(Worker &executor, Partout::Tunnel &tunnel, ProfileManager &profiles);
+    TunnelObservable(Worker &executor, Partout::BaseTunnel &tunnel, ProfileManager &profiles);
     ~TunnelObservable();
     void Cancel();
     // Returns a login request without connecting when credentials are needed.
@@ -52,7 +52,7 @@ private:
         std::optional<std::string> connecting_id = {});
     void FinishOperation();
     Worker &executor_;
-    Partout::Tunnel &tunnel_;
+    Partout::BaseTunnel &tunnel_;
     bool last_error_cleared_ = true;
     State snapshot_;
     std::size_t pending_operations_ = 0;

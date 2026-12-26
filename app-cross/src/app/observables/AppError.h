@@ -4,7 +4,7 @@
 
 #pragma once
 #include "AppErrorCode.h"
-#include <partout/PartoutError.h>
+#include <partout/shared/PartoutError.h>
 #include <exception>
 
 namespace Passepartout {

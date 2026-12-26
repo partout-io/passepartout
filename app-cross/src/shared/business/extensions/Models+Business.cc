@@ -4,7 +4,7 @@
 
 #include "Models+Business.h"
 #include <partout.h>
-#include <partout/extensions/ProfileExtensions.h>
+#include <partout/shared/ProfileExtensions.h>
 #include <algorithm>
 #include <type_traits>
 #include <fstream>

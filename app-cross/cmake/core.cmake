@@ -15,7 +15,7 @@ configure_file("${CMAKE_CURRENT_LIST_DIR}/../src/app/context/SettingsResources.h
 
 add_library(passepartout-core STATIC ${CORE_SOURCES})
 # Model headers pull in the JSON implementation throughout the core.
-target_precompile_headers(passepartout-core PRIVATE <partout/Json.h>)
+target_precompile_headers(passepartout-core PRIVATE <partout/shared/Json.h>)
 target_link_libraries(passepartout-core
     PUBLIC passepartout-shared Threads::Threads
     PRIVATE Partout::Headers)
