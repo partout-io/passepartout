@@ -11,7 +11,7 @@
 */
 
 #include "IAPEventLoadReceipt.h"
-#include <partout/JsonCodec.h>
+#include <partout/shared/JsonCodec.h>
 
 namespace Passepartout::Models
 {
