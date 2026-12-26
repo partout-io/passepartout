@@ -6,28 +6,13 @@
 #include "../context/AppLog.h"
 #include <algorithm>
 
-namespace {
-Passepartout::TunnelObservable::State ReadState(Partout::BaseTunnel &tunnel) {
-    Passepartout::TunnelObservable::State state;
-    try {
-        state.tunnels = Passepartout::Tunnels::Info(tunnel.Fetch());
-        for (const auto &[id, error] : tunnel.ObservationErrors()) state.errors.unobservable_profiles.insert(id);
-        state.available = true;
-    } catch (...) {
-        state.available = false;
-    }
-    state.pending_profile = tunnel.PendingProfile();
-    return state;
-}
-}
-
 namespace Passepartout {
 bool TunnelObservable::State::CanAcceptInput() const {
-    return !busy && !pending_profile;
+    return !busy;
 }
 
 bool TunnelObservable::State::HasActivity() const {
-    if (busy || pending_profile) return true;
+    if (busy) return true;
     return available && std::any_of(tunnels.begin(), tunnels.end(), [](const auto &tunnel) {
         return tunnel.status.value == Status::connecting || tunnel.status.value == Status::disconnecting;
     });
@@ -39,10 +24,19 @@ TunnelObservable::TunnelObservable(
     profile_subscription_(profiles.events.Subscribe([this](const Models::Event &event) {
         OnUpdate(event);
     })),
-    executor_(executor), tunnel_(tunnel) {}
+    executor_(executor), tunnel_(tunnel) {
+    Post([this] {
+        tunnel_.Subscribe([this](std::optional<Partout::BaseTunnel::Observation> update) {
+            delivery_.Post([this, update = std::move(update)]() mutable {
+                Apply(std::move(update));
+            });
+        });
+    }, false);
+}
 
 TunnelObservable::~TunnelObservable() {
     MainThread::Assert();
+    tunnel_.Unsubscribe();
     profiles_.events.Unsubscribe(profile_subscription_);
 }
 
@@ -66,11 +60,6 @@ void TunnelObservable::OnUpdate(const Models::Event &event) {
     }
 }
 
-void TunnelObservable::Cancel() {
-    MainThread::Assert();
-    tunnel_.Cancel();
-}
-
 void TunnelObservable::Post(
     std::function<void()> operation, bool foreground, std::optional<std::string> connecting_id
 ) {
@@ -86,40 +75,50 @@ void TunnelObservable::Post(
     }
     const auto accepted = executor_.Dispatch([this, operation = std::move(operation), foreground, connecting_id]() mutable {
         std::optional<AppError> failure;
-        bool report_failure = foreground;
         try {
             operation();
-            // Advance completes a user connection or retries background removals.
-            connecting_id = tunnel_.PendingProfile();
-            report_failure = connecting_id.has_value();
-            tunnel_.Advance();
         } catch (...) {
             const auto error = AppError::FromCurrentProfileException();
-            // Registration failed before the plugin started. Ignore any previous connection error.
-            if (error.Code().value == Models::AppErrorCode::existingProfileName) connecting_id.reset();
             if (!error.IsCancellation()) {
-                if (report_failure) failure = error;
+                failure = error;
                 AppLog::Append(AppLog::Level::error, AppLog::Category::tunnel, error.DiagnosticCode());
             }
         }
-        auto state = ReadState(tunnel_);
-        if (failure && connecting_id && last_error_cleared_ && !state.errors.unobservable_profiles.count(*connecting_id)) {
-            for (const auto &info : state.tunnels) {
-                if (info.id == *connecting_id && info.lastErrorCode) {
-                    failure->SetConnectionErrorCode(*info.lastErrorCode);
-                    break;
-                }
-            }
-        }
-        delivery_.Post([this, state = std::move(state), foreground, failure]() mutable {
-            state.errors.failure = failure ? failure : snapshot_.errors.failure;
-            state.busy = snapshot_.busy;
-            snapshot_ = std::move(state);
+        if (!foreground && !failure) return;
+        delivery_.Post([this, failure, connecting_id, foreground] {
+            if (failure) RecordFailure(*failure, connecting_id);
             if (foreground) FinishOperation();
             else changes.Emit();
         });
     }, foreground);
     if (!accepted && foreground) FinishOperation();
+}
+
+void TunnelObservable::Apply(std::optional<Partout::BaseTunnel::Observation> update) {
+    MainThread::Assert();
+    snapshot_.available = update.has_value();
+    snapshot_.errors.unobservable_profiles.clear();
+    if (update) {
+        snapshot_.tunnels = Tunnels::Info(update->snapshots);
+        for (const auto &[id, error] : update->errors) snapshot_.errors.unobservable_profiles.insert(id);
+    } else {
+        snapshot_.tunnels.clear();
+    }
+    changes.Emit();
+}
+
+void TunnelObservable::RecordFailure(AppError error, const std::optional<std::string> &id) {
+    if (error.IsCancellation()) return;
+    if (id && error.Code().value != Models::AppErrorCode::existingProfileName &&
+        !snapshot_.errors.unobservable_profiles.count(*id)) {
+        for (const auto &info : snapshot_.tunnels) {
+            if (info.id == *id && info.lastErrorCode) {
+                error.SetConnectionErrorCode(*info.lastErrorCode);
+                break;
+            }
+        }
+    }
+    snapshot_.errors.failure = std::move(error);
 }
 
 void TunnelObservable::FinishOperation() {
@@ -139,15 +138,6 @@ std::optional<InteractiveLogin> TunnelObservable::Connect(
     }
     const auto id = profile.id;
     Post([this, profile = std::move(profile), credentials = std::move(credentials)] {
-        // The last poll may have missed profiles that are now available.
-        last_error_cleared_ = false;
-        tunnel_.Fetch();
-        // A new profile has no previous error. An unobservable one might.
-        last_error_cleared_ = !tunnel_.ObservationErrors().count(profile.id);
-        for (const auto &[id, environment] : tunnel_.AllEnvironments()) {
-            const bool removed = environment.RemoveEnvironmentValue(Partout::TunnelEnvironment::LastErrorCodeKey);
-            if (id == profile.id) last_error_cleared_ = removed;
-        }
         // Preserve the installed profile; the VPN plugin suppresses unimplemented features.
         tunnel_.Connect(profile, credentials);
     }, true, id);
@@ -159,11 +149,6 @@ void TunnelObservable::Disconnect(std::string id) {
     Post([this, id = std::move(id)] {
         tunnel_.Disconnect(id);
     });
-}
-
-void TunnelObservable::Refresh() {
-    MainThread::Assert();
-    if (!executor_.CurrentActivity().busy) Post([] {}, false);
 }
 
 void TunnelObservable::ClearOperationError() {

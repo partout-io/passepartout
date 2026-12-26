@@ -17,14 +17,12 @@ ObservableFixture::ObservableFixture(std::unique_ptr<ProfileRepository> reposito
     ),
     profiles(executor, profile_manager),
     tunnel(executor, *tunnel_backend, profile_manager) {
-    tunnel.Refresh();
     profiles.Load();
 }
 
 ObservableFixture::~ObservableFixture() {
     executor.RequestStop();
     profiles.Cancel();
-    tunnel.Cancel();
     executor.Join();
 }
 

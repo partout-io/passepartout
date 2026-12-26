@@ -14,8 +14,26 @@ class TestTunnel : public Partout::BaseTunnel {
 public:
     Partout::FakeTunnel fake;
 
-    std::vector<Partout::Models::TunnelSnapshot> Fetch() override { return fake.Fetch(); }
-    std::map<std::string, Partout::PartoutError> ObservationErrors() const override { return {}; }
+    Handler handler;
+    std::vector<Partout::Models::TunnelSnapshot> registrations;
+
+    TestTunnel() {
+        fake.Subscribe([this](std::optional<Observation> update) {
+            registrations = std::move(update.value().snapshots);
+            if (handler) Publish();
+        });
+    }
+
+    void Subscribe(Handler subscriber) override {
+        handler = std::move(subscriber);
+        Publish();
+    }
+
+    void Unsubscribe() override { handler = {}; }
+
+    virtual void Publish() {
+        handler(Observation{registrations});
+    }
     std::optional<Partout::TunnelEnvironment> Environment(const std::string &) const override { return {}; }
     std::map<std::string, Partout::TunnelEnvironment> AllEnvironments() const override { return {}; }
     void Validate(const Profile &, const std::vector<Profile> &) const override {}
@@ -28,9 +46,6 @@ public:
     }
     void Disconnect(const std::string &id) override { fake.Disconnect(id); }
     void Remove(const std::string &id) override { fake.Remove(id); }
-    std::optional<std::string> PendingProfile() const override { return {}; }
-    void Advance() override {}
-    void Cancel() noexcept override { fake.Cancel(); }
 };
 
 // Portable composition of the production observables with injected dependencies.

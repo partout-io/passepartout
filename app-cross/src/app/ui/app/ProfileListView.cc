@@ -185,7 +185,7 @@ void ProfileListView::ShowContextMenu(const wxPoint &screen_position) {
         menu.Enable(wxID_EDIT, !picking_ && !profiles_.busy);
     }
     menu.Append(wxID_DELETE, Localized(StringKey::GlobalActionsRemove));
-    menu.Enable(wxID_DELETE, !picking_ && ProfileObservable::CanRemove(profiles_, ids) && !tunnels_.pending_profile);
+    menu.Enable(wxID_DELETE, !picking_ && ProfileObservable::CanRemove(profiles_, ids) && tunnels_.CanAcceptInput());
     // Popup menus run a nested event loop: retain the captured IDs even when
     // background snapshots change the visible rows or selection.
     const auto action = list_->GetPopupMenuSelectionFromUser(menu, position);

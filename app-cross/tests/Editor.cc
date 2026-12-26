@@ -189,7 +189,7 @@ int main() {
         auto canceled_login = tunnel.Connect(original);
         assert(canceled_login);
         assert(!backend->connection_credentials);
-        assert(backend->fake.Fetch().front().status.value == Partout::Models::TunnelStatus::inactive);
+        assert(backend->registrations.front().status.value == Partout::Models::TunnelStatus::inactive);
         canceled_login.reset();
         auto submitted_login = tunnel.Connect(original);
         assert(submitted_login);
@@ -208,7 +208,7 @@ int main() {
         profiles.SaveEditor(pending);
         Wait(session);
         assert(pending->Snapshot().saved && !pending->Snapshot().failure);
-        assert(!tunnel.Snapshot().errors.failure);
+        assert(tunnel.Snapshot().errors.failure);
         assert(repository.Fetch().front().name == "Retry name");
         assert(ProfileObservable::CanSave(session.profiles.Snapshot(), original.id));
         backend->connection_credentials.reset();
@@ -216,7 +216,7 @@ int main() {
         Wait(session);
         assert(session.tunnel.Snapshot().errors.failure.has_value());
         assert(!backend->connection_credentials);
-        assert(backend->fake.Fetch().front().status.value == Partout::Models::TunnelStatus::inactive);
+        assert(backend->registrations.front().status.value == Partout::Models::TunnelStatus::inactive);
         session.ClearOperationErrors();
         backend->rejects = false;
         session.tunnel.Connect(*profiles.FindProfile(original.id), submitted_login->credentials);
@@ -224,7 +224,7 @@ int main() {
         assert(pending->Snapshot().saved);
         assert(repository.Fetch().front().name == "Retry name");
         assert(backend->saved.name == "Retry name");
-        assert(backend->fake.Fetch().front().status.value == Partout::Models::TunnelStatus::active);
+        assert(backend->registrations.front().status.value == Partout::Models::TunnelStatus::active);
         // An old editor cannot silently overwrite a more recent save.
         auto stale = std::make_shared<ProfileEditor>(original);
         stale->Rename("Stale");
@@ -240,7 +240,6 @@ int main() {
         assert(!stale->Snapshot().failure);
         assert(!profiles.Snapshot().failure);
         backend->fake.Connect(original);
-        session.tunnel.Refresh();
         Wait(session);
         assert(ProfileObservable::CanSave(session.profiles.Snapshot(), original.id));
         auto active_editor = profiles.CreateEditor(original.id);
@@ -252,7 +251,6 @@ int main() {
         assert(backend->saved.name == "Saved while active");
         const auto saves = backend->saves;
         backend->fake.Disconnect(original.id);
-        session.tunnel.Refresh();
         Wait(session);
         assert(backend->saves == saves);
         session.tunnel.Connect(*profiles.FindProfile(original.id), submitted_login->credentials);
@@ -268,7 +266,7 @@ int main() {
         session.profiles.Load();
         Wait(session);
         assert(repository.Fetch().size() == 2);
-        assert(backend->fake.Fetch().size() == 3);
+        assert(backend->registrations.size() == 3);
         const auto before_conflict = repository.Fetch();
         const auto before_saves = backend->saves;
         auto rename = profiles.CreateEditor(original.id);
@@ -295,8 +293,8 @@ int main() {
         session.profiles.Remove({original.id, imported.id});
         Wait(session);
         assert(repository.Fetch().empty());
-        assert(backend->fake.Fetch().size() == 1);
-        assert(backend->fake.Fetch().front().id == "untracked");
+        assert(backend->registrations.size() == 1);
+        assert(backend->registrations.front().id == "untracked");
     } catch (const std::exception &error) {
         std::cerr << error.what() << std::endl;
         std::filesystem::remove_all(root);
