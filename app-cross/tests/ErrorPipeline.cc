@@ -217,6 +217,10 @@ void TestProfileSwitches() {
     publish(0, SystemStatus::inactive, true);
     Require(list->GetToggleValue(0, column), "Busy snapshot reverted ON");
     Require(session.tunnel.Snapshot().busy && !enabled(0) && !enabled(1), "Native activity allowed another connection");
+    publish(0, SystemStatus::inactive);
+    Require(!list->GetToggleValue(0, column) && enabled(0) && enabled(1), "Silent cancellation left ON pending");
+    click(0);
+    Wait(session);
     Require(list->GetTextValue(0, 1) == Localized(StringKey::EntitiesTunnelStatusInactive),
             "An ended request left a synthetic activating label");
     publish(0, SystemStatus::activating, true);

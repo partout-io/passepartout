@@ -116,6 +116,7 @@ void TunnelObservable::Run(
 void TunnelObservable::Apply(std::optional<Partout::BaseTunnel::Observation> update) {
     MainThread::Assert();
     snapshot_.available = update.has_value();
+    const bool finished = snapshot_.busy && update && !update->busy;
     snapshot_.busy = update && update->busy;
     snapshot_.errors.unobservable_profiles.clear();
     if (update) {
@@ -136,7 +137,7 @@ void TunnelObservable::Apply(std::optional<Partout::BaseTunnel::Observation> upd
         const bool enabled = std::any_of(snapshot_.tunnels.begin(), snapshot_.tunnels.end(), [&](const auto &info) {
             return info.id == pending->id && info.isEnabled;
         });
-        if (enabled == pending->enabled) snapshot_.pending.reset();
+        if (finished || enabled == pending->enabled) snapshot_.pending.reset();
     }
     if (next_connection_ && snapshot_.CanConnectImmediately()) {
         auto next = std::move(*next_connection_);
