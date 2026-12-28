@@ -230,6 +230,16 @@ void TestProfileSwitches() {
     unsigned connects = 0;
     native->before_registration = [&] { ++connects; };
     click(1);
+    Wait(session);
+    publish(0, SystemStatus::deactivating, true);
+    publish(0, SystemStatus::active);
+    Require(list->GetToggleValue(0, column) && !list->GetToggleValue(1, column) && enabled(0) && enabled(1),
+            "Canceled disconnect left the switch pending");
+    publish(0, SystemStatus::inactive);
+    Wait(session);
+    Require(connects == 0, "Canceled switch connected later");
+    publish(0, SystemStatus::active);
+    click(1);
     Require(!enabled(0) && !enabled(1), "Switch allowed another toggle");
     Wait(session);
     Require(!list->GetToggleValue(0, column) && list->GetToggleValue(1, column), "ON toggled the wrong profile");

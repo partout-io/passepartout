@@ -130,15 +130,7 @@ void TunnelObservable::Apply(std::optional<Partout::BaseTunnel::Observation> upd
     } else {
         snapshot_.tunnels.clear();
     }
-    if (!update || !update->errors.empty()) {
-        snapshot_.pending.reset();
-        next_connection_.reset();
-    } else if (const auto &pending = snapshot_.pending) {
-        const bool enabled = std::any_of(snapshot_.tunnels.begin(), snapshot_.tunnels.end(), [&](const auto &info) {
-            return info.id == pending->id && info.isEnabled;
-        });
-        if (finished || enabled == pending->enabled) snapshot_.pending.reset();
-    }
+    UpdatePendingToggle(finished);
     if (next_connection_ && snapshot_.CanConnectImmediately()) {
         auto next = std::move(*next_connection_);
         next_connection_.reset();
@@ -146,6 +138,29 @@ void TunnelObservable::Apply(std::optional<Partout::BaseTunnel::Observation> upd
         return;
     }
     changes.Emit();
+}
+
+void TunnelObservable::UpdatePendingToggle(bool finished) {
+    if (!snapshot_.available || !snapshot_.errors.unobservable_profiles.empty()) {
+        snapshot_.pending.reset();
+        next_connection_.reset();
+        return;
+    }
+    if (finished) {
+        snapshot_.pending.reset();
+        // A canceled disconnect can leave the previous profile connected.
+        if (next_connection_ && std::any_of(snapshot_.tunnels.begin(), snapshot_.tunnels.end(),
+                [](const auto &info) { return info.isEnabled; })) {
+            next_connection_.reset();
+        }
+        return;
+    }
+    if (const auto &pending = snapshot_.pending) {
+        const bool enabled = std::any_of(snapshot_.tunnels.begin(), snapshot_.tunnels.end(), [&](const auto &info) {
+            return info.id == pending->id && info.isEnabled;
+        });
+        if (enabled == pending->enabled) snapshot_.pending.reset();
+    }
 }
 
 void TunnelObservable::RecordFailure(AppError error, const std::optional<std::string> &id) {

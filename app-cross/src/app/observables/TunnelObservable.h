@@ -61,6 +61,7 @@ private:
     void Post(std::function<void()> operation, std::optional<std::string> connecting_id = {});
     void Run(const std::function<void()> &operation, const std::optional<std::string> &connecting_id = {});
     void Apply(std::optional<Partout::BaseTunnel::Observation> update);
+    void UpdatePendingToggle(bool finished);
     void RecordFailure(AppError error, const std::optional<std::string> &id);
     struct DeferredConnection final {
         Profile profile;
