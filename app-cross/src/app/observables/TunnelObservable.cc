@@ -101,6 +101,11 @@ void TunnelObservable::Apply(std::optional<Partout::BaseTunnel::Observation> upd
     if (update) {
         snapshot_.tunnels = Tunnels::Info(update->snapshots);
         for (const auto &[id, error] : update->errors) snapshot_.errors.unobservable_profiles.insert(id);
+        if (update->failure) {
+            std::optional<std::string> id;
+            if (snapshot_.tunnels.size() == 1) id = snapshot_.tunnels.front().id;
+            RecordFailure(AppError::FromException(std::make_exception_ptr(*update->failure)), id);
+        }
     } else {
         snapshot_.tunnels.clear();
     }

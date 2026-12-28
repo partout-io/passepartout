@@ -358,6 +358,23 @@ void Passepartout::Tests::TestErrorPipeline() {
     Require(Tunnels::TransferText(session.tunnel.Snapshot(), vpn.id) == Localized(StringKey::GlobalNounsTimeout),
             "Dismissing the alert cleared the inactive profile's error");
 
+    // WinRT can also report the failure asynchronously in the observation.
+    for (bool has_timeout : {true, false}) {
+        if (!has_timeout) native->values.erase("lastErrorCode");
+        Partout::BaseTunnel::Observation update{{native->Snapshots().back()}};
+        update.failure = Partout::PartoutError({Partout::Models::PartoutErrorCode::ioFailure});
+        native->handler(std::move(update));
+        Wait(session);
+        const auto failure = session.tunnel.Snapshot().errors.failure;
+        Require(failure.has_value(), "Missing asynchronous failure");
+        PresentError(nullptr, *failure);
+        auto expected = Localized(StringKey::ErrorsAppPartout);
+        expected.Replace("%@", "ioFailure");
+        Require(dialogs.messages.back() == (has_timeout ? timeout_message : expected),
+                "Wrong asynchronous connection alert");
+        session.tunnel.ClearOperationError();
+    }
+
     // The last poll missed either both profiles or just the other profile.
     native->reject_registration = true;
     auto &other_values = (*native->stores)["second"];
