@@ -219,7 +219,7 @@ int main() {
         assert(pending->Snapshot().saved && !pending->Snapshot().failure);
         assert(tunnel.Snapshot().errors.failure);
         assert(repository.Fetch().front().name == "Retry name");
-        assert(ProfileObservable::CanSave(profiles.Snapshot(), tunnel.Snapshot(), original.id));
+        assert(ProfileObservable::CanModify(profiles.Snapshot(), tunnel.Snapshot(), {original.id}));
         backend->connection_credentials.reset();
         session.tunnel.Connect(*profiles.FindProfile(original.id), submitted_login->credentials);
         Wait(session);
@@ -255,7 +255,7 @@ int main() {
         backend->fake.Connect(original);
         Wait(session);
         const auto saves = backend->saves;
-        assert(!ProfileObservable::CanSave(profiles.Snapshot(), tunnel.Snapshot(), original.id));
+        assert(!ProfileObservable::CanModify(profiles.Snapshot(), tunnel.Snapshot(), {original.id}));
         profiles.SaveEditor(active_editor, tunnel.Snapshot());
         Wait(session);
         assert(!active_editor->Snapshot().saved && active_editor->CanSave());
@@ -263,7 +263,7 @@ int main() {
         assert(backend->saves == saves);
         backend->fake.Disconnect(original.id);
         Wait(session);
-        assert(ProfileObservable::CanSave(profiles.Snapshot(), tunnel.Snapshot(), original.id));
+        assert(ProfileObservable::CanModify(profiles.Snapshot(), tunnel.Snapshot(), {original.id}));
         profiles.SaveEditor(active_editor, tunnel.Snapshot());
         Wait(session);
         assert(active_editor->Snapshot().saved);

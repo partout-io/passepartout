@@ -74,11 +74,6 @@ void ProfileObservable::FinishOperation() {
     changes.Emit();
 }
 
-bool ProfileObservable::CanSave(const State &state, const TunnelObservable::State &tunnels, const std::string &id) {
-    MainThread::Assert();
-    return CanRemove(state, {id}) && tunnels.CanConnect();
-}
-
 std::shared_ptr<ProfileEditor> ProfileObservable::CreateEditor(const std::string &id) const {
     MainThread::Assert();
     const auto profile = FindProfile(id);
@@ -87,7 +82,7 @@ std::shared_ptr<ProfileEditor> ProfileObservable::CreateEditor(const std::string
 
 void ProfileObservable::SaveEditor(std::shared_ptr<ProfileEditor> editor, const TunnelObservable::State &tunnels) {
     MainThread::Assert();
-    if (!editor || !CanSave(Snapshot(), tunnels, editor->Original().id) || !editor->BeginSave()) return;
+    if (!editor || !CanModify(Snapshot(), tunnels, {editor->Original().id}) || !editor->BeginSave()) return;
     const auto original = editor->Original();
     const auto draft = editor->Snapshot().draft;
     if (!Post([this, original, draft, weak_editor = std::weak_ptr<ProfileEditor>(editor)] {
@@ -104,9 +99,11 @@ void ProfileObservable::SaveEditor(std::shared_ptr<ProfileEditor> editor, const 
     })) editor->FinishSave(AppError{});
 }
 
-bool ProfileObservable::CanRemove(const State &state, const std::vector<std::string> &ids) {
+bool ProfileObservable::CanModify(
+    const State &state, const TunnelObservable::State &tunnels, const std::vector<std::string> &ids
+) {
     MainThread::Assert();
-    if (!state.loaded || state.busy || ids.empty()) return false;
+    if (!state.loaded || state.busy || ids.empty() || !tunnels.CanConnectImmediately()) return false;
     return std::all_of(ids.begin(), ids.end(), [&](const auto &id) {
         return std::any_of(state.profiles.begin(), state.profiles.end(), [&](const auto &profile) {
             return profile.id == id;

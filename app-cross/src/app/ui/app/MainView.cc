@@ -160,11 +160,11 @@ void MainView::Render() {
 }
 
 void MainView::UpdateActions() {
-    const bool idle = profiles_.CanAcceptInput() && tunnels_.CanAcceptInput() && !picking_;
+    const bool idle = profiles_.CanAcceptInput() && !tunnels_.HasPendingOperation() && !picking_;
     const auto selected = collection_->SelectedIds();
     import_->Enable(idle);
     GetMenuBar()->Enable(wxID_ADD, idle);
-    remove_->Enable(!picking_ && ProfileObservable::CanRemove(profiles_, selected) && tunnels_.CanAcceptInput());
+    remove_->Enable(!picking_ && ProfileObservable::CanModify(profiles_, tunnels_, selected));
 }
 
 void MainView::PollPicker(wxTimerEvent &) {
@@ -222,7 +222,7 @@ void MainView::PresentImportPassphrase() {
 
 void MainView::ProcessActivations() {
     if (presenting_) return;
-    if (profiles_.CanAcceptInput() && tunnels_.CanAcceptInput() && !picking_ && !activations_.empty()) {
+    if (profiles_.CanAcceptInput() && !tunnels_.HasPendingOperation() && !picking_ && !activations_.empty()) {
         auto files = std::move(activations_.front());
         activations_.pop_front();
         context_.profiles.ImportFiles(std::move(files));
@@ -245,7 +245,7 @@ void MainView::PresentInteractiveLogin(InteractiveLogin login) {
 }
 
 void MainView::Import() {
-    if (picking_ || !context_.profiles.Snapshot().CanAcceptInput() || !context_.tunnel.Snapshot().CanAcceptInput()) return;
+    if (picking_ || !context_.profiles.Snapshot().CanAcceptInput() || context_.tunnel.Snapshot().HasPendingOperation()) return;
     picking_ = true;
     Render();
     try {
@@ -260,11 +260,14 @@ void MainView::Import() {
 }
 
 void MainView::Remove(std::vector<std::string> ids) {
-    if (picking_ || !ProfileObservable::CanRemove(context_.profiles.Snapshot(), ids) || !context_.tunnel.Snapshot().CanAcceptInput()) return;
+    const auto can_remove = [&] {
+        return !picking_ && ProfileObservable::CanModify(context_.profiles.Snapshot(), context_.tunnel.Snapshot(), ids);
+    };
+    if (!can_remove()) return;
     wxMessageDialog dialog(this, Localized(StringKey::ThemeConfirmationMessage),
         Localized(StringKey::GlobalActionsRemove), wxOK | wxCANCEL | wxCANCEL_DEFAULT | wxICON_WARNING);
     dialog.SetOKCancelLabels(Localized(StringKey::ThemeConfirmationOk), Localized(StringKey::ThemeConfirmationCancel));
-    if (dialog.ShowModal() != wxID_OK) return;
+    if (dialog.ShowModal() != wxID_OK || !can_remove()) return;
     context_.profiles.Remove(ids);
 }
 

@@ -10,19 +10,23 @@
 #include <chrono>
 
 namespace Passepartout {
-bool TunnelObservable::State::CanAcceptInput() const {
-    return !busy && !pending;
+bool TunnelObservable::State::HasPendingOperation() const {
+    return busy || pending;
 }
 
-bool TunnelObservable::State::CanConnect() const {
-    return available && CanAcceptInput() && errors.unobservable_profiles.empty() &&
+bool TunnelObservable::State::CanToggleOn() const {
+    return available && !HasActivity() && errors.unobservable_profiles.empty();
+}
+
+bool TunnelObservable::State::CanConnectImmediately() const {
+    return CanToggleOn() &&
         std::none_of(tunnels.begin(), tunnels.end(), [](const auto &info) {
             return info.isEnabled || info.status.value != Status::disconnected;
         });
 }
 
 bool TunnelObservable::State::HasActivity() const {
-    if (busy || pending) return true;
+    if (HasPendingOperation()) return true;
     return available && std::any_of(tunnels.begin(), tunnels.end(), [](const auto &tunnel) {
         return tunnel.status.value == Status::connecting || tunnel.status.value == Status::disconnecting;
     });
@@ -133,7 +137,7 @@ void TunnelObservable::Apply(std::optional<Partout::BaseTunnel::Observation> upd
         if (!snapshot_.busy || !update->errors.empty() || enabled == pending->enabled) snapshot_.pending.reset();
     }
     if (!update || !update->errors.empty()) next_connection_.reset();
-    if (next_connection_ && snapshot_.CanConnect()) {
+    if (next_connection_ && snapshot_.CanConnectImmediately()) {
         auto next = std::move(*next_connection_);
         next_connection_.reset();
         Connect(std::move(next.profile), std::move(next.credentials));

@@ -87,8 +87,7 @@ ToggleState StateForProfile(const TunnelObservable::State &state, const std::str
         result.is_on = state.pending->id == id && state.pending->enabled;
         result.can_interact = false;
     } else {
-        result.can_interact = result.is_on ? result.status != Status::disconnecting :
-            state.available && !state.HasActivity() && state.errors.unobservable_profiles.empty();
+        result.can_interact = result.is_on ? result.status != Status::disconnecting : state.CanToggleOn();
     }
     return result;
 }

@@ -35,8 +35,9 @@ public:
         std::optional<PendingToggle> pending;
         Errors errors;
         bool HasActivity() const;
-        bool CanAcceptInput() const;
-        bool CanConnect() const;
+        bool HasPendingOperation() const;
+        bool CanToggleOn() const;
+        bool CanConnectImmediately() const;
     };
 
     TunnelObservable(Partout::BaseTunnel &tunnel, ProfileManager &profiles);

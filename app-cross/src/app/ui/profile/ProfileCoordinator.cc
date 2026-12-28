@@ -207,7 +207,7 @@ void ProfileCoordinator::RefreshState() {
     else progress_->Stop();
     if (progress_->Show(state.saving)) Layout();
     cancel_->Enable(!state.saving);
-    save_->Enable(editor_->CanSave() && ProfileObservable::CanSave(profiles_.Snapshot(), tunnel_.Snapshot(), state.draft.id));
+    save_->Enable(editor_->CanSave() && ProfileObservable::CanModify(profiles_.Snapshot(), tunnel_.Snapshot(), {state.draft.id}));
     if (state.failure) {
         // Acknowledge before the alert starts its nested event loop.
         editor_->ClearOperationError();

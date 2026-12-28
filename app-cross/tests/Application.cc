@@ -539,13 +539,13 @@ void TestPendingActivation(const std::filesystem::path &root) {
         assert(entered.wait_for(std::chrono::seconds(5)) == std::future_status::ready);
         Passepartout::Tests::MainThreadQueue::Drain();
         const auto connecting = session.tunnel.Snapshot();
-        assert(connecting.busy && !connecting.CanAcceptInput() && connecting.HasActivity());
+        assert(connecting.busy && connecting.HasPendingOperation() && connecting.HasActivity());
         assert(connecting.tunnels.front().status.value == Passepartout::Status::disconnected);
         gate.release.set_value();
         Wait(session);
         backend->await_activation = {};
         const auto completed = session.tunnel.Snapshot();
-        assert(completed.CanAcceptInput());
+        assert(!completed.HasPendingOperation());
         assert(completed.errors.failure.has_value() == fail);
         if (!fail) assert(completed.tunnels.back().status.value == Passepartout::Status::connected);
     }
@@ -553,7 +553,7 @@ void TestPendingActivation(const std::filesystem::path &root) {
     Wait(session);
     session.tunnel.Disconnect(SecondId);
     Wait(session);
-    assert(session.tunnel.Snapshot().CanAcceptInput() && !session.tunnel.Snapshot().errors.failure);
+    assert(!session.tunnel.Snapshot().HasPendingOperation() && !session.tunnel.Snapshot().errors.failure);
     auto gate = std::make_shared<Gate>();
     auto entered = gate->entered.get_future();
     auto stored = std::make_unique<Passepartout::FileProfileRepository>(root / "remove-while-connecting");
@@ -564,7 +564,7 @@ void TestPendingActivation(const std::filesystem::path &root) {
     assert(entered.wait_for(std::chrono::seconds(5)) == std::future_status::ready);
     removal.profiles.Remove({SecondId});
     Wait(removal);
-    assert(removal.tunnel.Snapshot().CanAcceptInput() && !removal.tunnel.Snapshot().errors.failure);
+    assert(!removal.tunnel.Snapshot().HasPendingOperation() && !removal.tunnel.Snapshot().errors.failure);
     assert(removal.tunnel.Snapshot().tunnels.empty() && removal.profiles.Snapshot().profiles.empty());
 }
 
@@ -654,16 +654,27 @@ void TestRemovalTargets(const std::filesystem::path &root) {
     state.passphrase_source_name = "encrypted";
     assert(!state.CanAcceptInput());
     state.passphrase_source_name.reset();
-    assert(Passepartout::ProfileObservable::CanRemove(state, targets));
-    assert(!Passepartout::ProfileObservable::CanRemove(state, {}));
-    assert(!Passepartout::ProfileObservable::CanRemove(state, {"missing"}));
+    auto tunnels = session.tunnel.Snapshot();
+    assert(Passepartout::ProfileObservable::CanModify(state, tunnels, targets));
+    assert(!Passepartout::ProfileObservable::CanModify(state, tunnels, {}));
+    assert(!Passepartout::ProfileObservable::CanModify(state, tunnels, {"missing"}));
+    using Passepartout::Status;
+    auto &profile = tunnels.tunnels.emplace_back();
+    profile.id = FirstId;
+    for (auto status : {Status::connecting, Status::connected, Status::disconnecting}) {
+        profile.status.value = status;
+        assert(!Passepartout::ProfileObservable::CanModify(state, tunnels, targets));
+        assert(!Passepartout::ProfileObservable::CanModify(state, tunnels, {SecondId}));
+    }
+    profile.status.value = Status::disconnected;
+    assert(Passepartout::ProfileObservable::CanModify(state, tunnels, targets));
     state.busy = true;
     assert(!state.CanAcceptInput());
-    assert(!Passepartout::ProfileObservable::CanRemove(state, targets));
+    assert(!Passepartout::ProfileObservable::CanModify(state, tunnels, targets));
     state.busy = false;
     state.loaded = false;
     assert(!state.CanAcceptInput());
-    assert(!Passepartout::ProfileObservable::CanRemove(state, targets));
+    assert(!Passepartout::ProfileObservable::CanModify(state, tunnels, targets));
 
     // A stale target invalidates the whole batch before any local mutation.
     session.profiles.Remove({FirstId, "missing"});
@@ -1344,21 +1355,26 @@ int main() {
 
         // Observation does not show activity; foreground work and observed transitions do.
         TunnelObservable::State activity;
-        assert(activity.CanAcceptInput());
+        assert(!activity.HasPendingOperation());
         activity.busy = true;
-        assert(!activity.CanAcceptInput());
+        assert(activity.HasPendingOperation());
         assert(activity.HasActivity());
         activity.busy = false;
-        assert(activity.CanAcceptInput());
+        assert(!activity.HasPendingOperation());
         Models::AppTunnelInfo transition{};
         transition.status.value = Status::connecting;
         activity.tunnels.push_back(transition);
         activity.available = true;
-        assert(activity.HasActivity());
+        assert(activity.HasActivity() && !activity.HasPendingOperation());
+        assert(!activity.CanToggleOn() && !activity.CanConnectImmediately());
         activity.tunnels[0].status.value = Status::disconnecting;
-        assert(activity.HasActivity());
+        assert(activity.HasActivity() && !activity.HasPendingOperation());
+        assert(!activity.CanToggleOn() && !activity.CanConnectImmediately());
         activity.tunnels[0].status.value = Status::connected;
         assert(!activity.HasActivity());
+        assert(activity.CanToggleOn() && !activity.CanConnectImmediately());
+        activity.tunnels[0].status.value = Status::disconnected;
+        assert(activity.CanToggleOn() && activity.CanConnectImmediately());
 
         auto failed = std::make_unique<ControlledTunnel>();
         auto *session_strategy = failed.get();
