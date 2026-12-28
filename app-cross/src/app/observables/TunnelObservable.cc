@@ -120,7 +120,6 @@ void TunnelObservable::Apply(std::optional<Partout::BaseTunnel::Observation> upd
     snapshot_.errors.unobservable_profiles.clear();
     if (update) {
         snapshot_.tunnels = Tunnels::Info(update->snapshots);
-        if (update->failure) RecordFailure(AppError::FromException(std::make_exception_ptr(*update->failure)), {});
         for (const auto &[id, error] : update->errors) snapshot_.errors.unobservable_profiles.insert(id);
         if (update->failure) {
             std::optional<std::string> id;
@@ -130,13 +129,15 @@ void TunnelObservable::Apply(std::optional<Partout::BaseTunnel::Observation> upd
     } else {
         snapshot_.tunnels.clear();
     }
-    if (const auto &pending = snapshot_.pending) {
+    if (!update || !update->errors.empty()) {
+        snapshot_.pending.reset();
+        next_connection_.reset();
+    } else if (const auto &pending = snapshot_.pending) {
         const bool enabled = std::any_of(snapshot_.tunnels.begin(), snapshot_.tunnels.end(), [&](const auto &info) {
             return info.id == pending->id && info.isEnabled;
         });
-        if (!snapshot_.busy || !update->errors.empty() || enabled == pending->enabled) snapshot_.pending.reset();
+        if (enabled == pending->enabled) snapshot_.pending.reset();
     }
-    if (!update || !update->errors.empty()) next_connection_.reset();
     if (next_connection_ && snapshot_.CanConnectImmediately()) {
         auto next = std::move(*next_connection_);
         next_connection_.reset();

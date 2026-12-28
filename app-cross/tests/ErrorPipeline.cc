@@ -70,7 +70,6 @@ public:
     }
 
     bool reject_registration = false;
-    bool busy = false;
     std::function<void()> before_registration;
 
     void Connect(const Passepartout::Profile &profile, std::optional<Partout::TunnelCredentials>) override {
@@ -91,9 +90,7 @@ public:
     }
 
     void Publish() override {
-        Observation update{Snapshots()};
-        update.busy = busy;
-        handler(std::move(update));
+        handler(Observation{Snapshots()});
     }
 
     void Disconnect(const std::string &) override try {
@@ -199,6 +196,8 @@ void TestProfileSwitches() {
     Require(list->GetTextValue(0, 1) == Localized(StringKey::EntitiesTunnelStatusActive),
             "OFF changed the status before a snapshot");
     Wait(session);
+    publish(0, SystemStatus::active);
+    Require(!list->GetToggleValue(0, column) && !enabled(0) && !enabled(1), "Stale active snapshot reverted OFF");
     publish(0, SystemStatus::deactivating);
     Require(!list->GetToggleValue(0, column) && !enabled(0) && !enabled(1), "Invalid disconnecting switches");
     publish(0, SystemStatus::inactive);
@@ -213,12 +212,8 @@ void TestProfileSwitches() {
     click(0);
     Require(list->GetToggleValue(0, column) && !enabled(0) && !enabled(1), "ON did not take effect immediately");
     Wait(session);
-    Require(!list->GetToggleValue(0, column) && enabled(0) && enabled(1), "Idle snapshot left a pending toggle");
-    native->busy = true;
-    click(0);
-    session.tunnel.WaitIdle();
-    wxTheApp->ProcessPendingEvents();
-    native->busy = false;
+    publish(0, SystemStatus::inactive);
+    Require(list->GetToggleValue(0, column) && !enabled(0) && !enabled(1), "Stale idle snapshot reverted ON");
     publish(0, SystemStatus::inactive, true);
     Require(list->GetToggleValue(0, column), "Busy snapshot reverted ON");
     Require(session.tunnel.Snapshot().busy && !enabled(0) && !enabled(1), "Native activity allowed another connection");
