@@ -103,8 +103,12 @@ bool ProfileObservable::CanModify(
     const State &state, const TunnelObservable::State &tunnels, const std::vector<std::string> &ids
 ) {
     MainThread::Assert();
-    if (!state.loaded || state.busy || ids.empty() || !tunnels.CanConnectImmediately()) return false;
+    if (!state.loaded || state.busy || ids.empty() || !tunnels.available || tunnels.busy) return false;
     return std::all_of(ids.begin(), ids.end(), [&](const auto &id) {
+        if (tunnels.errors.unobservable_profiles.count(id)) return false;
+        if (std::any_of(tunnels.tunnels.begin(), tunnels.tunnels.end(), [&](const auto &info) {
+            return info.id == id && info.status.value != Status::disconnected;
+        })) return false;
         return std::any_of(state.profiles.begin(), state.profiles.end(), [&](const auto &profile) {
             return profile.id == id;
         });

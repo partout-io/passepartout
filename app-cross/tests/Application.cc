@@ -305,7 +305,7 @@ void TestObservableOrdering(const std::filesystem::path &root) {
     assert(entered.wait_for(std::chrono::seconds(5)) == std::future_status::ready);
     assert(context.profiles.Snapshot().busy);
     context.tunnel.Connect(Example(QueuedImportId));
-    assert(!context.tunnel.Snapshot().busy);
+    assert(context.tunnel.Snapshot().busy);
     context.tunnel.WaitIdle();
     assert(context.executor.CurrentActivity().busy);
     gate->release.set_value();
@@ -500,7 +500,7 @@ void TestSwitchDuringActivation(const std::filesystem::path &root) {
     session.tunnel.Connect(Example(FirstId));
     assert(entered.wait_for(std::chrono::seconds(5)) == std::future_status::ready);
     Passepartout::Tests::MainThreadQueue::Drain();
-    assert(!session.tunnel.Snapshot().busy);
+    assert(session.tunnel.Snapshot().busy);
     session.tunnel.Connect(Example(SecondId));
     Wait(session);
     assert(backend->disconnects == 0);
@@ -663,10 +663,18 @@ void TestRemovalTargets(const std::filesystem::path &root) {
     for (auto status : {Status::connecting, Status::connected, Status::disconnecting}) {
         profile.status.value = status;
         assert(!Passepartout::ProfileObservable::CanModify(state, tunnels, targets));
-        assert(!Passepartout::ProfileObservable::CanModify(state, tunnels, {SecondId}));
+        assert(Passepartout::ProfileObservable::CanModify(state, tunnels, {SecondId}));
     }
     profile.status.value = Status::disconnected;
+    profile.isEnabled = true;
     assert(Passepartout::ProfileObservable::CanModify(state, tunnels, targets));
+    tunnels.errors.unobservable_profiles.insert(FirstId);
+    assert(!Passepartout::ProfileObservable::CanModify(state, tunnels, targets));
+    assert(Passepartout::ProfileObservable::CanModify(state, tunnels, {SecondId}));
+    tunnels.errors.unobservable_profiles.clear();
+    tunnels.busy = true;
+    assert(!Passepartout::ProfileObservable::CanModify(state, tunnels, targets));
+    tunnels.busy = false;
     state.busy = true;
     assert(!state.CanAcceptInput());
     assert(!Passepartout::ProfileObservable::CanModify(state, tunnels, targets));
@@ -1557,7 +1565,7 @@ int main() {
         Wait(queued);
         queued.tunnel.Connect(Example(p.id));
         assert(entered.wait_for(std::chrono::seconds(5)) == std::future_status::ready);
-        assert(!queued.tunnel.Snapshot().busy);
+        assert(queued.tunnel.Snapshot().busy);
         assert(!queued.profiles.Snapshot().busy);
         queued.tunnel.Disconnect(p.id);
         queued.tunnel.Disconnect(p.id);
