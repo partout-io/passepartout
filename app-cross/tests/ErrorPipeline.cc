@@ -128,6 +128,7 @@ private:
 
 void Wait(Passepartout::Tests::ObservableFixture &session) {
     Require(session.executor.WaitIdle(std::chrono::seconds(5)), "Error worker did not finish");
+    session.tunnel.WaitIdle();
     wxTheApp->ProcessPendingEvents();
     Require(!session.profiles.Snapshot().busy && !session.tunnel.Snapshot().busy,
             "Observable did not finish on the wx main thread"

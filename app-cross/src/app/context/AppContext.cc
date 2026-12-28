@@ -98,7 +98,7 @@ AppContext::AppContext(
     diagnostics([recipient = Constants::BetaEmail(constants.emails), frontend = cross_constants](const Models::Issue &issue) {
         return ReportIssue(recipient, issue, frontend);
     }, AppLog::File(data_root, constants.log.filenames.tunnel, cross_constants)),
-    tunnel(executor_, *tunnel_backend_, profile_manager_) {
+    tunnel(*tunnel_backend_, profile_manager_) {
     try {
         const auto log_level = [default_level = constants.log.options.maxLevel](const auto &value) {
             return value.extensiveLogging ? Partout::Models::LogLevel{Partout::Models::LogLevel::debug} : default_level;
@@ -133,5 +133,6 @@ AppContext::~AppContext() {
     executor_.RequestStop();
     profiles.Cancel();
     executor_.Join();
+    tunnel.WaitIdle();
     AppLog::Flush();
 }

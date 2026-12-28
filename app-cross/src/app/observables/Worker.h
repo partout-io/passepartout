@@ -23,8 +23,6 @@ public:
     explicit Worker(std::function<void()> cancel = {});
     ~Worker();
     bool Post(std::function<void()> operation, bool foreground = true);
-    // Deliver dependent work inline on the worker, preserving publication order.
-    bool Dispatch(std::function<void()> operation, bool foreground = true);
     Activity CurrentActivity() const;
     bool IsStopping() const;
     void RequestStop();
@@ -43,7 +41,6 @@ private:
     std::deque<Operation> operations_;
     Activity activity_;
     bool stopping_ = false;
-    std::thread::id worker_id_;
     std::thread worker_;
 };
 }

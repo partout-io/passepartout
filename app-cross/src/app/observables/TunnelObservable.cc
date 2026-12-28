@@ -4,7 +4,9 @@
 
 #include "TunnelObservable.h"
 #include "../context/AppLog.h"
+#include "../../shared/context/ThreadContext.h"
 #include <algorithm>
+#include <chrono>
 
 namespace Passepartout {
 bool TunnelObservable::State::CanAcceptInput() const {
@@ -18,80 +20,91 @@ bool TunnelObservable::State::HasActivity() const {
     });
 }
 
-TunnelObservable::TunnelObservable(
-    Worker &executor, Partout::BaseTunnel &tunnel, ProfileManager &profiles
-) : profiles_(profiles),
-    profile_subscription_(profiles.events.Subscribe([this](const Models::Event &event) {
-        OnUpdate(event);
-    })),
-    executor_(executor), tunnel_(tunnel) {
-    Post([this] {
-        tunnel_.Subscribe([this](std::optional<Partout::BaseTunnel::Observation> update) {
-            delivery_.Post([this, update = std::move(update)]() mutable {
-                Apply(std::move(update));
+TunnelObservable::TunnelObservable(Partout::BaseTunnel &tunnel, ProfileManager &profiles)
+    : profiles_(profiles), tunnel_(tunnel) {
+    subscription_ = std::async(std::launch::async, [this] {
+        Run([this] {
+            tunnel_.Subscribe([this](std::optional<Partout::BaseTunnel::Observation> update) {
+                delivery_.Post([this, update = std::move(update)]() mutable {
+                    Apply(std::move(update));
+                });
             });
         });
-    }, false);
+    });
+    profile_subscription_ = profiles.events.Subscribe([this](const Models::Event &event) {
+        OnUpdate(event);
+    });
 }
 
 TunnelObservable::~TunnelObservable() {
     MainThread::Assert();
-    tunnel_.Unsubscribe();
     profiles_.events.Unsubscribe(profile_subscription_);
+    WaitIdle();
+    tunnel_.Unsubscribe();
+}
+
+void TunnelObservable::WaitIdle() {
+    MainThread::Assert();
+    subscription_.wait();
+    for (auto &task : tasks_) task.wait();
+    tasks_.clear();
 }
 
 void TunnelObservable::OnUpdate(const Models::Event &event) {
-    // The manager publishes only committed changes. Dispatch on the shared
-    // worker before a queued connection can observe an older registration.
+    // Committed profile events arrive on the profile thread, in order.
+    subscription_.wait();
     if (std::holds_alternative<Models::ProfileEventReady>(event)) {
-        Post([this, profiles = profiles_.Profiles()] {
-            tunnel_.Prepare(profiles);
-        }, false);
+        Run([&] { tunnel_.Prepare(profiles_.Profiles()); });
     } else if (const auto *saved = std::get_if<Models::ProfileEventSave>(&event)) {
-        Post([this, profile = saved->profile] {
-            tunnel_.Save(profile);
-        }, false);
+        Run([&] { tunnel_.Save(saved->profile); });
     } else if (const auto *deleted = std::get_if<Models::ProfileEventDelete>(&event)) {
-        for (const auto &id : deleted->ids) {
-            Post([this, id] {
-                tunnel_.Remove(id);
-            }, false);
-        }
+        for (const auto &id : deleted->ids) Run([&] { tunnel_.Remove(id); });
     }
 }
 
-void TunnelObservable::Post(
-    std::function<void()> operation, bool foreground, std::optional<std::string> connecting_id
-) {
-    if (foreground) {
-        MainThread::Assert();
-        snapshot_.errors.failure.reset();
-        if (connecting_id) {
-            for (auto &info : snapshot_.tunnels) info.lastErrorCode.reset();
-        }
-        snapshot_.busy = true;
-        ++pending_operations_;
-        changes.Emit();
+void TunnelObservable::Post(std::function<void()> operation, std::optional<std::string> connecting_id) {
+    MainThread::Assert();
+    snapshot_.errors.failure.reset();
+    if (connecting_id) {
+        for (auto &info : snapshot_.tunnels) info.lastErrorCode.reset();
     }
-    const auto accepted = executor_.Dispatch([this, operation = std::move(operation), foreground, connecting_id]() mutable {
-        std::optional<AppError> failure;
-        try {
-            operation();
-        } catch (...) {
-            const auto error = AppError::FromCurrentProfileException();
-            if (!error.IsCancellation()) {
-                failure = error;
-                AppLog::Append(AppLog::Level::error, AppLog::Category::tunnel, error.DiagnosticCode());
-            }
+    snapshot_.busy = true;
+    ++pending_operations_;
+    changes.Emit();
+    std::erase_if(tasks_, [](auto &task) {
+        return task.wait_for(std::chrono::seconds(0)) == std::future_status::ready;
+    });
+    try {
+        tasks_.push_back(std::async(std::launch::async, [this, operation = std::move(operation), connecting_id] {
+            subscription_.wait();
+            Run(operation, true, connecting_id);
+        }));
+    } catch (...) {
+        RecordFailure(AppError::FromCurrentProfileException(), connecting_id);
+        FinishOperation();
+    }
+}
+
+void TunnelObservable::Run(
+    const std::function<void()> &operation, bool foreground, const std::optional<std::string> &connecting_id
+) {
+    std::optional<AppError> failure;
+    try {
+        const ThreadContext context(ThreadContext::Mode::worker);
+        operation();
+    } catch (...) {
+        const auto error = AppError::FromCurrentProfileException();
+        if (!error.IsCancellation()) {
+            failure = error;
+            AppLog::Append(AppLog::Level::error, AppLog::Category::tunnel, error.DiagnosticCode());
         }
-        if (!foreground && !failure) return;
-        delivery_.Post([this, failure, connecting_id, foreground] {
-            if (failure) RecordFailure(*failure, connecting_id);
-            if (foreground) FinishOperation();
-            else changes.Emit();
-        });
-    }, foreground);
-    if (!accepted && foreground) FinishOperation();
+    }
+    if (!foreground && !failure) return;
+    delivery_.Post([this, failure, connecting_id, foreground] {
+        if (failure) RecordFailure(*failure, connecting_id);
+        if (foreground) FinishOperation();
+        else changes.Emit();
+    });
 }
 
 void TunnelObservable::Apply(std::optional<Partout::BaseTunnel::Observation> update) {
@@ -145,7 +158,7 @@ std::optional<InteractiveLogin> TunnelObservable::Connect(
     Post([this, profile = std::move(profile), credentials = std::move(credentials)] {
         // Preserve the installed profile; the VPN plugin suppresses unimplemented features.
         tunnel_.Connect(profile, credentials);
-    }, true, id);
+    }, id);
     return {};
 }
 
@@ -164,9 +177,7 @@ void TunnelObservable::ClearOperationError() {
 
 TunnelObservable::State TunnelObservable::Snapshot() const {
     MainThread::Assert();
-    auto result = snapshot_;
-    if (executor_.IsStopping()) result.busy = false;
-    return result;
+    return snapshot_;
 }
 
 }

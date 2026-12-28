@@ -71,6 +71,7 @@ void TestAuthUserPassLogin() {
 void Wait(Passepartout::Tests::ObservableFixture &session) {
     do {
         assert(session.executor.WaitIdle(std::chrono::seconds(5)));
+        session.tunnel.WaitIdle();
         Passepartout::Tests::MainThreadQueue::Drain();
     } while (session.executor.CurrentActivity().busy);
 }

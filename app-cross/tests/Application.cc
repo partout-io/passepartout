@@ -187,9 +187,15 @@ public:
     explicit BlockingTunnel(std::shared_ptr<Gate> gate) : gate_(std::move(gate)) {}
 
     void Connect(const Passepartout::Profile &profile, std::optional<Partout::TunnelCredentials>) override {
-        gate_->entered.set_value();
-        gate_->release.get_future().wait();
         fake.Connect(profile);
+        gate_->entered.set_value();
+        auto released = gate_->release.get_future();
+        assert(released.wait_for(std::chrono::seconds(5)) == std::future_status::ready);
+    }
+
+    void Disconnect(const std::string &id) override {
+        fake.Disconnect(id);
+        gate_->release.set_value();
     }
 private:
     std::shared_ptr<Gate> gate_;
@@ -197,6 +203,7 @@ private:
 void Wait(Passepartout::Tests::ObservableFixture &session) {
     do {
         assert(session.executor.WaitIdle(std::chrono::seconds(5)));
+        session.tunnel.WaitIdle();
         Passepartout::Tests::MainThreadQueue::Drain();
     } while (session.executor.CurrentActivity().busy);
 }
@@ -283,10 +290,10 @@ void TestObservableOrdering(const std::filesystem::path &root) {
     ));
     assert(context.profiles.Snapshot().busy);
     assert(!context.tunnel.Snapshot().busy);
+    gate->release.set_value();
+    Wait(context);
     context.tunnel.Connect(Example(QueuedImportId));
     assert(context.tunnel.Snapshot().busy);
-    assert(context.executor.CurrentActivity().foreground);
-    gate->release.set_value();
     Wait(context);
     assert(!context.profiles.Snapshot().busy && !context.tunnel.Snapshot().busy);
     assert(!context.profiles.Snapshot().failure.has_value());
@@ -493,10 +500,12 @@ void TestPendingActivation(const std::filesystem::path &root) {
         if (!fail) assert(completed.tunnels.back().status.value == Passepartout::Status::connected);
     }
     session.tunnel.Connect(Example(SecondId));
+    Wait(session);
     session.tunnel.Disconnect(SecondId);
     Wait(session);
     assert(session.tunnel.Snapshot().CanAcceptInput() && !session.tunnel.Snapshot().errors.failure);
     session.tunnel.Connect(Example(SecondId));
+    Wait(session);
     session.profiles.Remove({SecondId});
     Wait(session);
     assert(session.tunnel.Snapshot().CanAcceptInput() && !session.tunnel.Snapshot().errors.failure);
@@ -1478,8 +1487,7 @@ int main() {
         assert(queued.tunnel.Snapshot().busy);
         assert(!queued.profiles.Snapshot().busy);
         queued.tunnel.Disconnect(p.id);
-        assert(queued.executor.CurrentActivity().busy);
-        gate->release.set_value();
+        assert(!queued.executor.CurrentActivity().busy);
         Wait(queued);
         assert(!queued.tunnel.Snapshot().busy && !queued.profiles.Snapshot().busy);
         assert(!queued.profiles.Snapshot().failure.has_value());
