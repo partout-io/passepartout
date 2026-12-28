@@ -201,7 +201,6 @@ int main() {
         assert(submitted_login);
         submitted_login->credentials.password = "connection-only-secret";
         assert(!tunnel.Connect(submitted_login->original, submitted_login->credentials));
-        Wait(session); // Deliver the previous profile's disconnection.
         Wait(session);
         assert(!backend->registrations.back().isEnabled);
         backend->fake.Remove(previous.id);

@@ -160,7 +160,7 @@ void MainView::Render() {
 }
 
 void MainView::UpdateActions() {
-    const bool idle = profiles_.CanAcceptInput() && !tunnels_.HasPendingOperation() && !picking_;
+    const bool idle = profiles_.CanAcceptInput() && !tunnels_.busy && !picking_;
     const auto selected = collection_->SelectedIds();
     import_->Enable(idle);
     GetMenuBar()->Enable(wxID_ADD, idle);
@@ -222,7 +222,7 @@ void MainView::PresentImportPassphrase() {
 
 void MainView::ProcessActivations() {
     if (presenting_) return;
-    if (profiles_.CanAcceptInput() && !tunnels_.HasPendingOperation() && !picking_ && !activations_.empty()) {
+    if (profiles_.CanAcceptInput() && !tunnels_.busy && !picking_ && !activations_.empty()) {
         auto files = std::move(activations_.front());
         activations_.pop_front();
         context_.profiles.ImportFiles(std::move(files));
@@ -245,7 +245,7 @@ void MainView::PresentInteractiveLogin(InteractiveLogin login) {
 }
 
 void MainView::Import() {
-    if (picking_ || !context_.profiles.Snapshot().CanAcceptInput() || context_.tunnel.Snapshot().HasPendingOperation()) return;
+    if (picking_ || !context_.profiles.Snapshot().CanAcceptInput() || context_.tunnel.Snapshot().busy) return;
     picking_ = true;
     Render();
     try {

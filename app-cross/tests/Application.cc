@@ -188,7 +188,10 @@ public:
 
     void Connect(const Passepartout::Profile &profile, std::optional<Partout::TunnelCredentials>) override {
         fake.Connect(profile);
-        if (++connects > 1) return;
+        if (++connects > 1) {
+            gate_->release.set_value();
+            return;
+        }
         gate_->entered.set_value();
         auto released = gate_->release.get_future();
         assert(released.wait_for(std::chrono::seconds(5)) == std::future_status::ready);
@@ -500,8 +503,7 @@ void TestSwitchDuringActivation(const std::filesystem::path &root) {
     assert(!session.tunnel.Snapshot().busy);
     session.tunnel.Connect(Example(SecondId));
     Wait(session);
-    Wait(session);
-    assert(backend->disconnects == 1);
+    assert(backend->disconnects == 0);
     assert(backend->connects == 2);
     const auto state = session.tunnel.Snapshot();
     assert(!state.errors.failure && !state.busy);
@@ -523,7 +525,7 @@ void TestPendingActivation(const std::filesystem::path &root) {
         Gate gate;
         auto entered = gate.entered.get_future();
         backend->await_activation = [&] {
-            assert(!backend->registrations.front().isEnabled);
+            backend->fake.Disconnect(FirstId);
             Partout::BaseTunnel::Observation update{backend->registrations};
             update.busy = true;
             backend->handler(std::move(update));
@@ -534,18 +536,16 @@ void TestPendingActivation(const std::filesystem::path &root) {
         };
         backend->fake.Connect(Example(FirstId));
         session.tunnel.Connect(Example(SecondId));
-        session.tunnel.WaitIdle();
-        Passepartout::Tests::MainThreadQueue::Drain();
         assert(entered.wait_for(std::chrono::seconds(5)) == std::future_status::ready);
         Passepartout::Tests::MainThreadQueue::Drain();
         const auto connecting = session.tunnel.Snapshot();
-        assert(connecting.busy && connecting.HasPendingOperation() && connecting.HasActivity());
+        assert(connecting.busy && connecting.HasActivity());
         assert(connecting.tunnels.front().status.value == Passepartout::Status::disconnected);
         gate.release.set_value();
         Wait(session);
         backend->await_activation = {};
         const auto completed = session.tunnel.Snapshot();
-        assert(!completed.HasPendingOperation());
+        assert(!completed.busy);
         assert(completed.errors.failure.has_value() == fail);
         if (!fail) assert(completed.tunnels.back().status.value == Passepartout::Status::connected);
     }
@@ -553,7 +553,7 @@ void TestPendingActivation(const std::filesystem::path &root) {
     Wait(session);
     session.tunnel.Disconnect(SecondId);
     Wait(session);
-    assert(!session.tunnel.Snapshot().HasPendingOperation() && !session.tunnel.Snapshot().errors.failure);
+    assert(!session.tunnel.Snapshot().busy && !session.tunnel.Snapshot().errors.failure);
     auto gate = std::make_shared<Gate>();
     auto entered = gate->entered.get_future();
     auto stored = std::make_unique<Passepartout::FileProfileRepository>(root / "remove-while-connecting");
@@ -564,7 +564,7 @@ void TestPendingActivation(const std::filesystem::path &root) {
     assert(entered.wait_for(std::chrono::seconds(5)) == std::future_status::ready);
     removal.profiles.Remove({SecondId});
     Wait(removal);
-    assert(!removal.tunnel.Snapshot().HasPendingOperation() && !removal.tunnel.Snapshot().errors.failure);
+    assert(!removal.tunnel.Snapshot().busy && !removal.tunnel.Snapshot().errors.failure);
     assert(removal.tunnel.Snapshot().tunnels.empty() && removal.profiles.Snapshot().profiles.empty());
 }
 
@@ -1355,20 +1355,19 @@ int main() {
 
         // Observation does not show activity; foreground work and observed transitions do.
         TunnelObservable::State activity;
-        assert(!activity.HasPendingOperation());
+        assert(!activity.HasActivity());
         activity.busy = true;
-        assert(activity.HasPendingOperation());
         assert(activity.HasActivity());
         activity.busy = false;
-        assert(!activity.HasPendingOperation());
+        assert(!activity.HasActivity());
         Models::AppTunnelInfo transition{};
         transition.status.value = Status::connecting;
         activity.tunnels.push_back(transition);
         activity.available = true;
-        assert(activity.HasActivity() && !activity.HasPendingOperation());
+        assert(activity.HasActivity() && !activity.busy);
         assert(!activity.CanToggleOn() && !activity.CanConnectImmediately());
         activity.tunnels[0].status.value = Status::disconnecting;
-        assert(activity.HasActivity() && !activity.HasPendingOperation());
+        assert(activity.HasActivity() && !activity.busy);
         assert(!activity.CanToggleOn() && !activity.CanConnectImmediately());
         activity.tunnels[0].status.value = Status::connected;
         assert(!activity.HasActivity());
@@ -1423,7 +1422,6 @@ int main() {
             assert(imported.tunnel.Snapshot().errors.failure);
             assert(registration->events.back() == "save:" + BatchId);
             imported.tunnel.Connect(Example(BatchId));
-            Wait(imported);
             Wait(imported);
             assert(imported.tunnel.Snapshot().errors.failure.has_value());
             assert(FileProfileRepository(root / "registration").Fetch().size() == 2);

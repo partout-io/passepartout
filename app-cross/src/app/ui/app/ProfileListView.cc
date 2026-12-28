@@ -161,7 +161,7 @@ void ProfileListView::ToggleProfile(wxDataViewEvent &event) {
         auto login = Tunnels::SetEnabled(tunnel_, *profile, list_->GetToggleValue(row, ProfileListView::ToggleColumn));
         if (login) login_(std::move(*login));
     }
-    // Reflect the request immediately, including any canceled login.
+    // wx flipped the switch on click. Restore the observed value until the next snapshot.
     tunnels_ = tunnel_.Snapshot();
     RenderRows();
 }

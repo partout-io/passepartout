@@ -6,14 +6,9 @@
 #include "../context/AppLog.h"
 #include "../../shared/context/ThreadContext.h"
 #include <algorithm>
-#include <cassert>
 #include <chrono>
 
 namespace Passepartout {
-bool TunnelObservable::State::HasPendingOperation() const {
-    return busy || pending;
-}
-
 bool TunnelObservable::State::CanToggleOn() const {
     return available && !HasActivity() && errors.unobservable_profiles.empty();
 }
@@ -26,7 +21,7 @@ bool TunnelObservable::State::CanConnectImmediately() const {
 }
 
 bool TunnelObservable::State::HasActivity() const {
-    if (HasPendingOperation()) return true;
+    if (busy) return true;
     return available && std::any_of(tunnels.begin(), tunnels.end(), [](const auto &tunnel) {
         return tunnel.status.value == Status::connecting || tunnel.status.value == Status::disconnecting;
     });
@@ -116,7 +111,6 @@ void TunnelObservable::Run(
 void TunnelObservable::Apply(std::optional<Partout::BaseTunnel::Observation> update) {
     MainThread::Assert();
     snapshot_.available = update.has_value();
-    const bool finished = snapshot_.busy && update && !update->busy;
     snapshot_.busy = update && update->busy;
     snapshot_.errors.unobservable_profiles.clear();
     if (update) {
@@ -130,42 +124,10 @@ void TunnelObservable::Apply(std::optional<Partout::BaseTunnel::Observation> upd
     } else {
         snapshot_.tunnels.clear();
     }
-    UpdatePendingToggle(finished);
-    if (next_connection_ && snapshot_.CanConnectImmediately()) {
-        auto next = std::move(*next_connection_);
-        next_connection_.reset();
-        Connect(std::move(next.profile), std::move(next.credentials));
-        return;
-    }
     changes.Emit();
 }
 
-void TunnelObservable::UpdatePendingToggle(bool finished) {
-    if (!snapshot_.available || !snapshot_.errors.unobservable_profiles.empty()) {
-        snapshot_.pending.reset();
-        next_connection_.reset();
-        return;
-    }
-    if (finished) {
-        snapshot_.pending.reset();
-        // A canceled disconnect can leave the previous profile connected.
-        if (next_connection_ && std::any_of(snapshot_.tunnels.begin(), snapshot_.tunnels.end(),
-                [](const auto &info) { return info.isEnabled; })) {
-            next_connection_.reset();
-        }
-        return;
-    }
-    if (const auto &pending = snapshot_.pending) {
-        const bool enabled = std::any_of(snapshot_.tunnels.begin(), snapshot_.tunnels.end(), [&](const auto &info) {
-            return info.id == pending->id && info.isEnabled;
-        });
-        if (enabled == pending->enabled) snapshot_.pending.reset();
-    }
-}
-
 void TunnelObservable::RecordFailure(AppError error, const std::optional<std::string> &id) {
-    next_connection_.reset();
-    snapshot_.pending.reset();
     if (error.IsCancellation()) return;
     if (id && error.Code().value != Models::AppErrorCode::existingProfileName &&
         !snapshot_.errors.unobservable_profiles.count(*id)) {
@@ -183,20 +145,11 @@ std::optional<InteractiveLogin> TunnelObservable::Connect(
     Profile profile, std::optional<Partout::TunnelCredentials> credentials
 ) {
     MainThread::Assert();
-    assert(!next_connection_);
     if (!credentials) {
         auto login = Profiles::InteractiveLoginFor(profile);
         if (login) return login;
     }
-    for (const auto &info : snapshot_.tunnels) {
-        if (info.isEnabled && info.id != profile.id) {
-            next_connection_ = DeferredConnection{std::move(profile), std::move(credentials)};
-            Disconnect(info.id);
-            return {};
-        }
-    }
     const auto id = profile.id;
-    snapshot_.pending = PendingToggle{id, true};
     Post([this, profile = std::move(profile), credentials = std::move(credentials)] {
         // Preserve the installed profile; the VPN plugin suppresses unimplemented features.
         tunnel_.Connect(profile, credentials);
@@ -206,7 +159,6 @@ std::optional<InteractiveLogin> TunnelObservable::Connect(
 
 void TunnelObservable::Disconnect(std::string id) {
     MainThread::Assert();
-    snapshot_.pending = PendingToggle{id, false};
     Post([this, id = std::move(id)] {
         tunnel_.Disconnect(id);
     });
@@ -220,9 +172,7 @@ void TunnelObservable::ClearOperationError() {
 
 TunnelObservable::State TunnelObservable::Snapshot() const {
     MainThread::Assert();
-    auto state = snapshot_;
-    if (next_connection_) state.pending = PendingToggle{next_connection_->profile.id, true};
-    return state;
+    return snapshot_;
 }
 
 }

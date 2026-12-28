@@ -23,19 +23,12 @@ public:
         std::set<std::string> unobservable_profiles;
     };
 
-    struct PendingToggle final {
-        std::string id;
-        bool enabled;
-    };
-
     struct State final {
         std::vector<Models::AppTunnelInfo> tunnels;
         bool available = false;
         bool busy = false;
-        std::optional<PendingToggle> pending;
         Errors errors;
         bool HasActivity() const;
-        bool HasPendingOperation() const;
         bool CanToggleOn() const;
         bool CanConnectImmediately() const;
     };
@@ -61,13 +54,7 @@ private:
     void Post(std::function<void()> operation, std::optional<std::string> connecting_id = {});
     void Run(const std::function<void()> &operation, const std::optional<std::string> &connecting_id = {});
     void Apply(std::optional<Partout::BaseTunnel::Observation> update);
-    void UpdatePendingToggle(bool finished);
     void RecordFailure(AppError error, const std::optional<std::string> &id);
-    struct DeferredConnection final {
-        Profile profile;
-        std::optional<Partout::TunnelCredentials> credentials;
-    };
-    std::optional<DeferredConnection> next_connection_;
     State snapshot_;
 };
 }

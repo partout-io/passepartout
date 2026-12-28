@@ -192,13 +192,11 @@ void TestProfileSwitches() {
 
     Require(list->GetToggleValue(0, column) && enabled(0) && enabled(1), "Launch blocked switching active profiles");
     click(0);
-    Require(!list->GetToggleValue(0, column) && !enabled(0) && !enabled(1), "OFF did not take effect immediately");
+    Require(list->GetToggleValue(0, column), "OFF overrode the active snapshot");
     Require(list->GetTextValue(0, 1) == Localized(StringKey::EntitiesTunnelStatusActive),
             "OFF changed the status before a snapshot");
     Wait(session);
-    publish(0, SystemStatus::active);
-    Require(!list->GetToggleValue(0, column) && !enabled(0) && !enabled(1), "Stale active snapshot reverted OFF");
-    publish(0, SystemStatus::deactivating);
+    publish(0, SystemStatus::deactivating, true);
     Require(!list->GetToggleValue(0, column) && !enabled(0) && !enabled(1), "Invalid disconnecting switches");
     publish(0, SystemStatus::inactive);
     Require(enabled(0) && enabled(1), "Disconnected switch stayed disabled");
@@ -210,15 +208,13 @@ void TestProfileSwitches() {
     Require(!enabled(0) && !enabled(1), "Unknown state allowed a connection");
     publish(0, SystemStatus::inactive);
     click(0);
-    Require(list->GetToggleValue(0, column) && !enabled(0) && !enabled(1), "ON did not take effect immediately");
+    Require(!list->GetToggleValue(0, column), "ON overrode the inactive snapshot");
     Wait(session);
-    publish(0, SystemStatus::inactive);
-    Require(list->GetToggleValue(0, column) && !enabled(0) && !enabled(1), "Stale idle snapshot reverted ON");
     publish(0, SystemStatus::inactive, true);
-    Require(list->GetToggleValue(0, column), "Busy snapshot reverted ON");
-    Require(session.tunnel.Snapshot().busy && !enabled(0) && !enabled(1), "Native activity allowed another connection");
+    Require(!list->GetToggleValue(0, column), "Busy snapshot switched ON an inactive profile");
+    Require(session.tunnel.Snapshot().busy && !enabled(0) && !enabled(1), "Busy alone enabled a toggle");
     publish(0, SystemStatus::inactive);
-    Require(!list->GetToggleValue(0, column) && enabled(0) && enabled(1), "Silent cancellation left ON pending");
+    Require(!list->GetToggleValue(0, column) && enabled(0) && enabled(1), "Idle snapshot left toggles disabled");
     click(0);
     Wait(session);
     Require(list->GetTextValue(0, 1) == Localized(StringKey::EntitiesTunnelStatusInactive),
@@ -237,24 +233,26 @@ void TestProfileSwitches() {
             "Canceled disconnect left the switch pending");
     publish(0, SystemStatus::inactive);
     Wait(session);
-    Require(connects == 0, "Canceled switch connected later");
+    Require(connects == 1, "Canceled switch was submitted again");
     publish(0, SystemStatus::active);
     click(1);
-    Require(!enabled(0) && !enabled(1), "Switch allowed another toggle");
+    Require(list->GetToggleValue(0, column) && !list->GetToggleValue(1, column), "Switch overrode the active snapshot");
     Wait(session);
-    Require(!list->GetToggleValue(0, column) && list->GetToggleValue(1, column), "ON toggled the wrong profile");
-    publish(0, SystemStatus::active);
-    publish(0, SystemStatus::deactivating);
+    Require(connects == 2, "Switch did not go directly to the tunnel");
+    publish(0, SystemStatus::active, true);
+    Require(!enabled(0) && !enabled(1), "Busy switch allowed another toggle");
+    publish(0, SystemStatus::deactivating, true);
+    Require(!list->GetToggleValue(0, column) && !list->GetToggleValue(1, column), "Switch left a profile on");
     publish(0, SystemStatus::inactive, true);
-    session.tunnel.WaitIdle();
-    Require(!enabled(0) && !enabled(1) && connects == 0, "Connected before the old profile was idle");
-    publish(0, SystemStatus::inactive);
+    Require(list->GetTextValue(0, 1) == Localized(StringKey::EntitiesTunnelStatusInactive),
+            "Previous profile stayed active during the switch");
+    Require(!enabled(0) && !enabled(1) && !list->GetToggleValue(1, column), "Switch unlocked before activation");
+    publish(1, SystemStatus::inactive, true);
+    Require(!enabled(0) && !enabled(1), "Busy destination allowed OFF before activation");
     Require(list->GetTextValue(1, 1) == Localized(StringKey::EntitiesTunnelStatusInactive),
             "Switch showed activation before a connecting snapshot arrived");
-    Wait(session);
-    Require(connects == 1, "Did not connect the new profile exactly once");
-    publish(1);
-    Require(!enabled(0) && enabled(1), "Only the new profile should allow OFF");
+    publish(1, SystemStatus::activating, true);
+    Require(!enabled(0) && enabled(1) && list->GetToggleValue(1, column), "Only the new profile should allow OFF");
 #ifdef __WXMSW__
     auto *renderer = list->GetColumn(column)->GetRenderer();
     wxVariant value;
@@ -262,10 +260,10 @@ void TestProfileSwitches() {
             renderer->GetValue(value) && value.GetBool(), "Switch renderer lost the ON value");
 #endif
     click(1);
-    Require(!list->GetToggleValue(1, column), "OFF lagged during activation");
-    Wait(session);
-    publish(1, SystemStatus::activating, true);
-    Require(!list->GetToggleValue(1, column) && !enabled(0), "Late activation reverted OFF");
+    Require(list->GetToggleValue(1, column), "OFF overrode the activating snapshot");
+    session.tunnel.WaitIdle();
+    publish(1, SystemStatus::deactivating, true);
+    Require(!list->GetToggleValue(1, column) && !enabled(0) && !enabled(1), "Deactivation left switches enabled");
     publish(1, SystemStatus::inactive);
     Require(enabled(0) && enabled(1), "Disconnecting during activation left a switch disabled");
 
@@ -273,13 +271,14 @@ void TestProfileSwitches() {
     click(0);
     Wait(session);
     Require(!list->GetToggleValue(0, column) && enabled(0) && enabled(1), "Failed connection locked the profile list");
+    native->snapshots = {initial};
     publish(0, SystemStatus::active);
     click(1);
     Wait(session);
-    Require(list->GetToggleValue(0, column) && enabled(0) && enabled(1), "Failed disconnect lost the active profile");
+    Require(list->GetToggleValue(0, column) && enabled(0) && enabled(1), "Failed switch lost the active profile");
     publish(0, SystemStatus::inactive);
     Wait(session);
-    Require(connects == 2, "Failed disconnect left a deferred connection");
+    Require(connects == 4, "Failed switch was submitted again");
 }
 }
 
