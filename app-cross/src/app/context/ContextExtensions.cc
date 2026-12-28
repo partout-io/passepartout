@@ -50,7 +50,7 @@ std::unique_ptr<Partout::BaseTunnel> MakeTunnel([[maybe_unused]] bool demo, [[ma
     if (demo) return std::make_unique<Partout::FakeTunnel>();
 #ifdef _WIN32
     return std::make_unique<Partout::WinRT::Tunnel>(
-        std::nullopt, constants.app.name, constants.tunnel.server_uri, constants.app.name
+        std::nullopt, constants.app.name, constants.tunnel.server_uri, constants.app.name, true
     );
 #else
     // FIXME: ###, Implement on .unixLike and remove the corresponding [[maybe_unused]] attributes.
