@@ -10,8 +10,6 @@
 #include "../../shared/business/strategy/PreferencesRepository.h"
 #include "../../shared/context/Storage.h"
 #include "../../shared/context/CrossConstants.h"
-#include "../../shared/strings/Catalog.h"
-#include "../../shared/strings/ErrorKeys.h"
 
 #include <chrono>
 #include <memory>
@@ -24,12 +22,10 @@
 #include <winstring.h>
 
 #include <winrt/Windows.ApplicationModel.Background.h>
-#include <winrt/Windows.Foundation.Collections.h>
 #include <winrt/Windows.Foundation.h>
 #include <winrt/Windows.Networking.Vpn.h>
 #include <winrt/Windows.Storage.h>
 #include <winrt/Windows.System.Threading.h>
-#include <winrt/Windows.System.UserProfile.h>
 #include <winrt/base.h>
 
 #include <partout/winrt/VpnChannelRuntime.h>
@@ -37,13 +33,6 @@
 namespace {
 
 constexpr std::wstring_view BackgroundTaskClass = Passepartout::PackageConstants::BackgroundTask;
-
-std::string LocalizeError(const Partout::Models::PartoutErrorPair &error) {
-    const auto key = Passepartout::Strings::ConnectionStatusKey(error).value_or(Passepartout::StringKey::ErrorsTunnelGeneric);
-    const auto languages = winrt::Windows::System::UserProfile::GlobalizationPreferences::Languages();
-    const auto locale = languages.Size() ? winrt::to_string(languages.GetAt(0)) : "en";
-    return Passepartout::Strings::LocalizedUTF8(key, locale);
-}
 
 class LogFlusher final {
 public:
@@ -176,7 +165,7 @@ private:
         };
         return Runtime(
             std::move(daemon_options), frontend.app.name, load_controller_options,
-            load_profile, LocalizeError
+            load_profile, nullptr
         );
     }
 
