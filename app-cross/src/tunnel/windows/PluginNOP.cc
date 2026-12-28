@@ -78,6 +78,7 @@ struct VpnPlugin : implements<VpnPlugin, IVpnPlugIn> {
         channel.Stop();
         if (transport) transport.Close();
         transport = nullptr;
+        TraceEntry("VpnPlugin::Disconnect completed", this);
     }
 
     void GetKeepAlivePayload(VpnChannel const &, VpnPacketBuffer &packet) {
@@ -96,7 +97,8 @@ private:
 struct VpnBackgroundTask : implements<VpnBackgroundTask, IBackgroundTask> {
     void Run(IBackgroundTaskInstance const &task) {
         TraceEntry("VpnBackgroundTask::Run", this);
-        const auto plugin = make<VpnPlugin>();
+        // The plugin owns the transport until Windows delivers Disconnect.
+        static const auto plugin = make<VpnPlugin>();
         VpnChannel::ProcessEventAsync(plugin, task.TriggerDetails());
     }
 };
