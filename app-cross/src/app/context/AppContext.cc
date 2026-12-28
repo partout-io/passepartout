@@ -42,13 +42,12 @@ AppContext::AppContext(
         MakePreferencesRepository(Profiles::Directory(data_root, constants), cross_constants)
     )),
     profiles(executor_, profile_manager_),
-    tunnel(executor_, *tunnel_backend_, profile_manager_),
     preferences(
         preferences_store_,
         [this] {
             const auto state = tunnel.Snapshot();
             const auto profile_state = profiles.Snapshot();
-            return profile_state.loaded && !state.busy && !profile_state.busy && !state.pending_profile && state.available &&
+            return profile_state.loaded && !state.busy && !profile_state.busy && state.available &&
                 state.errors.unobservable_profiles.empty() && std::all_of(
                     state.tunnels.begin(), state.tunnels.end(),
                     [](const auto &info) {
@@ -98,7 +97,8 @@ AppContext::AppContext(
     credits(CreditsResource, MakeHttpClient(constants), ApplicationPlatform()),
     diagnostics([recipient = Constants::BetaEmail(constants.emails), frontend = cross_constants](const Models::Issue &issue) {
         return ReportIssue(recipient, issue, frontend);
-    }, AppLog::File(data_root, constants.log.filenames.tunnel, cross_constants)) {
+    }, AppLog::File(data_root, constants.log.filenames.tunnel, cross_constants)),
+    tunnel(executor_, *tunnel_backend_, profile_manager_) {
     try {
         const auto log_level = [default_level = constants.log.options.maxLevel](const auto &value) {
             return value.extensiveLogging ? Partout::Models::LogLevel{Partout::Models::LogLevel::debug} : default_level;
@@ -114,7 +114,6 @@ AppContext::AppContext(
         preferences.OnChange([log_level](const auto &value) {
             AppLog::Update(log_level(value), value.logsPrivateData);
         });
-        tunnel.Refresh();
         profiles.Load();
         config.Refresh();
         AppLog::Append(
@@ -125,7 +124,6 @@ AppContext::AppContext(
     } catch (...) {
         executor_.RequestStop();
         profiles.Cancel();
-        tunnel.Cancel();
         executor_.Join();
         throw;
     }
@@ -134,7 +132,6 @@ AppContext::AppContext(
 AppContext::~AppContext() {
     executor_.RequestStop();
     profiles.Cancel();
-    tunnel.Cancel();
     executor_.Join();
     AppLog::Flush();
 }

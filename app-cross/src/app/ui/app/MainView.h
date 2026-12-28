@@ -37,7 +37,6 @@ private:
     wxActivityIndicator *progress_;
     wxButton *import_;
     wxButton *remove_;
-    wxTimer tunnel_timer_;
     wxTimer picker_timer_;
     std::deque<std::shared_ptr<const Passepartout::ConfigurationFiles>> activations_;
     std::unique_ptr<Passepartout::ConfigurationPicker> picker_;

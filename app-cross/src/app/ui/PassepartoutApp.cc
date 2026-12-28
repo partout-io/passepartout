@@ -101,7 +101,6 @@ bool PassepartoutApp::OnInit() {
         stage = "binding application events";
         Bind(wxEVT_ACTIVATE_APP, [this](wxActivateEvent &event) {
             if (event.GetActive()) {
-                context_->tunnel.Refresh();
                 context_->config.Refresh();
                 context_->version.Check();
             }

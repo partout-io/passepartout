@@ -11,6 +11,7 @@
 #include "../business/strategy/ConfigurationFiles.h"
 #include "Worker.h"
 #include "ProfileEditor.h"
+#include "TunnelObservable.h"
 #include <deque>
 
 namespace Passepartout {
@@ -41,9 +42,9 @@ public:
     ~ProfileObservable();
     void Cancel();
     static bool CanRemove(const State &state, const std::vector<std::string> &ids);
-    static bool CanSave(const State &state, const std::string &id);
+    static bool CanSave(const State &state, const TunnelObservable::State &tunnels, const std::string &id);
     std::shared_ptr<ProfileEditor> CreateEditor(const std::string &id) const;
-    void SaveEditor(std::shared_ptr<ProfileEditor> editor);
+    void SaveEditor(std::shared_ptr<ProfileEditor> editor, const TunnelObservable::State &tunnels);
     void Load();
     void Import(std::vector<std::filesystem::path> paths);
     void ImportFiles(std::shared_ptr<const ConfigurationFiles> files);

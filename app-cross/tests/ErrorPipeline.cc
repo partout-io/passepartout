@@ -36,7 +36,7 @@ public:
     using Values = std::map<std::string, std::string>;
     std::shared_ptr<std::map<std::string, Values>> stores = std::make_shared<std::map<std::string, Values>>();
     Values &values = (*stores)["vpn"];
-    std::vector<Partout::Models::TunnelSnapshot> Fetch() override {
+    std::vector<Partout::Models::TunnelSnapshot> Snapshots() const {
         auto result = snapshots;
         for (auto &snapshot : result) {
             snapshot.environment = Environment(snapshot.id)->SnapshotEnvironment(snapshot.status);
@@ -66,26 +66,27 @@ public:
     }
 
     bool reject_registration = false;
-    std::optional<std::string> pending;
+    std::function<void()> before_registration;
 
     void Connect(const Passepartout::Profile &profile, std::optional<Partout::TunnelCredentials>) override {
-        pending = profile.id;
-        Advance();
+        for (const auto &[id, environment] : AllEnvironments()) {
+            environment.RemoveEnvironmentValue(Partout::TunnelEnvironment::LastErrorCodeKey);
+        }
+        try {
+            if (before_registration) before_registration();
+            if (reject_registration) throw Partout::PartoutError({Partout::Models::PartoutErrorCode::conflict});
+            // The plugin resets only the environment of the profile being started.
+            (*stores)[profile.id].clear();
+            failure();
+        } catch (...) {
+            Publish();
+            throw;
+        }
+        Publish();
     }
 
-    std::optional<std::string> PendingProfile() const override { return pending; }
-
-    void Advance() override {
-        if (!pending) return;
-        for (const auto &snapshot : snapshots) {
-            if (snapshot.status.value == Partout::Models::TunnelStatus::deactivating) return;
-        }
-        const auto id = *pending;
-        pending.reset();
-        if (reject_registration) throw Partout::PartoutError({Partout::Models::PartoutErrorCode::conflict});
-        // The plugin resets only the environment of the profile being started.
-        (*stores)[id].clear();
-        failure();
+    void Publish() override {
+        handler(Observation{Snapshots()});
     }
 
     void Disconnect(const std::string &) override try {
@@ -149,9 +150,9 @@ void Passepartout::Tests::TestErrorPipeline() {
         auto &tunnel = *strategy;
         TunnelObservable::State state;
         state.available = true;
-        state.pending_profile = snapshot.id;
+        state.busy = true;
         const auto refresh = [&] {
-            state.tunnels = Tunnels::Info(tunnel.Fetch());
+            state.tunnels = Tunnels::Info(tunnel.Snapshots());
             return Tunnels::StateForProfile(state, snapshot.id);
         };
         auto toggle = refresh();
@@ -160,7 +161,7 @@ void Passepartout::Tests::TestErrorPipeline() {
         const auto &info = state.tunnels.at(0);
         Require(info.transfer && info.transfer->received == 123 && info.transfer->sent == 45, "Missing shared count");
         Require(info.lastErrorCode == "openVPN.tlsFailure", "Missing shared error");
-        state.pending_profile.reset();
+        state.busy = false;
         Require(refresh().can_interact, "Connecting status alone blocked the toggle");
         values["connectionStatus"] = R"("disconnecting")";
         values["lastErrorCode"] = "null";
@@ -367,7 +368,7 @@ void Passepartout::Tests::TestErrorPipeline() {
         std::vector<Partout::Models::TunnelSnapshot> poll;
         if (target_visible) poll.push_back(vpn);
         poll.swap(native->snapshots);
-        session.tunnel.Refresh();
+        native->Publish();
         Wait(session);
         poll.swap(native->snapshots);
         Require(session.tunnel.Snapshot().tunnels.size() == poll.size(), "Unexpected profile count before retry");
@@ -388,15 +389,16 @@ void Passepartout::Tests::TestErrorPipeline() {
         Require(Tunnels::TransferText(session.tunnel.Snapshot(), vpn.id).empty(), "Stale timeout after failed registration");
         session.tunnel.ClearOperationError();
     }
-    // The previous VPN is still disconnecting, so registration runs on the next poll.
-    native->snapshots.front().status.value = Partout::Models::TunnelStatus::deactivating;
+    // A name conflict after handover must not reuse a previous plugin error.
+    native->before_registration = [native] {
+        native->snapshots.front().status.value = Partout::Models::TunnelStatus::deactivating;
+        native->Publish();
+        native->snapshots.front().status.value = Partout::Models::TunnelStatus::inactive;
+        native->values["lastErrorCode"] = R"("timeout")";
+    };
     session.tunnel.Connect(target);
     Wait(session);
-    Require(session.tunnel.Snapshot().pending_profile == target.id, "Registration was not deferred");
-    native->snapshots.front().status.value = Partout::Models::TunnelStatus::inactive;
-    native->values["lastErrorCode"] = R"("timeout")";
-    session.tunnel.Refresh();
-    Wait(session);
+    native->before_registration = {};
     const auto deferred = session.tunnel.Snapshot().errors.failure;
     Require(deferred && deferred->Code().value == Models::AppErrorCode::existingProfileName &&
             Errors::LocalizedMessage(*deferred) == Localized(StringKey::ErrorsAppDuplicateProfileName),
@@ -404,7 +406,7 @@ void Passepartout::Tests::TestErrorPipeline() {
     session.tunnel.ClearOperationError();
     native->reject_registration = false;
     native->values["lastErrorCode"] = R"("timeout")";
-    session.tunnel.Refresh();
+    native->Publish();
     Wait(session);
     native->failure = [] {
         throw Partout::PartoutError({Partout::Models::PartoutErrorCode::ioFailure});

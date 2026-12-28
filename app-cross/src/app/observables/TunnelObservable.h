@@ -24,9 +24,8 @@ public:
 
     struct State final {
         std::vector<Models::AppTunnelInfo> tunnels;
-        std::optional<std::string> pending_profile;
         bool available = false;
-        // Queued/running actions only; observation polling is not activity.
+        // Queued/running actions only; observation is not activity.
         bool busy = false;
         Errors errors;
         bool HasActivity() const;
@@ -36,11 +35,10 @@ public:
 
     TunnelObservable(Worker &executor, Partout::BaseTunnel &tunnel, ProfileManager &profiles);
     ~TunnelObservable();
-    void Cancel();
+
     // Returns a login request without connecting when credentials are needed.
     std::optional<InteractiveLogin> Connect(Profile profile, std::optional<Partout::TunnelCredentials> credentials = {});
     void Disconnect(std::string id);
-    void Refresh();
     void ClearOperationError();
     State Snapshot() const;
 private:
@@ -53,7 +51,8 @@ private:
     void FinishOperation();
     Worker &executor_;
     Partout::BaseTunnel &tunnel_;
-    bool last_error_cleared_ = true;
+    void Apply(std::optional<Partout::BaseTunnel::Observation> update);
+    void RecordFailure(AppError error, const std::optional<std::string> &id);
     State snapshot_;
     std::size_t pending_operations_ = 0;
 };

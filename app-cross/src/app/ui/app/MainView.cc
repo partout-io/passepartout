@@ -30,7 +30,7 @@ using namespace Passepartout;
 MainView::MainView(AppContext &context, bool demo)
     : MainFrame(nullptr, wxID_ANY, Text(context.cross_constants.app.name) +
           (demo ? " (" + Text(context.cross_constants.command_line.demo_argument) + ")" : wxString())),
-      context_(context), tunnel_timer_(this), picker_timer_(this), picker_(MakeConfigurationPicker(*this, context.cross_constants)),
+      context_(context), picker_timer_(this), picker_(MakeConfigurationPicker(*this, context.cross_constants)),
       observer_([this] { UpdateState(); }) {
     Theme::Apply(this);
     auto *panel = new wxPanel(this);
@@ -127,9 +127,6 @@ MainView::MainView(AppContext &context, bool demo)
             event.Skip();
         }
     });
-    Bind(wxEVT_TIMER, [this](wxTimerEvent &) {
-        context_.tunnel.Refresh();
-    }, tunnel_timer_.GetId());
     Bind(wxEVT_TIMER, &MainView::PollPicker, this, picker_timer_.GetId());
     const auto icon = Theme::AppIcon(this);
     if (icon.IsOk()) SetIcon(icon);
@@ -141,14 +138,12 @@ MainView::MainView(AppContext &context, bool demo)
     profiles_ = context_.profiles.Snapshot();
     tunnels_ = context_.tunnel.Snapshot();
     Render();
-    tunnel_timer_.Start(2000);
 }
 
 MainView::~MainView() {
     observer_.Stop();
     picker_->Cancel();
     picker_timer_.Stop();
-    tunnel_timer_.Stop();
 }
 
 void MainView::Render() {
@@ -169,7 +164,7 @@ void MainView::UpdateActions() {
     const auto selected = collection_->SelectedIds();
     import_->Enable(idle);
     GetMenuBar()->Enable(wxID_ADD, idle);
-    remove_->Enable(!picking_ && ProfileObservable::CanRemove(profiles_, selected) && !tunnels_.pending_profile);
+    remove_->Enable(!picking_ && ProfileObservable::CanRemove(profiles_, selected) && tunnels_.CanAcceptInput());
 }
 
 void MainView::PollPicker(wxTimerEvent &) {
@@ -193,12 +188,11 @@ void MainView::UpdateState() {
 }
 
 void MainView::PresentOperationError() {
-    // Background observation can recover on the next poll. Keep its error
+    // Background observation can recover on the next update. Keep its error
     // inline; reserve modal alerts for failed actions or local loading.
     if ((profiles_.failure.has_value() || tunnels_.errors.failure.has_value()) && !profiles_.busy && !tunnels_.busy) {
         // Defer state handling while the alert runs its nested event loop.
         presenting_ = true;
-        tunnel_timer_.Stop();
         const bool profile_error = profiles_.failure.has_value();
         const bool importing = profile_error && profiles_.error_context == ProfileObservable::ErrorPresentationContext::import;
         const auto failure = *(profile_error ? profiles_.failure : tunnels_.errors.failure);
@@ -207,7 +201,6 @@ void MainView::PresentOperationError() {
         else context_.tunnel.ClearOperationError();
         PresentError(this, failure, importing ? Localized(StringKey::ViewsAppToolbarImportFile) : wxString());
         presenting_ = false;
-        tunnel_timer_.Start(2000);
         CallAfter([this] { UpdateState(); });
     }
 }
@@ -238,7 +231,6 @@ void MainView::ProcessActivations() {
 
 void MainView::PresentInteractiveLogin(InteractiveLogin login) {
     presenting_ = true;
-    tunnel_timer_.Stop();
     ThemeModal modal(this, Text(login.original.name), [&login](wxWindow *parent) {
         return new InteractiveLoginView(parent, login);
     }, ThemeModal::Mode::Editable, ThemeModal::Sizing::Content,
@@ -249,7 +241,6 @@ void MainView::PresentInteractiveLogin(InteractiveLogin login) {
     if (result == wxID_OK && login.CanSubmit())
         context_.tunnel.Connect(std::move(login.original), std::move(login.credentials));
     presenting_ = false;
-    tunnel_timer_.Start(2000);
     UpdateState();
 }
 
@@ -269,7 +260,7 @@ void MainView::Import() {
 }
 
 void MainView::Remove(std::vector<std::string> ids) {
-    if (picking_ || !ProfileObservable::CanRemove(context_.profiles.Snapshot(), ids) || context_.tunnel.Snapshot().pending_profile) return;
+    if (picking_ || !ProfileObservable::CanRemove(context_.profiles.Snapshot(), ids) || !context_.tunnel.Snapshot().CanAcceptInput()) return;
     wxMessageDialog dialog(this, Localized(StringKey::ThemeConfirmationMessage),
         Localized(StringKey::GlobalActionsRemove), wxOK | wxCANCEL | wxCANCEL_DEFAULT | wxICON_WARNING);
     dialog.SetOKCancelLabels(Localized(StringKey::ThemeConfirmationOk), Localized(StringKey::ThemeConfirmationCancel));
@@ -292,6 +283,6 @@ void MainView::Edit(const std::string &id) {
     if (picking_ || !context_.profiles.Snapshot().CanAcceptInput()) return;
     const auto editor = context_.profiles.CreateEditor(id);
     if (!editor) return;
-    ProfileCoordinator dialog(this, context_.profiles, editor, *context_.wireguard_keygen);
+    ProfileCoordinator dialog(this, context_.profiles, context_.tunnel, editor, *context_.wireguard_keygen);
     dialog.ShowModal();
 }

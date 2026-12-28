@@ -47,14 +47,13 @@ std::unique_ptr<HttpClient> MakeHttpClient([[maybe_unused]] const Models::AppCon
 }
 
 std::unique_ptr<Partout::BaseTunnel> MakeTunnel([[maybe_unused]] bool demo, [[maybe_unused]] const CrossConstantsType &constants) {
+    if (demo) return std::make_unique<Partout::FakeTunnel>();
 #ifdef _WIN32
-    if (!demo) {
-        return std::make_unique<Partout::WinRT::Tunnel>(constants.tunnel.server_uri, constants.app.name);
-    }
+    return std::make_unique<Partout::WinRT::Tunnel>(std::nullopt, constants.tunnel.server_uri, constants.app.name);
 #else
     // FIXME: ###, Implement on .unixLike and remove the corresponding [[maybe_unused]] attributes.
-#endif
     return std::make_unique<Partout::FakeTunnel>();
+#endif
 }
 
 bool ReportIssue(

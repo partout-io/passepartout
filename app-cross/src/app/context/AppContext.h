@@ -33,11 +33,12 @@ public:
     );
     ~AppContext();
     ProfileObservable profiles;
-    TunnelObservable tunnel;
     UserPreferencesObservable preferences;
     ConfigObservable config;
     VersionObservable version;
     CreditsObservable credits;
     DiagnosticsObservable diagnostics;
+    // Construct last because subscription starts work on the shared executor.
+    TunnelObservable tunnel;
 };
 }
