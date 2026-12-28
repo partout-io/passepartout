@@ -188,6 +188,7 @@ public:
 
     void Connect(const Passepartout::Profile &profile, std::optional<Partout::TunnelCredentials>) override {
         fake.Connect(profile);
+        if (++connects > 1) return;
         gate_->entered.set_value();
         auto released = gate_->release.get_future();
         assert(released.wait_for(std::chrono::seconds(5)) == std::future_status::ready);
@@ -195,8 +196,16 @@ public:
 
     void Disconnect(const std::string &id) override {
         fake.Disconnect(id);
+        if (++disconnects == 1) gate_->release.set_value();
+    }
+
+    void Remove(const std::string &id) override {
+        fake.Remove(id);
         gate_->release.set_value();
     }
+
+    std::atomic<unsigned> connects{0};
+    std::atomic<unsigned> disconnects{0};
 private:
     std::shared_ptr<Gate> gate_;
 };
@@ -280,20 +289,24 @@ void TestObservableOrdering(const std::filesystem::path &root) {
     Wait(context);
     auto gate = std::make_shared<Gate>();
     auto entered = gate->entered.get_future();
-    context.executor.Post([gate] {
+    // Hold the profile thread inside the save notification, after the native save.
+    const auto subscription = context.profile_manager.events.Subscribe([gate](const auto &event) {
+        if (!std::holds_alternative<Passepartout::Models::ProfileEventSave>(event)) return;
         gate->entered.set_value();
-        gate->release.get_future().wait();
+        auto released = gate->release.get_future();
+        assert(released.wait_for(std::chrono::seconds(5)) == std::future_status::ready);
     });
-    assert(entered.wait_for(std::chrono::seconds(5)) == std::future_status::ready);
     context.profiles.ImportFiles(std::make_shared<Passepartout::MemoryConfigurationFiles>(
         std::vector<Passepartout::ConfigurationSource>{{"queued", "configuration"}}
     ));
+    assert(entered.wait_for(std::chrono::seconds(5)) == std::future_status::ready);
     assert(context.profiles.Snapshot().busy);
-    assert(!context.tunnel.Snapshot().busy);
-    gate->release.set_value();
-    Wait(context);
     context.tunnel.Connect(Example(QueuedImportId));
-    assert(context.tunnel.Snapshot().busy);
+    assert(!context.tunnel.Snapshot().busy);
+    context.tunnel.WaitIdle();
+    assert(context.executor.CurrentActivity().busy);
+    gate->release.set_value();
+    context.profile_manager.events.Unsubscribe(subscription);
     Wait(context);
     assert(!context.profiles.Snapshot().busy && !context.tunnel.Snapshot().busy);
     assert(!context.profiles.Snapshot().failure.has_value());
@@ -437,6 +450,13 @@ void TestObservationAfterOperationFailure(const std::filesystem::path &root) {
     const auto state = context.tunnel.Snapshot();
     assert(state.available);
     assert(state.errors.failure.has_value() == operation_error);
+    context.tunnel.ClearOperationError();
+    Partout::BaseTunnel::Observation failure{backend->registrations};
+    failure.failure = Partout::PartoutError({Partout::Models::PartoutErrorCode::ioFailure});
+    backend->handler(std::move(failure));
+    Wait(context);
+    assert(context.tunnel.Snapshot().errors.failure);
+    assert(context.tunnel.Snapshot().errors.unobservable_profiles.empty());
     assert(state.tunnels.front().status.value == Passepartout::Status::connected);
 }
 
@@ -465,6 +485,30 @@ void TestRemovalObservation(const std::filesystem::path &root) {
     }
 }
 
+void TestSwitchDuringActivation(const std::filesystem::path &root) {
+    auto gate = std::make_shared<Gate>();
+    auto entered = gate->entered.get_future();
+    auto strategy = std::make_unique<BlockingTunnel>(gate);
+    auto *backend = strategy.get();
+    Passepartout::Tests::ObservableFixture session(
+        std::make_unique<Passepartout::FileProfileRepository>(root / "switch"), {}, std::move(strategy)
+    );
+    Wait(session);
+    session.tunnel.Connect(Example(FirstId));
+    assert(entered.wait_for(std::chrono::seconds(5)) == std::future_status::ready);
+    Passepartout::Tests::MainThreadQueue::Drain();
+    assert(!session.tunnel.Snapshot().busy);
+    session.tunnel.Connect(Example(SecondId));
+    Wait(session);
+    Wait(session);
+    assert(backend->disconnects == 1);
+    assert(backend->connects == 2);
+    const auto state = session.tunnel.Snapshot();
+    assert(!state.errors.failure && !state.busy);
+    assert(state.tunnels.size() == 2 && !state.tunnels.front().isEnabled);
+    assert(state.tunnels.back().id == SecondId && state.tunnels.back().isEnabled);
+}
+
 void TestPendingActivation(const std::filesystem::path &root) {
     auto repository = std::make_unique<Passepartout::FileProfileRepository>(root / "pending");
     repository->Save(Example(FirstId));
@@ -479,13 +523,19 @@ void TestPendingActivation(const std::filesystem::path &root) {
         Gate gate;
         auto entered = gate.entered.get_future();
         backend->await_activation = [&] {
-            backend->fake.Disconnect(FirstId);
+            assert(!backend->registrations.front().isEnabled);
+            Partout::BaseTunnel::Observation update{backend->registrations};
+            update.busy = true;
+            backend->handler(std::move(update));
             gate.entered.set_value();
             gate.release.get_future().wait();
+            backend->Publish();
             if (fail) throw Partout::PartoutError({Partout::Models::PartoutErrorCode::linkNotActive});
         };
         backend->fake.Connect(Example(FirstId));
         session.tunnel.Connect(Example(SecondId));
+        session.tunnel.WaitIdle();
+        Passepartout::Tests::MainThreadQueue::Drain();
         assert(entered.wait_for(std::chrono::seconds(5)) == std::future_status::ready);
         Passepartout::Tests::MainThreadQueue::Drain();
         const auto connecting = session.tunnel.Snapshot();
@@ -504,13 +554,18 @@ void TestPendingActivation(const std::filesystem::path &root) {
     session.tunnel.Disconnect(SecondId);
     Wait(session);
     assert(session.tunnel.Snapshot().CanAcceptInput() && !session.tunnel.Snapshot().errors.failure);
-    session.tunnel.Connect(Example(SecondId));
-    Wait(session);
-    session.profiles.Remove({SecondId});
-    Wait(session);
-    assert(session.tunnel.Snapshot().CanAcceptInput() && !session.tunnel.Snapshot().errors.failure);
-    assert(session.tunnel.Snapshot().tunnels.size() == 1);
-    assert(session.tunnel.Snapshot().tunnels.front().id == FirstId);
+    auto gate = std::make_shared<Gate>();
+    auto entered = gate->entered.get_future();
+    auto stored = std::make_unique<Passepartout::FileProfileRepository>(root / "remove-while-connecting");
+    stored->Save(Example(SecondId));
+    Passepartout::Tests::ObservableFixture removal(std::move(stored), {}, std::make_unique<BlockingTunnel>(gate));
+    Wait(removal);
+    removal.tunnel.Connect(Example(SecondId));
+    assert(entered.wait_for(std::chrono::seconds(5)) == std::future_status::ready);
+    removal.profiles.Remove({SecondId});
+    Wait(removal);
+    assert(removal.tunnel.Snapshot().CanAcceptInput() && !removal.tunnel.Snapshot().errors.failure);
+    assert(removal.tunnel.Snapshot().tunnels.empty() && removal.profiles.Snapshot().profiles.empty());
 }
 
 void TestProfileEvents(const std::filesystem::path &root) {
@@ -1113,6 +1168,7 @@ int main() {
         TestProfileEvents(root);
         TestRemovalTargets(root);
         TestRemovalObservation(root);
+        TestSwitchDuringActivation(root);
         TestPendingActivation(root);
         TestShutdown(root);
         TestObservableOrdering(root);
@@ -1212,7 +1268,7 @@ int main() {
         };
 #ifdef _WIN32
         auto validation_tunnel = std::make_unique<Partout::WinRT::Tunnel>(
-            L"TestPackage_family", frontend.tunnel.server_uri, frontend.app.name
+            L"TestPackage_family", frontend.app.name, frontend.tunnel.server_uri, frontend.app.name
         );
 #else
         auto validation_tunnel = MakeTunnel(false, frontend);
@@ -1352,6 +1408,7 @@ int main() {
             assert(registration->events.back() == "save:" + BatchId);
             imported.tunnel.Connect(Example(BatchId));
             Wait(imported);
+            Wait(imported);
             assert(imported.tunnel.Snapshot().errors.failure.has_value());
             assert(FileProfileRepository(root / "registration").Fetch().size() == 2);
             assert(imported.profiles.Snapshot().profiles.size() == 2);
@@ -1479,16 +1536,20 @@ int main() {
 
         auto gate = std::make_shared<Gate>();
         auto entered = gate->entered.get_future();
+        auto blocking = std::make_unique<BlockingTunnel>(gate);
+        auto *blocked = blocking.get();
         Tests::ObservableFixture queued(std::make_unique<FileProfileRepository>(root / "profiles"),
-                          importer, std::make_unique<BlockingTunnel>(gate));
+                          importer, std::move(blocking));
         Wait(queued);
         queued.tunnel.Connect(Example(p.id));
         assert(entered.wait_for(std::chrono::seconds(5)) == std::future_status::ready);
-        assert(queued.tunnel.Snapshot().busy);
+        assert(!queued.tunnel.Snapshot().busy);
         assert(!queued.profiles.Snapshot().busy);
+        queued.tunnel.Disconnect(p.id);
         queued.tunnel.Disconnect(p.id);
         assert(!queued.executor.CurrentActivity().busy);
         Wait(queued);
+        assert(blocked->disconnects == 2);
         assert(!queued.tunnel.Snapshot().busy && !queued.profiles.Snapshot().busy);
         assert(!queued.profiles.Snapshot().failure.has_value());
         assert(queued.tunnel.Snapshot().tunnels.at(0).status.value == Status::disconnected);

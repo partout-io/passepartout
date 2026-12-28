@@ -187,16 +187,24 @@ int main() {
         assert(backend->saved == original);
         auto &profiles = session.profiles;
         auto &tunnel = session.tunnel;
+        auto previous = original;
+        previous.id = "previous";
+        backend->fake.Connect(previous);
         auto canceled_login = tunnel.Connect(original);
         assert(canceled_login);
         assert(!backend->connection_credentials);
         assert(backend->registrations.front().status.value == Partout::Models::TunnelStatus::inactive);
         canceled_login.reset();
+        Wait(session);
+        assert(backend->registrations.back().isEnabled);
         auto submitted_login = tunnel.Connect(original);
         assert(submitted_login);
         submitted_login->credentials.password = "connection-only-secret";
         assert(!tunnel.Connect(submitted_login->original, submitted_login->credentials));
+        Wait(session); // Deliver the previous profile's disconnection.
         Wait(session);
+        assert(!backend->registrations.back().isEnabled);
+        backend->fake.Remove(previous.id);
         assert(backend->connection_credentials->password == "connection-only-secret");
         assert(repository.Fetch().front() == original && backend->saved == original);
         tunnel.Disconnect(original.id);

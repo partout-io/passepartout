@@ -93,6 +93,7 @@ if(PASSEPARTOUT_BUILD_APP)
     option(PASSEPARTOUT_TEST_UI "Build native wxWidgets presentation regression tests" OFF)
     if(PASSEPARTOUT_TEST_UI)
         add_executable(passepartout-ui-test
+            src/app/ui/app/ProfileListView.cc
             src/app/ui/extensions/StateObserver.cc
             tests/ThemeDetails.cc tests/ErrorPipeline.cc tests/ObservableFixture.cc
             src/app/ui/platform/Presentation.cc src/app/ui/settings/SettingsView.cc src/app/ui/diagnostics/IssueReportView.cc

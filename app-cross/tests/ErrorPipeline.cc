@@ -5,11 +5,14 @@
 #include "ErrorPipeline.h"
 #include "ObservableFixture.h"
 #include "TestLog.h"
+#include "../src/app/ui/app/ProfileListView.h"
+#include "../src/app/ui/extensions/StateObserver.h"
 #include "../src/app/ui/platform/Presentation.h"
 #include "../src/app/ui/extensions/Models+UI.h"
 #include <partout/shared/Runtime.h>
 #include <wx/modalhook.h>
 #include <chrono>
+#include <thread>
 #include <stdexcept>
 #include <system_error>
 
@@ -20,8 +23,9 @@ void Require(bool condition, const char *message) {
 
 class Repository final : public Passepartout::ProfileRepository {
 public:
+    std::vector<Passepartout::Profile> profiles;
     std::vector<Passepartout::Profile> Fetch() override {
-        return {};
+        return profiles;
     }
 
     void Save(const Passepartout::Profile &) override {}
@@ -66,6 +70,7 @@ public:
     }
 
     bool reject_registration = false;
+    bool busy = false;
     std::function<void()> before_registration;
 
     void Connect(const Passepartout::Profile &profile, std::optional<Partout::TunnelCredentials>) override {
@@ -86,7 +91,9 @@ public:
     }
 
     void Publish() override {
-        handler(Observation{Snapshots()});
+        Observation update{Snapshots()};
+        update.busy = busy;
+        handler(std::move(update));
     }
 
     void Disconnect(const std::string &) override try {
@@ -134,6 +141,137 @@ void Wait(Passepartout::Tests::ObservableFixture &session) {
             "Observable did not finish on the wx main thread"
     );
 }
+
+void TestProfileSwitches() {
+    using namespace Passepartout;
+    using SystemStatus = Partout::Models::TunnelStatus;
+    Partout::Models::TunnelSnapshot initial{};
+    initial.id = "previous";
+    initial.isEnabled = true;
+    initial.status.value = SystemStatus::active;
+    auto repository = std::make_unique<Repository>();
+    for (const auto *id : {"previous", "next"}) {
+        auto &profile = repository->profiles.emplace_back();
+        profile.name = profile.id = id;
+    }
+    auto backend = std::make_unique<ErrorTunnel>();
+    auto *native = backend.get();
+    native->snapshots.push_back(initial);
+    Tests::ObservableFixture session(std::move(repository), {}, std::move(backend));
+    Wait(session);
+    wxFrame frame(nullptr, wxID_ANY, "Tunnel snapshots");
+    ProfileListView view(&frame, session.profiles, session.tunnel, [] {}, [](auto) {}, [](auto) {}, [](auto) {});
+    const auto render = [&] { view.Render(session.profiles.Snapshot(), session.tunnel.Snapshot(), false); };
+    StateObserver observer(render);
+    observer.Observe(session.tunnel.changes);
+    render();
+    ThemeList *list = nullptr;
+    for (auto *child : view.GetChildren()) {
+        if (auto *control = dynamic_cast<ThemeList *>(child)) list = control;
+    }
+    Require(list && list->GetItemCount() == 2, "Missing profile rows");
+    constexpr auto column = ProfileListView::ToggleColumn;
+    const auto enabled = [&](unsigned row) {
+        return list->GetModel()->IsEnabled(list->RowToItem(row), column);
+    };
+    const auto click = [&](unsigned row) {
+        Require(enabled(row), "Attempt to click a disabled switch");
+        const auto item = list->RowToItem(row);
+        list->GetModel()->ChangeValue(wxVariant(!list->GetToggleValue(row, column)), item, column);
+    };
+    const auto publish = [&](unsigned row, SystemStatus::eTunnelStatus status = SystemStatus::activating, bool busy = false) {
+        Partout::BaseTunnel::Observation update{};
+        update.busy = busy;
+        auto &snapshot = update.snapshots.emplace_back();
+        snapshot.id = session.profiles.Snapshot().profiles.at(row).id;
+        snapshot.isEnabled = status == SystemStatus::activating || status == SystemStatus::active;
+        snapshot.status.value = status;
+        std::thread([&] { native->handler(std::move(update)); }).join();
+        wxTheApp->ProcessPendingEvents();
+        if (status == SystemStatus::activating)
+            Require(list->GetTextValue(row, 1) == Localized(StringKey::EntitiesTunnelStatusActivating),
+                    "Profile row lost activating status");
+    };
+
+    Require(list->GetToggleValue(0, column) && enabled(0) && enabled(1), "Launch blocked switching active profiles");
+    click(0);
+    Require(!list->GetToggleValue(0, column) && !enabled(0) && !enabled(1), "OFF did not take effect immediately");
+    Require(list->GetTextValue(0, 1) == Localized(StringKey::EntitiesTunnelStatusActive),
+            "OFF changed the status before a snapshot");
+    Wait(session);
+    publish(0, SystemStatus::deactivating);
+    Require(!list->GetToggleValue(0, column) && !enabled(0) && !enabled(1), "Invalid disconnecting switches");
+    publish(0, SystemStatus::inactive);
+    Require(enabled(0) && enabled(1), "Disconnected switch stayed disabled");
+    native->snapshots.clear();
+    native->handler(std::nullopt);
+    wxTheApp->ProcessPendingEvents();
+    Require(list->GetTextValue(0, 1) == Localized(StringKey::GlobalNounsUnknown),
+            "Unavailable VPN status left an empty row");
+    Require(!enabled(0) && !enabled(1), "Unknown state allowed a connection");
+    publish(0, SystemStatus::inactive);
+    click(0);
+    Require(list->GetToggleValue(0, column) && !enabled(0) && !enabled(1), "ON did not take effect immediately");
+    Wait(session);
+    Require(!list->GetToggleValue(0, column) && enabled(0) && enabled(1), "Idle snapshot left a pending toggle");
+    native->busy = true;
+    click(0);
+    session.tunnel.WaitIdle();
+    wxTheApp->ProcessPendingEvents();
+    native->busy = false;
+    publish(0, SystemStatus::inactive, true);
+    Require(list->GetToggleValue(0, column), "Busy snapshot reverted ON");
+    Require(session.tunnel.Snapshot().busy && !enabled(0) && !enabled(1), "Native activity allowed another connection");
+    Require(list->GetTextValue(0, 1) == Localized(StringKey::EntitiesTunnelStatusInactive),
+            "An ended request left a synthetic activating label");
+    publish(0, SystemStatus::activating, true);
+    Require(list->GetToggleValue(0, column) && enabled(0) && !enabled(1), "Invalid activating switches");
+    publish(0, SystemStatus::active);
+    Require(enabled(0) && enabled(1), "Cannot switch while connected");
+    unsigned connects = 0;
+    native->before_registration = [&] { ++connects; };
+    click(1);
+    Require(!enabled(0) && !enabled(1), "Switch allowed another toggle");
+    Wait(session);
+    Require(!list->GetToggleValue(0, column) && list->GetToggleValue(1, column), "ON toggled the wrong profile");
+    publish(0, SystemStatus::active);
+    publish(0, SystemStatus::deactivating);
+    publish(0, SystemStatus::inactive, true);
+    session.tunnel.WaitIdle();
+    Require(!enabled(0) && !enabled(1) && connects == 0, "Connected before the old profile was idle");
+    publish(0, SystemStatus::inactive);
+    Require(list->GetTextValue(1, 1) == Localized(StringKey::EntitiesTunnelStatusInactive),
+            "Switch showed activation before a connecting snapshot arrived");
+    Wait(session);
+    Require(connects == 1, "Did not connect the new profile exactly once");
+    publish(1);
+    Require(!enabled(0) && enabled(1), "Only the new profile should allow OFF");
+#ifdef __WXMSW__
+    auto *renderer = list->GetColumn(column)->GetRenderer();
+    wxVariant value;
+    Require(renderer->PrepareForItem(list->GetModel(), list->RowToItem(1), column) &&
+            renderer->GetValue(value) && value.GetBool(), "Switch renderer lost the ON value");
+#endif
+    click(1);
+    Require(!list->GetToggleValue(1, column), "OFF lagged during activation");
+    Wait(session);
+    publish(1, SystemStatus::activating, true);
+    Require(!list->GetToggleValue(1, column) && !enabled(0), "Late activation reverted OFF");
+    publish(1, SystemStatus::inactive);
+    Require(enabled(0) && enabled(1), "Disconnecting during activation left a switch disabled");
+
+    native->failure = [] { throw Partout::PartoutError({Partout::Models::PartoutErrorCode::ioFailure}); };
+    click(0);
+    Wait(session);
+    Require(!list->GetToggleValue(0, column) && enabled(0) && enabled(1), "Failed connection locked the profile list");
+    publish(0, SystemStatus::active);
+    click(1);
+    Wait(session);
+    Require(list->GetToggleValue(0, column) && enabled(0) && enabled(1), "Failed disconnect lost the active profile");
+    publish(0, SystemStatus::inactive);
+    Wait(session);
+    Require(connects == 2, "Failed disconnect left a deferred connection");
+}
 }
 
 void Passepartout::Tests::TestErrorPipeline() {
@@ -143,7 +281,7 @@ void Passepartout::Tests::TestErrorPipeline() {
         auto &snapshot = strategy->snapshots.emplace_back();
         snapshot.id = "vpn";
         snapshot.isEnabled = true;
-        snapshot.status.value = SystemStatus::active;
+        snapshot.status.value = SystemStatus::activating;
         auto &values = strategy->values;
         values["connectionStatus"] = R"("connecting")";
         values["dataCount"] = R"({"received":123,"sent":45})";
@@ -157,17 +295,20 @@ void Passepartout::Tests::TestErrorPipeline() {
             return Tunnels::StateForProfile(state, snapshot.id);
         };
         auto toggle = refresh();
-        Require(toggle.status == Status::connecting && toggle.is_on && !toggle.can_interact, "Can toggle during pending activation");
-        Require(!Tunnels::StateForProfile(state, "other").can_interact, "Unexpected handover during activation");
+        Require(toggle.status == Status::connecting && toggle.is_on && toggle.can_interact,
+                "Cannot turn off the profile during activation");
+        Require(!Tunnels::StateForProfile(state, "other").can_interact, "Allowed switching during activation");
         const auto &info = state.tunnels.at(0);
         Require(info.transfer && info.transfer->received == 123 && info.transfer->sent == 45, "Missing shared count");
         Require(info.lastErrorCode == "openVPN.tlsFailure", "Missing shared error");
+        snapshot.status.value = SystemStatus::active;
         state.busy = false;
         Require(refresh().can_interact, "Connecting status alone blocked the toggle");
         values["connectionStatus"] = R"("disconnecting")";
         values["lastErrorCode"] = "null";
         toggle = refresh();
         Require(toggle.status == Status::disconnecting && !toggle.can_interact, "Can toggle while deactivating");
+        Require(!Tunnels::StateForProfile(state, "other").can_interact, "Allowed switching during deactivation");
         Require(!state.tunnels.at(0).lastErrorCode, "Stale shared error");
         values["connectionStatus"] = "invalid";
         toggle = refresh();
@@ -232,6 +373,7 @@ void Passepartout::Tests::TestErrorPipeline() {
     Dispatcher dispatcher;
     Dialogs dialogs;
     TestLog log;
+    TestProfileSwitches();
     auto strategy = std::make_unique<ErrorTunnel>();
     auto *native = strategy.get();
     ObservableFixture session(std::make_unique<Repository>(),

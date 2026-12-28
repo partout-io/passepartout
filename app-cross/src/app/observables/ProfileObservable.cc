@@ -76,11 +76,7 @@ void ProfileObservable::FinishOperation() {
 
 bool ProfileObservable::CanSave(const State &state, const TunnelObservable::State &tunnels, const std::string &id) {
     MainThread::Assert();
-    if (!CanRemove(state, {id}) || !tunnels.CanAcceptInput() || !tunnels.available ||
-        tunnels.errors.unobservable_profiles.count(id)) return false;
-    return std::none_of(tunnels.tunnels.begin(), tunnels.tunnels.end(), [&](const auto &info) {
-        return info.id == id && (info.isEnabled || info.status.value != Status::disconnected);
-    });
+    return CanRemove(state, {id}) && tunnels.CanConnect();
 }
 
 std::shared_ptr<ProfileEditor> ProfileObservable::CreateEditor(const std::string &id) const {

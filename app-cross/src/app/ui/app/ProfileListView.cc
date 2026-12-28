@@ -130,9 +130,8 @@ void ProfileListView::RenderRows() {
         if (row == visible_ids_.size()) break;
         if (profile.id != visible_ids_[row]) continue;
         const auto toggle = Tunnels::StateForProfile(tunnels_, profile.id);
-        auto status = tunnels_.available &&
-            tunnels_.errors.unobservable_profiles.find(profile.id) == tunnels_.errors.unobservable_profiles.end()
-            ? StatusText(toggle.status) : wxString();
+        const bool observed = tunnels_.available && !tunnels_.errors.unobservable_profiles.count(profile.id);
+        const auto status = observed ? StatusText(toggle.status) : Localized(StringKey::GlobalNounsUnknown);
         const auto transfer = Tunnels::TransferText(tunnels_, profile.id);
         const bool enabled = toggle.can_interact && !profiles_.busy && !picking_;
         if (rebuild) AppendProfile(Text(profile.name), status, toggle.is_on, enabled, transfer);
@@ -162,8 +161,7 @@ void ProfileListView::ToggleProfile(wxDataViewEvent &event) {
         auto login = Tunnels::SetEnabled(tunnel_, *profile, list_->GetToggleValue(row, ProfileListView::ToggleColumn));
         if (login) login_(std::move(*login));
     }
-    // Restore observed state immediately; the next snapshot supplies completion
-    // or failure instead of displaying an optimistic connection as successful.
+    // Reflect the request immediately, including any canceled login.
     tunnels_ = tunnel_.Snapshot();
     RenderRows();
 }

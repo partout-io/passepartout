@@ -23,14 +23,20 @@ public:
         std::set<std::string> unobservable_profiles;
     };
 
+    struct PendingToggle final {
+        std::string id;
+        bool enabled;
+    };
+
     struct State final {
         std::vector<Models::AppTunnelInfo> tunnels;
         bool available = false;
-        // Only foreground operations count as activity.
         bool busy = false;
+        std::optional<PendingToggle> pending;
         Errors errors;
         bool HasActivity() const;
         bool CanAcceptInput() const;
+        bool CanConnect() const;
     };
 
     TunnelObservable(Partout::BaseTunnel &tunnel, ProfileManager &profiles);
@@ -52,12 +58,14 @@ private:
     std::size_t profile_subscription_;
     std::vector<std::future<void>> tasks_;
     void Post(std::function<void()> operation, std::optional<std::string> connecting_id = {});
-    void Run(const std::function<void()> &operation, bool foreground = false,
-             const std::optional<std::string> &connecting_id = {});
-    void FinishOperation();
+    void Run(const std::function<void()> &operation, const std::optional<std::string> &connecting_id = {});
     void Apply(std::optional<Partout::BaseTunnel::Observation> update);
     void RecordFailure(AppError error, const std::optional<std::string> &id);
+    struct DeferredConnection final {
+        Profile profile;
+        std::optional<Partout::TunnelCredentials> credentials;
+    };
+    std::optional<DeferredConnection> next_connection_;
     State snapshot_;
-    std::size_t pending_operations_ = 0;
 };
 }

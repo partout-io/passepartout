@@ -6,15 +6,23 @@
 #include "../context/AppLog.h"
 #include "../../shared/context/ThreadContext.h"
 #include <algorithm>
+#include <cassert>
 #include <chrono>
 
 namespace Passepartout {
 bool TunnelObservable::State::CanAcceptInput() const {
-    return !busy;
+    return !busy && !pending;
+}
+
+bool TunnelObservable::State::CanConnect() const {
+    return available && CanAcceptInput() && errors.unobservable_profiles.empty() &&
+        std::none_of(tunnels.begin(), tunnels.end(), [](const auto &info) {
+            return info.isEnabled || info.status.value != Status::disconnected;
+        });
 }
 
 bool TunnelObservable::State::HasActivity() const {
-    if (busy) return true;
+    if (busy || pending) return true;
     return available && std::any_of(tunnels.begin(), tunnels.end(), [](const auto &tunnel) {
         return tunnel.status.value == Status::connecting || tunnel.status.value == Status::disconnecting;
     });
@@ -68,51 +76,47 @@ void TunnelObservable::Post(std::function<void()> operation, std::optional<std::
     if (connecting_id) {
         for (auto &info : snapshot_.tunnels) info.lastErrorCode.reset();
     }
-    snapshot_.busy = true;
-    ++pending_operations_;
     changes.Emit();
-    std::erase_if(tasks_, [](auto &task) {
+    std::erase_if(tasks_, [](const auto &task) {
         return task.wait_for(std::chrono::seconds(0)) == std::future_status::ready;
     });
     try {
         tasks_.push_back(std::async(std::launch::async, [this, operation = std::move(operation), connecting_id] {
             subscription_.wait();
-            Run(operation, true, connecting_id);
+            Run(operation, connecting_id);
         }));
     } catch (...) {
         RecordFailure(AppError::FromCurrentProfileException(), connecting_id);
-        FinishOperation();
+        changes.Emit();
     }
 }
 
 void TunnelObservable::Run(
-    const std::function<void()> &operation, bool foreground, const std::optional<std::string> &connecting_id
+    const std::function<void()> &operation, const std::optional<std::string> &connecting_id
 ) {
-    std::optional<AppError> failure;
     try {
         const ThreadContext context(ThreadContext::Mode::worker);
         operation();
     } catch (...) {
         const auto error = AppError::FromCurrentProfileException();
         if (!error.IsCancellation()) {
-            failure = error;
             AppLog::Append(AppLog::Level::error, AppLog::Category::tunnel, error.DiagnosticCode());
         }
+        delivery_.Post([this, error, connecting_id] {
+            RecordFailure(error, connecting_id);
+            changes.Emit();
+        });
     }
-    if (!foreground && !failure) return;
-    delivery_.Post([this, failure, connecting_id, foreground] {
-        if (failure) RecordFailure(*failure, connecting_id);
-        if (foreground) FinishOperation();
-        else changes.Emit();
-    });
 }
 
 void TunnelObservable::Apply(std::optional<Partout::BaseTunnel::Observation> update) {
     MainThread::Assert();
     snapshot_.available = update.has_value();
+    snapshot_.busy = update && update->busy;
     snapshot_.errors.unobservable_profiles.clear();
     if (update) {
         snapshot_.tunnels = Tunnels::Info(update->snapshots);
+        if (update->failure) RecordFailure(AppError::FromException(std::make_exception_ptr(*update->failure)), {});
         for (const auto &[id, error] : update->errors) snapshot_.errors.unobservable_profiles.insert(id);
         if (update->failure) {
             std::optional<std::string> id;
@@ -122,10 +126,25 @@ void TunnelObservable::Apply(std::optional<Partout::BaseTunnel::Observation> upd
     } else {
         snapshot_.tunnels.clear();
     }
+    if (const auto &pending = snapshot_.pending) {
+        const bool enabled = std::any_of(snapshot_.tunnels.begin(), snapshot_.tunnels.end(), [&](const auto &info) {
+            return info.id == pending->id && info.isEnabled;
+        });
+        if (!snapshot_.busy || !update->errors.empty() || enabled == pending->enabled) snapshot_.pending.reset();
+    }
+    if (!update || !update->errors.empty()) next_connection_.reset();
+    if (next_connection_ && snapshot_.CanConnect()) {
+        auto next = std::move(*next_connection_);
+        next_connection_.reset();
+        Connect(std::move(next.profile), std::move(next.credentials));
+        return;
+    }
     changes.Emit();
 }
 
 void TunnelObservable::RecordFailure(AppError error, const std::optional<std::string> &id) {
+    next_connection_.reset();
+    snapshot_.pending.reset();
     if (error.IsCancellation()) return;
     if (id && error.Code().value != Models::AppErrorCode::existingProfileName &&
         !snapshot_.errors.unobservable_profiles.count(*id)) {
@@ -139,22 +158,24 @@ void TunnelObservable::RecordFailure(AppError error, const std::optional<std::st
     snapshot_.errors.failure = std::move(error);
 }
 
-void TunnelObservable::FinishOperation() {
-    MainThread::Assert();
-    snapshot_.busy = --pending_operations_ != 0;
-    changes.Emit();
-}
-
-
 std::optional<InteractiveLogin> TunnelObservable::Connect(
     Profile profile, std::optional<Partout::TunnelCredentials> credentials
 ) {
     MainThread::Assert();
+    assert(!next_connection_);
     if (!credentials) {
         auto login = Profiles::InteractiveLoginFor(profile);
         if (login) return login;
     }
+    for (const auto &info : snapshot_.tunnels) {
+        if (info.isEnabled && info.id != profile.id) {
+            next_connection_ = DeferredConnection{std::move(profile), std::move(credentials)};
+            Disconnect(info.id);
+            return {};
+        }
+    }
     const auto id = profile.id;
+    snapshot_.pending = PendingToggle{id, true};
     Post([this, profile = std::move(profile), credentials = std::move(credentials)] {
         // Preserve the installed profile; the VPN plugin suppresses unimplemented features.
         tunnel_.Connect(profile, credentials);
@@ -164,6 +185,7 @@ std::optional<InteractiveLogin> TunnelObservable::Connect(
 
 void TunnelObservable::Disconnect(std::string id) {
     MainThread::Assert();
+    snapshot_.pending = PendingToggle{id, false};
     Post([this, id = std::move(id)] {
         tunnel_.Disconnect(id);
     });
@@ -177,7 +199,9 @@ void TunnelObservable::ClearOperationError() {
 
 TunnelObservable::State TunnelObservable::Snapshot() const {
     MainThread::Assert();
-    return snapshot_;
+    auto state = snapshot_;
+    if (next_connection_) state.pending = PendingToggle{next_connection_->profile.id, true};
+    return state;
 }
 
 }

@@ -80,11 +80,16 @@ ToggleState StateForProfile(const TunnelObservable::State &state, const std::str
         if (tunnel.id == id) {
             result.is_on = tunnel.isEnabled;
             result.status = tunnel.status.value;
+            break;
         }
     }
-    result.can_interact = state.CanAcceptInput() && state.available &&
-        !state.errors.unobservable_profiles.count(id) &&
-        result.status != Status::disconnecting;
+    if (state.pending) {
+        result.is_on = state.pending->id == id && state.pending->enabled;
+        result.can_interact = false;
+    } else {
+        result.can_interact = result.is_on ? result.status != Status::disconnecting :
+            state.available && !state.HasActivity() && state.errors.unobservable_profiles.empty();
+    }
     return result;
 }
 
