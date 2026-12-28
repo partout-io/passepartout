@@ -59,12 +59,11 @@ void TunnelObservable::WaitIdle() {
 
 void TunnelObservable::OnUpdate(const Models::Event &event) {
     // Committed profile events arrive on the profile thread, in order.
-    subscription_.wait();
     if (std::holds_alternative<Models::ProfileEventReady>(event)) {
+        subscription_.wait();
         Run([&] { tunnel_.Prepare(profiles_.Profiles()); });
-    } else if (const auto *saved = std::get_if<Models::ProfileEventSave>(&event)) {
-        Run([&] { tunnel_.Save(saved->profile); });
     } else if (const auto *deleted = std::get_if<Models::ProfileEventDelete>(&event)) {
+        subscription_.wait();
         for (const auto &id : deleted->ids) Run([&] { tunnel_.Remove(id); });
     }
 }
