@@ -24,12 +24,13 @@
 #include "../theme/ThemeModal.h"
 
 namespace Passepartout {
-ProfileCoordinator::ProfileCoordinator(wxWindow *parent, ProfileObservable &profiles,
+ProfileCoordinator::ProfileCoordinator(wxWindow *parent, ProfileObservable &profiles, TunnelObservable &tunnel,
     std::shared_ptr<ProfileEditor> editor, const WireGuardKeyGenerator &wireguard_keygen
 )
     : wxDialog(parent, wxID_ANY, Localized(StringKey::GlobalNounsProfile), wxDefaultPosition,
         wxDefaultSize, wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
-      profiles_(profiles), editor_(std::move(editor)), wireguard_keygen_(wireguard_keygen), observer_([this] { RefreshState(); }) {
+      profiles_(profiles), tunnel_(tunnel), editor_(std::move(editor)), wireguard_keygen_(wireguard_keygen),
+      observer_([this] { RefreshState(); }) {
     Theme::Apply(this);
     SetIcon(Theme::ProfileIcon(this));
     Bind(wxEVT_SYS_COLOUR_CHANGED, [this](wxSysColourChangedEvent &event) {
@@ -78,13 +79,14 @@ ProfileCoordinator::ProfileCoordinator(wxWindow *parent, ProfileObservable &prof
         Dismiss();
     }, wxID_CANCEL);
     Bind(wxEVT_BUTTON, [this](wxCommandEvent &) {
-        profiles_.SaveEditor(editor_);
+        profiles_.SaveEditor(editor_, tunnel_.Snapshot());
     }, wxID_SAVE);
     Bind(wxEVT_CLOSE_WINDOW, [this](wxCloseEvent &event) {
         if (!Dismiss() && event.CanVeto()) event.Veto();
     });
     observer_.Observe(editor_->changes);
     observer_.Observe(profiles_.changes);
+    observer_.Observe(tunnel_.changes);
     ShowSection(new ProfileView(pages_, editor_), Localized(StringKey::GlobalNounsGeneral));
     RefreshState();
     GetSizer()->SetSizeHints(this);
@@ -205,7 +207,7 @@ void ProfileCoordinator::RefreshState() {
     else progress_->Stop();
     if (progress_->Show(state.saving)) Layout();
     cancel_->Enable(!state.saving);
-    save_->Enable(editor_->CanSave() && ProfileObservable::CanSave(profiles_.Snapshot(), state.draft.id));
+    save_->Enable(editor_->CanSave() && ProfileObservable::CanSave(profiles_.Snapshot(), tunnel_.Snapshot(), state.draft.id));
     if (state.failure) {
         // Acknowledge before the alert starts its nested event loop.
         editor_->ClearOperationError();

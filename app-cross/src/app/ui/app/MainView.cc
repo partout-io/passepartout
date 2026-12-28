@@ -283,6 +283,6 @@ void MainView::Edit(const std::string &id) {
     if (picking_ || !context_.profiles.Snapshot().CanAcceptInput()) return;
     const auto editor = context_.profiles.CreateEditor(id);
     if (!editor) return;
-    ProfileCoordinator dialog(this, context_.profiles, editor, *context_.wireguard_keygen);
+    ProfileCoordinator dialog(this, context_.profiles, context_.tunnel, editor, *context_.wireguard_keygen);
     dialog.ShowModal();
 }

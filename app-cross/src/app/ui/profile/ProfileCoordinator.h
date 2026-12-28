@@ -14,7 +14,7 @@ namespace Passepartout {
 class ProfileModuleList;
 class ProfileCoordinator final : public wxDialog {
 public:
-    ProfileCoordinator(wxWindow *parent, ProfileObservable &profiles,
+    ProfileCoordinator(wxWindow *parent, ProfileObservable &profiles, TunnelObservable &tunnel,
         std::shared_ptr<ProfileEditor> editor, const WireGuardKeyGenerator &wireguard_keygen
     );
 private:
@@ -25,6 +25,7 @@ private:
     bool Dismiss();
     void RefreshState();
     ProfileObservable &profiles_;
+    TunnelObservable &tunnel_;
     std::shared_ptr<ProfileEditor> editor_;
     const WireGuardKeyGenerator &wireguard_keygen_;
     wxSimplebook *pages_;

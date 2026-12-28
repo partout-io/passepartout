@@ -74,9 +74,13 @@ void ProfileObservable::FinishOperation() {
     changes.Emit();
 }
 
-bool ProfileObservable::CanSave(const State &state, const std::string &id) {
+bool ProfileObservable::CanSave(const State &state, const TunnelObservable::State &tunnels, const std::string &id) {
     MainThread::Assert();
-    return CanRemove(state, {id});
+    if (!CanRemove(state, {id}) || !tunnels.CanAcceptInput() || !tunnels.available ||
+        tunnels.errors.unobservable_profiles.count(id)) return false;
+    return std::none_of(tunnels.tunnels.begin(), tunnels.tunnels.end(), [&](const auto &info) {
+        return info.id == id && (info.isEnabled || info.status.value != Status::disconnected);
+    });
 }
 
 std::shared_ptr<ProfileEditor> ProfileObservable::CreateEditor(const std::string &id) const {
@@ -85,9 +89,9 @@ std::shared_ptr<ProfileEditor> ProfileObservable::CreateEditor(const std::string
     return profile ? std::make_shared<ProfileEditor>(*profile) : nullptr;
 }
 
-void ProfileObservable::SaveEditor(std::shared_ptr<ProfileEditor> editor) {
+void ProfileObservable::SaveEditor(std::shared_ptr<ProfileEditor> editor, const TunnelObservable::State &tunnels) {
     MainThread::Assert();
-    if (!editor || !CanSave(Snapshot(), editor->Original().id) || !editor->BeginSave()) return;
+    if (!editor || !CanSave(Snapshot(), tunnels, editor->Original().id) || !editor->BeginSave()) return;
     const auto original = editor->Original();
     const auto draft = editor->Snapshot().draft;
     if (!Post([this, original, draft, weak_editor = std::weak_ptr<ProfileEditor>(editor)] {
