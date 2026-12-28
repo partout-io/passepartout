@@ -130,9 +130,8 @@ void ProfileListView::RenderRows() {
         if (row == visible_ids_.size()) break;
         if (profile.id != visible_ids_[row]) continue;
         const auto toggle = Tunnels::StateForProfile(tunnels_, profile.id);
-        auto status = tunnels_.available &&
-            tunnels_.errors.unobservable_profiles.find(profile.id) == tunnels_.errors.unobservable_profiles.end()
-            ? StatusText(toggle.status) : wxString();
+        const bool observed = tunnels_.available && !tunnels_.errors.unobservable_profiles.count(profile.id);
+        const auto status = observed ? StatusText(toggle.status) : Localized(StringKey::GlobalNounsUnknown);
         const auto transfer = Tunnels::TransferText(tunnels_, profile.id);
         const bool enabled = toggle.can_interact && !profiles_.busy && !picking_;
         if (rebuild) AppendProfile(Text(profile.name), status, toggle.is_on, enabled, transfer);
@@ -162,8 +161,7 @@ void ProfileListView::ToggleProfile(wxDataViewEvent &event) {
         auto login = Tunnels::SetEnabled(tunnel_, *profile, list_->GetToggleValue(row, ProfileListView::ToggleColumn));
         if (login) login_(std::move(*login));
     }
-    // Restore observed state immediately; the next snapshot supplies completion
-    // or failure instead of displaying an optimistic connection as successful.
+    // wx flipped the switch on click. Restore the observed value until the next snapshot.
     tunnels_ = tunnel_.Snapshot();
     RenderRows();
 }
@@ -185,7 +183,7 @@ void ProfileListView::ShowContextMenu(const wxPoint &screen_position) {
         menu.Enable(wxID_EDIT, !picking_ && !profiles_.busy);
     }
     menu.Append(wxID_DELETE, Localized(StringKey::GlobalActionsRemove));
-    menu.Enable(wxID_DELETE, !picking_ && ProfileObservable::CanRemove(profiles_, ids) && tunnels_.CanAcceptInput());
+    menu.Enable(wxID_DELETE, !picking_ && ProfileObservable::CanModify(profiles_, tunnels_, ids));
     // Popup menus run a nested event loop: retain the captured IDs even when
     // background snapshots change the visible rows or selection.
     const auto action = list_->GetPopupMenuSelectionFromUser(menu, position);

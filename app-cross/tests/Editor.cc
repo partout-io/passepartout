@@ -71,6 +71,7 @@ void TestAuthUserPassLogin() {
 void Wait(Passepartout::Tests::ObservableFixture &session) {
     do {
         assert(session.executor.WaitIdle(std::chrono::seconds(5)));
+        session.tunnel.WaitIdle();
         Passepartout::Tests::MainThreadQueue::Drain();
     } while (session.executor.CurrentActivity().busy);
 }
@@ -186,16 +187,23 @@ int main() {
         assert(backend->saved == original);
         auto &profiles = session.profiles;
         auto &tunnel = session.tunnel;
+        auto previous = original;
+        previous.id = "previous";
+        backend->fake.Connect(previous);
         auto canceled_login = tunnel.Connect(original);
         assert(canceled_login);
         assert(!backend->connection_credentials);
         assert(backend->registrations.front().status.value == Partout::Models::TunnelStatus::inactive);
         canceled_login.reset();
+        Wait(session);
+        assert(backend->registrations.back().isEnabled);
         auto submitted_login = tunnel.Connect(original);
         assert(submitted_login);
         submitted_login->credentials.password = "connection-only-secret";
         assert(!tunnel.Connect(submitted_login->original, submitted_login->credentials));
         Wait(session);
+        assert(!backend->registrations.back().isEnabled);
+        backend->fake.Remove(previous.id);
         assert(backend->connection_credentials->password == "connection-only-secret");
         assert(repository.Fetch().front() == original && backend->saved == original);
         tunnel.Disconnect(original.id);
@@ -205,12 +213,13 @@ int main() {
         assert(!profiles.CreateEditor("missing-profile"));
         pending->Rename("Retry name");
         backend->rejects = true;
+        const auto before_edit = backend->saves;
         profiles.SaveEditor(pending, tunnel.Snapshot());
         Wait(session);
         assert(pending->Snapshot().saved && !pending->Snapshot().failure);
-        assert(tunnel.Snapshot().errors.failure);
+        assert(!tunnel.Snapshot().errors.failure && backend->saves == before_edit);
         assert(repository.Fetch().front().name == "Retry name");
-        assert(ProfileObservable::CanSave(profiles.Snapshot(), tunnel.Snapshot(), original.id));
+        assert(ProfileObservable::CanModify(profiles.Snapshot(), tunnel.Snapshot(), {original.id}));
         backend->connection_credentials.reset();
         session.tunnel.Connect(*profiles.FindProfile(original.id), submitted_login->credentials);
         Wait(session);
@@ -246,7 +255,7 @@ int main() {
         backend->fake.Connect(original);
         Wait(session);
         const auto saves = backend->saves;
-        assert(!ProfileObservable::CanSave(profiles.Snapshot(), tunnel.Snapshot(), original.id));
+        assert(!ProfileObservable::CanModify(profiles.Snapshot(), tunnel.Snapshot(), {original.id}));
         profiles.SaveEditor(active_editor, tunnel.Snapshot());
         Wait(session);
         assert(!active_editor->Snapshot().saved && active_editor->CanSave());
@@ -254,12 +263,12 @@ int main() {
         assert(backend->saves == saves);
         backend->fake.Disconnect(original.id);
         Wait(session);
-        assert(ProfileObservable::CanSave(profiles.Snapshot(), tunnel.Snapshot(), original.id));
+        assert(ProfileObservable::CanModify(profiles.Snapshot(), tunnel.Snapshot(), {original.id}));
         profiles.SaveEditor(active_editor, tunnel.Snapshot());
         Wait(session);
         assert(active_editor->Snapshot().saved);
         assert(repository.Fetch().front().name == "Saved after disconnect");
-        assert(backend->saved.name == "Saved after disconnect");
+        assert(backend->saves == saves);
         // Reload registers persisted profiles. Only explicit deletions remove registrations.
         auto imported = original;
         imported.id = "abcdef01-2345-4678-9abc-000000000002";
@@ -292,8 +301,8 @@ int main() {
         rename->Rename("SAVED AFTER DISCONNECT");
         profiles.SaveEditor(rename, tunnel.Snapshot());
         Wait(session);
-        assert(rename->Snapshot().saved && backend->saves == before_saves + 1);
-        assert(backend->saved.name == "SAVED AFTER DISCONNECT");
+        assert(rename->Snapshot().saved && backend->saves == before_saves);
+        assert(profiles.FindProfile(original.id)->name == "SAVED AFTER DISCONNECT");
         session.profiles.Remove({original.id, imported.id});
         Wait(session);
         assert(repository.Fetch().empty());

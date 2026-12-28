@@ -31,18 +31,6 @@ bool Worker::Post(std::function<void()> operation, bool foreground) {
     return true;
 }
 
-bool Worker::Dispatch(std::function<void()> operation, bool foreground) {
-    bool is_worker;
-    {
-        std::lock_guard lock(mutex_);
-        if (stopping_) return false;
-        is_worker = std::this_thread::get_id() == worker_id_;
-    }
-    if (!is_worker) return Post(std::move(operation), foreground);
-    operation();
-    return true;
-}
-
 Worker::Activity Worker::CurrentActivity() const {
     std::lock_guard lock(mutex_);
     return activity_;
@@ -88,10 +76,6 @@ void Worker::Run() {
         AppLog::Append(AppLog::Level::error, AppLog::Category::core, "Unable to initialize the worker thread apartment");
         AppLog::Flush();
         std::terminate();
-    }
-    {
-        std::lock_guard lock(mutex_);
-        worker_id_ = std::this_thread::get_id();
     }
     for (;;) {
         Operation operation;

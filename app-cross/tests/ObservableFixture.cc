@@ -16,7 +16,7 @@ ObservableFixture::ObservableFixture(std::unique_ptr<ProfileRepository> reposito
         imports.max_file_bytes
     ),
     profiles(executor, profile_manager),
-    tunnel(executor, *tunnel_backend, profile_manager) {
+    tunnel(*tunnel_backend, profile_manager) {
     profiles.Load();
 }
 
