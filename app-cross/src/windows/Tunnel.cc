@@ -8,7 +8,7 @@
 #include <stdexcept>
 #include <string>
 
-#include "../../shared/context/ThreadContext.h"
+#include "../shared/context/ThreadContext.h"
 #include <windows.h>
 #include <appmodel.h>
 #include <winstring.h>
