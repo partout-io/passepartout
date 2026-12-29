@@ -192,6 +192,9 @@ public:
             gate_->release.set_value();
             return;
         }
+        Observation pending{registrations};
+        pending.busy = true;
+        handler(std::move(pending));
         gate_->entered.set_value();
         auto released = gate_->release.get_future();
         assert(released.wait_for(std::chrono::seconds(5)) == std::future_status::ready);
