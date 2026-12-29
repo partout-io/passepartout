@@ -4,12 +4,12 @@
 
 #include <partout/shared/Log.h>
 #include "PackageConstants.h"
-#include "../shared/UnimplementedFeatures.h"
+#include "../../shared/UnimplementedFeatures.h"
 #include "AppConstants.h"
 #include "AppPreferences.h"
-#include "../shared/business/strategy/PreferencesRepository.h"
-#include "../shared/context/Storage.h"
-#include "../shared/context/CrossConstants.h"
+#include "../../shared/business/strategy/PreferencesRepository.h"
+#include "../../shared/context/Storage.h"
+#include "../../shared/context/CrossConstants.h"
 
 #include <chrono>
 #include <memory>
@@ -17,7 +17,7 @@
 #include <string_view>
 #include <utility>
 
-#include "../shared/business/strategy/FileProfileRepository.h"
+#include "../../shared/business/strategy/FileProfileRepository.h"
 #include <windows.h>
 #include <winstring.h>
 

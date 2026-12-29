@@ -56,11 +56,11 @@ function(configure_windows_targets)
     endif()
 
     option(PASSEPARTOUT_BUILD_NOP_PLUGIN "Use the Windows no-op VPN plugin for lifecycle testing" OFF)
-    add_library(passepartout-vpnplugin SHARED "src/windows/plugin.def")
+    add_library(passepartout-vpnplugin SHARED "src/windows/plugin/plugin.def")
     if(PASSEPARTOUT_BUILD_NOP_PLUGIN)
-        target_sources(passepartout-vpnplugin PRIVATE "src/windows/PluginNOP.cc")
+        target_sources(passepartout-vpnplugin PRIVATE "src/windows/plugin/PluginNOP.cc")
     else()
-        target_sources(passepartout-vpnplugin PRIVATE "src/windows/Plugin.cc")
+        target_sources(passepartout-vpnplugin PRIVATE "src/windows/plugin/Plugin.cc")
         target_link_libraries(passepartout-vpnplugin PRIVATE passepartout-shared)
         target_link_partout_runtime(passepartout-vpnplugin)
     endif()
@@ -133,7 +133,7 @@ function(configure_windows_targets)
     # Generate identity headers for the host and plugin, including host-only builds.
     set(PASSEPARTOUT_PLUGIN_FILE "$<TARGET_FILE_NAME:passepartout-vpnplugin>")
     set(PASSEPARTOUT_TUNNEL_FILE "$<TARGET_FILE_NAME:passepartout-tunnel>")
-    configure_file("src/windows/PackageConstants.h.in"
+    configure_file("src/windows/plugin/PackageConstants.h.in"
         "${CMAKE_CURRENT_BINARY_DIR}/PackageConstants.h.in" @ONLY)
     file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/$<CONFIG>/PackageConstants.h"
         INPUT "${CMAKE_CURRENT_BINARY_DIR}/PackageConstants.h.in")
