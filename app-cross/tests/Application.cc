@@ -308,8 +308,9 @@ void TestObservableOrdering(const std::filesystem::path &root) {
     assert(entered.wait_for(std::chrono::seconds(5)) == std::future_status::ready);
     assert(context.profiles.Snapshot().busy);
     context.tunnel.Connect(Example(QueuedImportId));
-    assert(context.tunnel.Snapshot().busy);
     context.tunnel.WaitIdle();
+    Passepartout::Tests::MainThreadQueue::Drain();
+    assert(context.tunnel.Snapshot().tunnels.at(0).status.value == Passepartout::Status::connected);
     assert(context.executor.CurrentActivity().busy);
     gate->release.set_value();
     context.profile_manager.events.Unsubscribe(subscription);
@@ -1568,6 +1569,7 @@ int main() {
         Wait(queued);
         queued.tunnel.Connect(Example(p.id));
         assert(entered.wait_for(std::chrono::seconds(5)) == std::future_status::ready);
+        Tests::MainThreadQueue::Drain();
         assert(queued.tunnel.Snapshot().busy);
         assert(!queued.profiles.Snapshot().busy);
         queued.tunnel.Disconnect(p.id);
