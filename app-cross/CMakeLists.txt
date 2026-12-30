@@ -157,12 +157,11 @@ if(PASSEPARTOUT_BUILD_APP)
                 "${CMAKE_INSTALL_PREFIX};$<TARGET_PROPERTY:wxWidgets::wxWidgets,INTERFACE_LINK_DIRECTORIES>")
         ]])
     endif()
-elseif(WIN32)
-    # The plugin also needs shared storage in tunnel-only builds.
-    include("cmake/shared.cmake")
 endif()
 
 if(WIN32)
+    # The plugin also needs shared storage in tunnel-only builds.
+    include("cmake/shared.cmake")
     add_subdirectory(src/windows)
 else()
     add_subdirectory(src/posix)
