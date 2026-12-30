@@ -38,6 +38,33 @@ if(PASSEPARTOUT_BUILD_APP)
     set(PP_BUILD_CPP_RUNTIME ON)
 endif()
 if(WIN32)
+    # Toolchain requirements and architecture used by the vendor libraries.
+    if(NOT MSVC OR CMAKE_VERSION VERSION_LESS 4.0)
+        message(FATAL_ERROR "Windows requires MSVC, the Windows SDK, and CMake 4.0 or newer")
+    endif()
+    string(TOLOWER "${CMAKE_CXX_COMPILER_ARCHITECTURE_ID}" PASSEPARTOUT_WINDOWS_ARCH)
+    if(PASSEPARTOUT_WINDOWS_ARCH MATCHES "^(x64|amd64)$")
+        set(PASSEPARTOUT_WINDOWS_ARCH x64)
+    elseif(NOT PASSEPARTOUT_WINDOWS_ARCH STREQUAL "arm64")
+        message(FATAL_ERROR "Unsupported Windows architecture: ${PASSEPARTOUT_WINDOWS_ARCH}")
+    endif()
+
+    # Apply the runtime defaults before adding Partout.
+    if(NOT CMAKE_MSVC_RUNTIME_LIBRARY)
+        set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreadedDLL")
+    endif()
+
+    # AppContainer CRT libraries do not supply the desktop /RTC helpers.
+    # Apply this to static dependencies too, particularly the shared models.
+    set(CMAKE_MSVC_RUNTIME_CHECKS "")
+
+    # Installation prerequisites must run before Partout installs its DLLs.
+    if(NOT PASSEPARTOUT_BUILD_APP)
+        install(CODE [[
+            message(FATAL_ERROR "Windows installations require app and plugin. Configure with PASSEPARTOUT_BUILD_APP=ON.")
+        ]])
+    endif()
+
     set(PP_BUILD_WINRT ON)
     set(PP_BUILD_USE_OPENSSL OFF)
 else()
@@ -50,11 +77,6 @@ else()
 endif()
 set(PP_BUILD_USE_OPENVPN ON)
 set(PP_BUILD_USE_WIREGUARD ON)
-
-# Set the Windows toolchain defaults and register the stop-host install hook
-# before Partout registers installation of its shared libraries.
-include("cmake/windows.cmake")
-configure_windows_platform()
 
 add_subdirectory(../partout partout)
 
@@ -154,44 +176,8 @@ elseif(WIN32)
     include("cmake/shared.cmake")
 endif()
 
-# Tunnel executable (always built)
-add_executable(passepartout-tunnel "")
 if(WIN32)
-    target_sources(passepartout-tunnel PRIVATE src/windows/plugin/Main.cc src/shared/context/ThreadContext.cc)
-    option(PASSEPARTOUT_BUILD_WAIT_FOR_DEBUGGER "Wait up to 30 seconds for a debugger before VPN plugin initialization (Debug only)" OFF)
-    if(PASSEPARTOUT_BUILD_WAIT_FOR_DEBUGGER)
-        target_compile_definitions(passepartout-tunnel PRIVATE $<$<CONFIG:Debug>:PASSEPARTOUT_BUILD_WAIT_FOR_DEBUGGER>)
-    endif()
+    add_subdirectory(src/windows)
 else()
-    target_sources(passepartout-tunnel PRIVATE src/posix/tunnel.c)
-    target_link_partout_runtime(passepartout-tunnel)
+    add_subdirectory(src/posix)
 endif()
-
-# Native executable properties
-# Windows properties are applied by configure_windows_targets below.
-set(APP_TARGETS passepartout-tunnel)
-if(PASSEPARTOUT_BUILD_APP)
-    list(APPEND APP_TARGETS passepartout)
-endif()
-foreach(APP_TARGET IN LISTS APP_TARGETS)
-    if(APPLE)
-        set_target_properties(${APP_TARGET} PROPERTIES
-            MACOSX_RPATH ON
-            BUILD_WITH_INSTALL_RPATH TRUE
-            INSTALL_RPATH "@loader_path"
-            INSTALL_NAME_DIR "@rpath"
-        )
-    elseif(LINUX)
-        set_target_properties(${APP_TARGET} PROPERTIES
-            BUILD_RPATH "$ORIGIN"
-            INSTALL_RPATH "$ORIGIN"
-            SKIP_BUILD_RPATH OFF
-        )
-    endif()
-endforeach()
-install(TARGETS passepartout-tunnel
-    RUNTIME DESTINATION .
-)
-
-# Windows plugin and package; configure after declaring the enabled executables.
-configure_windows_targets()
