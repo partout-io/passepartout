@@ -42,7 +42,7 @@ if(WIN32)
     if(NOT MSVC OR CMAKE_VERSION VERSION_LESS 4.0)
         message(FATAL_ERROR "Windows requires MSVC, the Windows SDK, and CMake 4.0 or newer")
     endif()
-    include(src/windows/common.cmake)
+    include(cmake/windows.cmake)
     windows_architecture(PASSEPARTOUT_WINDOWS_ARCH)
 
     # Installation prerequisites must run before Partout installs its DLLs.

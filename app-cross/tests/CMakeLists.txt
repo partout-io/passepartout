@@ -4,7 +4,7 @@ if(POLICY CMP0184)
 endif()
 # Standalone tests always use the DLL runtime, even with a toolchain override.
 set(CMAKE_MSVC_RUNTIME_LIBRARY MultiThreadedDLL)
-include(../src/windows/common.cmake)
+include(../cmake/windows.cmake)
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 project(PassepartoutTests LANGUAGES CXX)
 
