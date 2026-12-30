@@ -1,10 +1,4 @@
-# Include before Partout so the runtime settings also apply to dependencies.
 include_guard(DIRECTORY)
-if(NOT CMAKE_MSVC_RUNTIME_LIBRARY)
-    set(CMAKE_MSVC_RUNTIME_LIBRARY MultiThreadedDLL)
-endif()
-# AppContainer CRT libraries do not supply the desktop /RTC helpers.
-set(CMAKE_MSVC_RUNTIME_CHECKS "")
 
 function(windows_architecture output)
     string(TOLOWER "${CMAKE_CXX_COMPILER_ARCHITECTURE_ID}" arch)

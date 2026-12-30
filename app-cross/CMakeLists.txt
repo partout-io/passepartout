@@ -45,6 +45,10 @@ if(WIN32)
     include(cmake/windows.cmake)
     windows_architecture(PASSEPARTOUT_WINDOWS_ARCH)
 
+    set(CMAKE_MSVC_RUNTIME_LIBRARY MultiThreadedDLL)
+    # AppContainer CRT libraries do not supply the desktop /RTC helpers.
+    set(CMAKE_MSVC_RUNTIME_CHECKS "")
+
     # Installation prerequisites must run before Partout installs its DLLs.
     if(NOT PASSEPARTOUT_BUILD_APP)
         install(CODE [[

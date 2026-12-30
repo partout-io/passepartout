@@ -18,8 +18,6 @@ foreach(PLUGIN_TARGET IN ITEMS passepartout-vpnplugin passepartout-tunnel)
         CXX_STANDARD 20
         CXX_STANDARD_REQUIRED ON
         CXX_EXTENSIONS OFF
-        MSVC_RUNTIME_LIBRARY MultiThreadedDLL
-        MSVC_RUNTIME_CHECKS ""
         ARCHIVE_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}"
     )
     windows_configure_appcontainer(${PLUGIN_TARGET})
