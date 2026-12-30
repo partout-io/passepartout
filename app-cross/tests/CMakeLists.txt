@@ -2,8 +2,9 @@ cmake_minimum_required(VERSION 3.28)
 if(POLICY CMP0184)
     cmake_policy(SET CMP0184 NEW)
 endif()
+# Standalone tests always use the DLL runtime, even with a toolchain override.
 set(CMAKE_MSVC_RUNTIME_LIBRARY MultiThreadedDLL)
-set(CMAKE_MSVC_RUNTIME_CHECKS "")
+include(../src/windows/common.cmake)
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 project(PassepartoutTests LANGUAGES CXX)
 
@@ -50,10 +51,7 @@ foreach(TEST_NAME IN ITEMS models application editor settings activation)
         target_compile_options(${TEST_TARGET} PRIVATE -UNDEBUG)
     endif()
     if(WIN32)
-        add_custom_command(TARGET ${TEST_TARGET} POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                $<TARGET_RUNTIME_DLLS:${TEST_TARGET}> $<TARGET_FILE_DIR:${TEST_TARGET}>
-            COMMAND_EXPAND_LISTS)
+        windows_copy_runtime_dlls(${TEST_TARGET})
     endif()
     add_test(NAME passepartout-${TEST_NAME} COMMAND ${TEST_TARGET})
 endforeach()
@@ -79,5 +77,5 @@ if(WIN32)
     target_link_libraries(passepartout-windows-integration-check PRIVATE
         passepartout-core Partout::Headers)
     target_compile_features(passepartout-windows-integration-check PRIVATE cxx_std_20)
-    target_compile_options(passepartout-windows-integration-check PRIVATE /EHsc /permissive- /utf-8 /W4)
+    windows_configure_msvc_cpp(passepartout-windows-integration-check)
 endif()

@@ -42,21 +42,8 @@ if(WIN32)
     if(NOT MSVC OR CMAKE_VERSION VERSION_LESS 4.0)
         message(FATAL_ERROR "Windows requires MSVC, the Windows SDK, and CMake 4.0 or newer")
     endif()
-    string(TOLOWER "${CMAKE_CXX_COMPILER_ARCHITECTURE_ID}" PASSEPARTOUT_WINDOWS_ARCH)
-    if(PASSEPARTOUT_WINDOWS_ARCH MATCHES "^(x64|amd64)$")
-        set(PASSEPARTOUT_WINDOWS_ARCH x64)
-    elseif(NOT PASSEPARTOUT_WINDOWS_ARCH STREQUAL "arm64")
-        message(FATAL_ERROR "Unsupported Windows architecture: ${PASSEPARTOUT_WINDOWS_ARCH}")
-    endif()
-
-    # Apply the runtime defaults before adding Partout.
-    if(NOT CMAKE_MSVC_RUNTIME_LIBRARY)
-        set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreadedDLL")
-    endif()
-
-    # AppContainer CRT libraries do not supply the desktop /RTC helpers.
-    # Apply this to static dependencies too, particularly the shared models.
-    set(CMAKE_MSVC_RUNTIME_CHECKS "")
+    include(src/windows/common.cmake)
+    windows_architecture(PASSEPARTOUT_WINDOWS_ARCH)
 
     # Installation prerequisites must run before Partout installs its DLLs.
     if(NOT PASSEPARTOUT_BUILD_APP)
@@ -136,17 +123,12 @@ if(PASSEPARTOUT_BUILD_APP)
         if(WIN32)
             target_sources(passepartout-ui-test PRIVATE src/app/ui/platform/WindowsURLLauncher.cc)
             target_link_windows_wxwidgets(passepartout-ui-test)
+            windows_copy_runtime_dlls(passepartout-ui-test)
         else()
             target_link_system_wxwidgets(passepartout-ui-test)
         endif()
         enable_testing()
         add_test(NAME passepartout-ui COMMAND passepartout-ui-test)
-        if(WIN32)
-            add_custom_command(TARGET passepartout-ui-test POST_BUILD
-                COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                    $<TARGET_RUNTIME_DLLS:passepartout-ui-test> $<TARGET_FILE_DIR:passepartout-ui-test>
-                COMMAND_EXPAND_LISTS)
-        endif()
         set_tests_properties(passepartout-ui PROPERTIES TIMEOUT 60)
     endif()
 

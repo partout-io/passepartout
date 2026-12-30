@@ -22,13 +22,7 @@ foreach(PLUGIN_TARGET IN ITEMS passepartout-vpnplugin passepartout-tunnel)
         MSVC_RUNTIME_CHECKS ""
         ARCHIVE_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}"
     )
-    target_compile_definitions(${PLUGIN_TARGET} PRIVATE
-        NOMINMAX UNICODE _UNICODE WINRT_LEAN_AND_MEAN
-        WINAPI_FAMILY=WINAPI_FAMILY_APP
-    )
-    target_compile_options(${PLUGIN_TARGET} PRIVATE /EHsc /permissive- /W4)
-    target_link_options(${PLUGIN_TARGET} PRIVATE /APPCONTAINER)
-    target_link_libraries(${PLUGIN_TARGET} PRIVATE windowsapp runtimeobject)
+    windows_configure_appcontainer(${PLUGIN_TARGET})
 endforeach()
 target_compile_options(passepartout-vpnplugin PRIVATE /utf-8)
 target_link_options(passepartout-vpnplugin PRIVATE /OPT:REF)

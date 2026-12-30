@@ -35,7 +35,8 @@ target_link_libraries(passepartout-shared
     PRIVATE Partout::Headers)
 if(MSVC)
     # Let the AppContainer linker discard desktop-only functions such as atomic writes.
-    target_compile_options(passepartout-shared PRIVATE /Gy /EHsc /permissive- /utf-8 /W4)
+    target_compile_options(passepartout-shared PRIVATE /Gy)
+    windows_configure_msvc_cpp(passepartout-shared)
 else()
     target_compile_options(passepartout-shared PRIVATE -Wall -Wextra -Wpedantic)
 endif()

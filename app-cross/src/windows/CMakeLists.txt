@@ -1,9 +1,8 @@
 # Desktop executable properties and optional debug symbols.
 if(PASSEPARTOUT_BUILD_APP)
     set_target_properties(passepartout PROPERTIES WIN32_EXECUTABLE ON)
-    target_link_libraries(passepartout PRIVATE windowsapp runtimeobject)
-    target_compile_definitions(passepartout PRIVATE NOMINMAX)
-    target_compile_options(passepartout PRIVATE /EHsc /permissive- /utf-8)
+    windows_configure_winrt(passepartout)
+    target_compile_options(passepartout PRIVATE /utf-8)
     install(FILES "$<TARGET_PDB_FILE:passepartout>"
         DESTINATION . CONFIGURATIONS Debug RelWithDebInfo OPTIONAL
     )
