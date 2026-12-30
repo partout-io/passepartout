@@ -20,6 +20,7 @@ foreach(PLUGIN_TARGET IN ITEMS passepartout-vpnplugin passepartout-tunnel)
         CXX_EXTENSIONS OFF
         MSVC_RUNTIME_LIBRARY MultiThreadedDLL
         MSVC_RUNTIME_CHECKS ""
+        ARCHIVE_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}"
     )
     target_compile_definitions(${PLUGIN_TARGET} PRIVATE
         NOMINMAX UNICODE _UNICODE WINRT_LEAN_AND_MEAN
