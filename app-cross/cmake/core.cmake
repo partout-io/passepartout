@@ -26,7 +26,7 @@ target_include_directories(passepartout-core PUBLIC "${CMAKE_CURRENT_LIST_DIR}/.
     "${CMAKE_CURRENT_BINARY_DIR}/generated")
 
 if(MSVC)
-    target_compile_options(passepartout-core PRIVATE /EHsc /permissive- /utf-8 /W4)
+    windows_configure_msvc_cpp(passepartout-core)
 else()
     target_compile_options(passepartout-core PRIVATE -Wall -Wextra -Wpedantic)
 endif()

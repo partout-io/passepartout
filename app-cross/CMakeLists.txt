@@ -38,6 +38,24 @@ if(PASSEPARTOUT_BUILD_APP)
     set(PP_BUILD_CPP_RUNTIME ON)
 endif()
 if(WIN32)
+    # Toolchain requirements and architecture used by the vendor libraries.
+    if(NOT MSVC OR CMAKE_VERSION VERSION_LESS 4.0)
+        message(FATAL_ERROR "Windows requires MSVC, the Windows SDK, and CMake 4.0 or newer")
+    endif()
+    include(cmake/windows.cmake)
+    windows_architecture(PASSEPARTOUT_WINDOWS_ARCH)
+
+    set(CMAKE_MSVC_RUNTIME_LIBRARY MultiThreadedDLL)
+    # AppContainer CRT libraries do not supply the desktop /RTC helpers.
+    set(CMAKE_MSVC_RUNTIME_CHECKS "")
+
+    # Installation prerequisites must run before Partout installs its DLLs.
+    if(NOT PASSEPARTOUT_BUILD_APP)
+        install(CODE [[
+            message(FATAL_ERROR "Windows installations require app and plugin. Configure with PASSEPARTOUT_BUILD_APP=ON.")
+        ]])
+    endif()
+
     set(PP_BUILD_WINRT ON)
     set(PP_BUILD_USE_OPENSSL OFF)
 else()
@@ -50,11 +68,6 @@ else()
 endif()
 set(PP_BUILD_USE_OPENVPN ON)
 set(PP_BUILD_USE_WIREGUARD ON)
-
-# Set the Windows toolchain defaults and register the stop-host install hook
-# before Partout registers installation of its shared libraries.
-include("cmake/windows.cmake")
-configure_windows_platform()
 
 add_subdirectory(../partout partout)
 
@@ -114,17 +127,12 @@ if(PASSEPARTOUT_BUILD_APP)
         if(WIN32)
             target_sources(passepartout-ui-test PRIVATE src/app/ui/platform/WindowsURLLauncher.cc)
             target_link_windows_wxwidgets(passepartout-ui-test)
+            windows_copy_runtime_dlls(passepartout-ui-test)
         else()
             target_link_system_wxwidgets(passepartout-ui-test)
         endif()
         enable_testing()
         add_test(NAME passepartout-ui COMMAND passepartout-ui-test)
-        if(WIN32)
-            add_custom_command(TARGET passepartout-ui-test POST_BUILD
-                COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                    $<TARGET_RUNTIME_DLLS:passepartout-ui-test> $<TARGET_FILE_DIR:passepartout-ui-test>
-                COMMAND_EXPAND_LISTS)
-        endif()
         set_tests_properties(passepartout-ui PROPERTIES TIMEOUT 60)
     endif()
 
@@ -149,49 +157,12 @@ if(PASSEPARTOUT_BUILD_APP)
                 "${CMAKE_INSTALL_PREFIX};$<TARGET_PROPERTY:wxWidgets::wxWidgets,INTERFACE_LINK_DIRECTORIES>")
         ]])
     endif()
-elseif(WIN32)
+endif()
+
+if(WIN32)
     # The plugin also needs shared storage in tunnel-only builds.
     include("cmake/shared.cmake")
-endif()
-
-# Tunnel executable (always built)
-add_executable(passepartout-tunnel "")
-if(WIN32)
-    target_sources(passepartout-tunnel PRIVATE src/windows/plugin/Main.cc src/shared/context/ThreadContext.cc)
-    option(PASSEPARTOUT_BUILD_WAIT_FOR_DEBUGGER "Wait up to 30 seconds for a debugger before VPN plugin initialization (Debug only)" OFF)
-    if(PASSEPARTOUT_BUILD_WAIT_FOR_DEBUGGER)
-        target_compile_definitions(passepartout-tunnel PRIVATE $<$<CONFIG:Debug>:PASSEPARTOUT_BUILD_WAIT_FOR_DEBUGGER>)
-    endif()
+    add_subdirectory(src/windows)
 else()
-    target_sources(passepartout-tunnel PRIVATE src/posix/tunnel.c)
-    target_link_partout_runtime(passepartout-tunnel)
+    add_subdirectory(src/posix)
 endif()
-
-# Native executable properties
-# Windows properties are applied by configure_windows_targets below.
-set(APP_TARGETS passepartout-tunnel)
-if(PASSEPARTOUT_BUILD_APP)
-    list(APPEND APP_TARGETS passepartout)
-endif()
-foreach(APP_TARGET IN LISTS APP_TARGETS)
-    if(APPLE)
-        set_target_properties(${APP_TARGET} PROPERTIES
-            MACOSX_RPATH ON
-            BUILD_WITH_INSTALL_RPATH TRUE
-            INSTALL_RPATH "@loader_path"
-            INSTALL_NAME_DIR "@rpath"
-        )
-    elseif(LINUX)
-        set_target_properties(${APP_TARGET} PROPERTIES
-            BUILD_RPATH "$ORIGIN"
-            INSTALL_RPATH "$ORIGIN"
-            SKIP_BUILD_RPATH OFF
-        )
-    endif()
-endforeach()
-install(TARGETS passepartout-tunnel
-    RUNTIME DESTINATION .
-)
-
-# Windows plugin and package; configure after declaring the enabled executables.
-configure_windows_targets()
