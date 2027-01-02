@@ -49,7 +49,6 @@ std::unique_ptr<Partout::BaseTunnel> MakeTunnel(bool demo, [[maybe_unused]] cons
     if (demo) return std::make_unique<Partout::FakeTunnel>();
     // FIXME: ###, Implement and remove the corresponding [[maybe_unused]] attributes.
     return std::make_unique<Partout::FakeTunnel>();
-#endif
 }
 
 bool ReportIssue(
