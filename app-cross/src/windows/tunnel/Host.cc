@@ -9,7 +9,6 @@
 #include <string>
 
 #include <windows.h>
-#include <wrl/wrappers/corewrappers.h>
 #include <appmodel.h>
 #include <winstring.h>
 #include <winrt/Windows.ApplicationModel.Core.h>
@@ -69,8 +68,6 @@ using namespace winrt::Windows::Foundation;
 
 static int RunHost() {
     try {
-        Microsoft::WRL::Wrappers::RoInitializeWrapper apartment(RO_INIT_MULTITHREADED);
-        winrt::check_hresult(static_cast<HRESULT>(apartment));
         winrt::Windows::ApplicationModel::Core::CoreApplication::RunWithActivationFactories(
             winrt::make<PluginFactories>());
         return 0;
