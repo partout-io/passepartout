@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #pragma once
-#include <partout/shared/TunnelCredentials.h>
 #include <winrt/Windows.Networking.Vpn.h>
 #include <chrono>
 #include <map>
@@ -16,6 +15,11 @@ namespace Passepartout::Agent {
 // Async operations may outlive the instance.
 class VpnProfiles final {
 public:
+    struct Credentials final {
+        std::string username;
+        std::string password;
+    };
+
     using NativeProfile = winrt::Windows::Networking::Vpn::VpnPlugInProfile;
     using Operation = winrt::Windows::Foundation::IAsyncOperation<winrt::Windows::Networking::Vpn::VpnManagementErrorStatus>;
 
@@ -28,7 +32,7 @@ public:
     // A null operation means no change was necessary.
     void Wait(const Operation &operation) const;
     void Save(const std::string &name, const std::string &uri, bool visible, const winrt::hstring &configuration);
-    Operation ConnectAsync(const std::string &name, const std::optional<Partout::TunnelCredentials> &credentials);
+    Operation ConnectAsync(const std::string &name, const std::optional<Credentials> &credentials = {});
     Operation DisconnectAsync(const std::string &name);
     void Remove(const std::string &name);
 

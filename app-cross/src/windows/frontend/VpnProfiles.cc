@@ -4,15 +4,11 @@
 
 #include "VpnProfiles.h"
 #include <windows.h>
-#include <partout/shared/PartoutError.h>
-#include <stdexcept>
-#include <partout/shared/Log.h>
 #include <winrt/Windows.Foundation.Collections.h>
 #include <winrt/Windows.Security.Credentials.h>
 
 namespace {
 void CheckResult(winrt::Windows::Networking::Vpn::VpnManagementErrorStatus result) {
-    using Code = Partout::Models::PartoutErrorCode;
     using Error = winrt::Windows::Networking::Vpn::VpnManagementErrorStatus;
     switch (result) {
         case Error::Ok: return;
@@ -21,30 +17,27 @@ void CheckResult(winrt::Windows::Networking::Vpn::VpnManagementErrorStatus resul
         case Error::SmartCardFailure:
         case Error::EapFailure:
         case Error::GeneralAuthenticationFailure:
-        case Error::UserNamePassword: throw Partout::PartoutError({Code::authentication});
-        case Error::DnsNotResolvable: throw Partout::PartoutError({Code::dnsFailure});
-        case Error::NoConnection: throw Partout::PartoutError({Code::linkNotActive});
-        case Error::InvalidXmlSyntax: throw Partout::PartoutError({Code::encoding});
+        case Error::UserNamePassword: throw winrt::hresult_error(HRESULT_FROM_WIN32(ERROR_LOGON_FAILURE));
+        case Error::DnsNotResolvable: throw winrt::hresult_error(HRESULT_FROM_WIN32(ERROR_BAD_NET_NAME));
+        case Error::NoConnection: throw winrt::hresult_error(HRESULT_FROM_WIN32(ERROR_NOT_CONNECTED));
+        case Error::InvalidXmlSyntax: throw winrt::hresult_error(HRESULT_FROM_WIN32(ERROR_INVALID_DATA));
         case Error::ProfileInvalidAppId:
         case Error::ProfileNameTooLong:
         case Error::InvalidIP:
-        case Error::CannotFindProfile: throw Partout::PartoutError({Code::invalidValue});
+        case Error::CannotFindProfile: throw winrt::hresult_invalid_argument();
         default:
-            throw Partout::PartoutError({Code::ioFailure}, {}, std::make_exception_ptr(
-                std::runtime_error("VpnManagementErrorStatus " + std::to_string(static_cast<int>(result)))
-            ));
+            throw winrt::hresult_error(E_FAIL, L"VpnManagementErrorStatus " + winrt::to_hstring(static_cast<int>(result)));
     }
 }
 } // namespace
 
 namespace Passepartout::Agent {
 using Status = winrt::Windows::Networking::Vpn::VpnManagementConnectionStatus;
-using Code = Partout::Models::PartoutErrorCode;
 
 VpnProfiles::VpnProfiles(const std::wstring &package_family,
                          std::chrono::steady_clock::time_point deadline)
     : deadline_(deadline), package_family_(package_family) {
-    if (package_family_.empty()) throw Partout::PartoutError({Code::invalidValue});
+    if (package_family_.empty()) throw winrt::hresult_invalid_argument();
     Refresh();
 }
 
@@ -61,7 +54,7 @@ void VpnProfiles::Refresh() {
         const auto plugin = entry.try_as<NativeProfile>();
         if (plugin && plugin.VpnPluginPackageFamilyName() == package_family_) {
             if (!owned.emplace(winrt::to_string(plugin.ProfileName()), plugin).second)
-                throw Partout::PartoutError({Code::conflict});
+                throw winrt::hresult_error(HRESULT_FROM_WIN32(ERROR_ALREADY_EXISTS));
             continue;
         }
         other_names.push_back(entry.ProfileName());
@@ -78,10 +71,10 @@ void VpnProfiles::Save(
     if (update && existing->second.CustomConfiguration() == configuration) return;
     const auto native_name = winrt::to_hstring(name);
     for (const auto &other : other_names_) {
-        if (SameProfileName(native_name, other)) throw Partout::PartoutError({Code::conflict});
+        if (SameProfileName(native_name, other)) throw winrt::hresult_error(HRESULT_FROM_WIN32(ERROR_ALREADY_EXISTS));
     }
     for (const auto &[key, other] : owned_) {
-        if (key != name && SameProfileName(native_name, other.ProfileName())) throw Partout::PartoutError({Code::conflict});
+        if (key != name && SameProfileName(native_name, other.ProfileName())) throw winrt::hresult_error(HRESULT_FROM_WIN32(ERROR_ALREADY_EXISTS));
     }
     const winrt::Windows::Foundation::Uri server(winrt::to_hstring(uri));
     const auto profile = update ? existing->second : NativeProfile{};
@@ -95,23 +88,12 @@ void VpnProfiles::Save(
     profile.ServerUris().Clear();
     profile.ServerUris().Append(server);
     CheckDeadline();
-    const auto operation = update ? "UpdateProfileFromObjectAsync" : "AddProfileFromObjectAsync";
-    Partout::Log::AppendInfo("VpnProfiles: %s", operation);
-    try {
-        const auto status = WaitForResult(
-            update ? agent_.UpdateProfileFromObjectAsync(profile) : agent_.AddProfileFromObjectAsync(profile)
-        );
-        Partout::Log::AppendInfo("VpnProfiles: %s returned status=%d", operation, static_cast<int>(status));
-        CheckResult(status);
-    } catch (...) {
-        Partout::Log::AppendError("VpnProfiles: %s failed", operation);
-        throw;
-    }
+    Wait(update ? agent_.UpdateProfileFromObjectAsync(profile) : agent_.AddProfileFromObjectAsync(profile));
     if (!update) owned_.emplace(name, profile);
 }
 
 VpnProfiles::Operation VpnProfiles::ConnectAsync(
-    const std::string &name, const std::optional<Partout::TunnelCredentials> &credentials
+    const std::string &name, const std::optional<Credentials> &credentials
 ) {
     const auto &profile = owned_.at(name);
     CheckDeadline();
@@ -139,7 +121,7 @@ void VpnProfiles::Remove(const std::string &name) {
 }
 
 void VpnProfiles::CheckDeadline() const {
-    if (std::chrono::steady_clock::now() >= deadline_) throw Partout::PartoutError({Code::timeout});
+    if (std::chrono::steady_clock::now() >= deadline_) throw winrt::hresult_error(HRESULT_FROM_WIN32(ERROR_TIMEOUT));
 }
 
 template <typename Async>
@@ -149,7 +131,7 @@ auto VpnProfiles::WaitForResult(const Async &operation) const -> decltype(operat
     if (remaining.count() <= 0 ||
         operation.wait_for(remaining) == winrt::Windows::Foundation::AsyncStatus::Started) {
         operation.Cancel();
-        throw Partout::PartoutError({Code::timeout});
+        throw winrt::hresult_error(HRESULT_FROM_WIN32(ERROR_TIMEOUT));
     }
     return operation.GetResults();
 }
