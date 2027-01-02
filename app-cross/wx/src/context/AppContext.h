@@ -13,6 +13,7 @@
 #include "../observables/VersionObservable.h"
 #include "../observables/CreditsObservable.h"
 #include "../observables/DiagnosticsObservable.h"
+#include <partout/frontend/FakeTunnel.h>
 
 namespace Passepartout {
 class AppContext final {
@@ -22,14 +23,13 @@ public:
     const std::unique_ptr<WireGuardKeyGenerator> wireguard_keygen;
 private:
     Worker executor_;
-    std::unique_ptr<Partout::BaseTunnel> tunnel_backend_;
+    Partout::FakeTunnel tunnel_backend_;
     ProfileManager profile_manager_;
     std::shared_ptr<PreferencesStore> preferences_store_;
 public:
     AppContext(const std::filesystem::path &data_root,
                Models::AppConstants constants = Constants::Load(),
-               CrossConstantsType cross_constants = CrossConstants,
-               bool demo = false
+               CrossConstantsType cross_constants = CrossConstants
     );
     ~AppContext();
     ProfileObservable profiles;

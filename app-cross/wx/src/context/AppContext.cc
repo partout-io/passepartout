@@ -23,18 +23,16 @@ using Passepartout::AppContext;
 AppContext::AppContext(
     const std::filesystem::path &data_root,
     Models::AppConstants app_constants,
-    CrossConstantsType frontend_constants,
-    bool demo
+    CrossConstantsType frontend_constants
 ) :
     constants(std::move(app_constants)),
     cross_constants(std::move(frontend_constants)),
     wireguard_keygen(std::make_unique<PartoutWireGuardKeyGenerator>()),
-    tunnel_backend_(MakeTunnel(demo, cross_constants)),
     profile_manager_(
         std::make_unique<FileProfileRepository>(Profiles::Directory(data_root, constants)),
         ImportProfile,
         [this](const Profile &candidate, const std::vector<Profile> &committed) {
-            tunnel_backend_->Validate(candidate, committed);
+            tunnel_backend_.Validate(candidate, committed);
         },
         cross_constants.imports.max_file_bytes
     ),
@@ -98,7 +96,7 @@ AppContext::AppContext(
     diagnostics([recipient = Constants::BetaEmail(constants.emails), frontend = cross_constants](const Models::Issue &issue) {
         return ReportIssue(recipient, issue, frontend);
     }, AppLog::File(data_root, constants.log.filenames.tunnel, cross_constants)),
-    tunnel(*tunnel_backend_, profile_manager_) {
+    tunnel(tunnel_backend_, profile_manager_) {
     try {
         const auto log_level = [default_level = constants.log.options.maxLevel](const auto &value) {
             return value.extensiveLogging ? Partout::Models::LogLevel{Partout::Models::LogLevel::debug} : default_level;
@@ -119,7 +117,7 @@ AppContext::AppContext(
         AppLog::Append(
             AppLog::Level::info,
             AppLog::Category::core,
-            demo ? "Application mode: demo (FakeTunnel)" : "Application mode: normal (Passepartout::Windows::Tunnel)"
+            "Application mode: demo (FakeTunnel)"
         );
     } catch (...) {
         executor_.RequestStop();

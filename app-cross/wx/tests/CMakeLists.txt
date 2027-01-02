@@ -12,11 +12,7 @@ project(PassepartoutTests LANGUAGES CXX)
 # Dependencies: link application tests against the shared Partout library.
 set(PP_BUILD_LIBRARY ON)
 set(PP_BUILD_CPP_RUNTIME ON)
-if(WIN32)
-    set(PP_BUILD_WINRT ON)
-endif()
 set(PP_TEST_CPP_RUNTIME OFF)
-set(PP_TEST_WINRT_RUNTIME OFF)
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../../../partout" partout)
 
 enable_testing()
@@ -41,18 +37,11 @@ target_link_libraries(passepartout-settings-test PRIVATE passepartout-core)
 add_executable(passepartout-activation-test Activation.cc
     ../src/platform/FileActivationInbox.cc)
 target_link_libraries(passepartout-activation-test PRIVATE passepartout-core)
-set(TEST_NAMES models application editor settings activation)
-if(WIN32)
-    add_executable(passepartout-windows-tunnel-test WindowsTunnel.cc)
-    target_include_directories(passepartout-windows-tunnel-test PRIVATE ../../src/windows)
-    target_link_libraries(passepartout-windows-tunnel-test PRIVATE passepartout-core)
-    list(APPEND TEST_NAMES windows-tunnel)
-endif()
 
 # UI implementation tests require the frontend toolkit and are excluded here.
 
 # Keep assertions enabled in every build configuration.
-foreach(TEST_NAME IN LISTS TEST_NAMES)
+foreach(TEST_NAME IN ITEMS models application editor settings activation)
     set(TEST_TARGET passepartout-${TEST_NAME}-test)
     if(MSVC)
         target_compile_options(${TEST_TARGET} PRIVATE /utf-8

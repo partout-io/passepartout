@@ -40,9 +40,6 @@ struct CrossConstantsType {
         std::size_t max_activation_bytes = 64 * 1024 * 1024;
         std::size_t max_activation_id_bytes = 128;
     } imports;
-    struct Tunnel {
-        std::string server_uri = "https://passepartout.profile";
-    } tunnel;
     struct CommandLine {
         std::string demo_argument = "--demo";
     } command_line;

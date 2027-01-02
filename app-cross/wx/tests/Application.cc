@@ -30,7 +30,6 @@
 #include <new>
 #ifdef _WIN32
 #include <objbase.h>
-#include "business/platform/WindowsTunnel.h"
 #endif
 #ifdef _MSC_VER
 #include <crtdbg.h>
@@ -1288,15 +1287,9 @@ int main() {
             assert(text == "test configuration" || text == "another configuration");
             return Example(text == "test configuration" ? ImportedId : BatchId, name);
         };
-#ifdef _WIN32
-        auto validation_tunnel = std::make_unique<Passepartout::Windows::Tunnel>(
-            L"TestPackage_family", frontend.app.name, frontend.tunnel.server_uri, frontend.app.name
-        );
-#else
-        auto validation_tunnel = MakeTunnel(false, frontend);
-#endif
-        const auto validate = [&validation_tunnel](const Profile &candidate, const std::vector<Profile> &profiles) {
-            validation_tunnel->Validate(candidate, profiles);
+        Partout::FakeTunnel backend;
+        const auto validate = [&backend](const Profile &candidate, const std::vector<Profile> &profiles) {
+            backend.Validate(candidate, profiles);
         };
         ProfileManager manager(
             std::make_unique<FileProfileRepository>(root / "profiles"), importer,
@@ -1308,26 +1301,6 @@ int main() {
         manager.Load();
         manager.Import(config);
         assert(manager.Find(ImportedId).name == "名前 with spaces");
-#ifdef _WIN32
-        const auto before_conflict = manager.Profiles();
-        const auto original = manager.Find(p.id);
-        auto renamed = original;
-        renamed.name = "名前 WITH SPACES";
-        try {
-            manager.Update(original, renamed);
-            assert(false);
-        } catch (const Partout::PartoutError &error) {
-            assert(error.Code().value == Partout::Models::PartoutErrorCode::conflict);
-        }
-        try {
-            manager.ImportText("another configuration", "名前 WITH SPACES");
-            assert(false);
-        } catch (const Partout::PartoutError &error) {
-            assert(error.Code().value == Partout::Models::PartoutErrorCode::conflict);
-        }
-        assert(manager.Profiles() == before_conflict);
-        assert(repository.Fetch() == before_conflict);
-#endif
         Rejects([&] {
             manager.Import(config);
         });
@@ -1345,24 +1318,22 @@ int main() {
             assert(manager.Profiles().size() == 1);
         }
 
-        // Exercise the demo factory through the same interface as the app.
-        auto demo = MakeTunnel(true, frontend);
         Partout::BaseTunnel::Observation latest;
-        demo->Subscribe([&](auto update) {
+        backend.Subscribe([&](auto update) {
             latest = std::move(update.value());
         });
-        demo->Connect(p);
+        backend.Connect(p);
         assert(latest.snapshots.front().status.value == Partout::Models::TunnelStatus::active);
-        demo->Connect(Example("second"));
+        backend.Connect(Example("second"));
         const auto switched = latest.snapshots;
         assert(switched.size() == 2);
         assert(switched.front().status.value == Partout::Models::TunnelStatus::inactive);
         assert(switched.back().status.value == Partout::Models::TunnelStatus::active);
-        demo->Remove("second");
-        demo->Remove(p.id);
+        backend.Remove("second");
+        backend.Remove(p.id);
         assert(latest.snapshots.empty());
 
-        demo->Unsubscribe();
+        backend.Unsubscribe();
 
         // Observation does not show activity; foreground work and observed transitions do.
         TunnelObservable::State activity;

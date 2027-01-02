@@ -13,7 +13,7 @@
 
 class MainView final : public Passepartout::MainFrame {
 public:
-    MainView(Passepartout::AppContext &context, bool demo);
+    explicit MainView(Passepartout::AppContext &context);
     ~MainView() override;
     void Quit();
     void Activate(std::shared_ptr<const Passepartout::ConfigurationFiles> files);
