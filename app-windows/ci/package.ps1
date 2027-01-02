@@ -8,7 +8,7 @@ Build an unsigned Microsoft Store MSIX without installing or uploading it.
 .NOTES
 Requires Visual Studio C++ tools for the target architecture, Windows SDK,
 CMake 4 or newer, Ninja, Zig, and Go. The Store signs the submitted package.
-Defaults to the shared Apple release version with a zero Store revision.
+Defaults to the shared desktop version with a zero Store revision.
 Override with a four-part version with a nonzero major and a zero revision.
 Reuses the build cache by default. Use -Fresh to reset CMake configuration.
 -Jobs overrides build parallelism; otherwise CMAKE_BUILD_PARALLEL_LEVEL or the
@@ -33,11 +33,8 @@ $ErrorActionPreference = 'Stop'
 if ($env:OS -ne 'Windows_NT') { throw 'Windows packages must be built on Windows.' }
 $source = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 if (-not $Version) {
-    $config = Get-Content -LiteralPath (Join-Path $source '../app-apple/Passepartout/Config.xcconfig') -Raw
-    if ($config -notmatch '(?m)^MARKETING_VERSION\s*=\s*([0-9]+\.[0-9]+\.[0-9]+)\s*$') {
-        throw 'Could not read the shared release version.'
-    }
-    $Version = "$($Matches[1]).0"
+    $appVersion = (Get-Content -LiteralPath (Join-Path $source '../cmake/version.txt') -Raw).Trim()
+    $Version = "$appVersion.0"
 }
 if ($Version -notmatch '^[0-9]+\.[0-9]+\.[0-9]+\.0$') {
     throw 'The Store version must have four numeric components and a zero revision.'

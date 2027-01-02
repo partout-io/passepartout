@@ -5,53 +5,37 @@
             "name": "Run Windows ARM64 Debug",
             "type": "cppvsdbg",
             "request": "launch",
-            "noDebug": true,
-            "program": "${env:windir}/System32/WindowsPowerShell/v1.0/powershell.exe",
-            "cwd": "${workspaceFolder}",
-            "args": [
-                "-NoProfile", "-File", "${workspaceFolder}/scripts/run-app.ps1", "-Launch",
-                "-Architecture", "arm64", "-Configuration", "Debug"
-            ],
-            "console": "integratedTerminal"
+            "cwd": "${workspaceFolder}/out/install/windows-arm64",
+            "program": "${workspaceFolder}/out/install/windows-arm64/passepartout.exe",
+            "args": [],
+            "preLaunchTask": "Prepare Windows ARM64 Debug"
         },
         {
             "name": "Run Windows ARM64 Release",
             "type": "cppvsdbg",
             "request": "launch",
-            "noDebug": true,
-            "program": "${env:windir}/System32/WindowsPowerShell/v1.0/powershell.exe",
-            "cwd": "${workspaceFolder}",
-            "args": [
-                "-NoProfile", "-File", "${workspaceFolder}/scripts/run-app.ps1", "-Launch",
-                "-Architecture", "arm64", "-Configuration", "Release"
-            ],
-            "console": "integratedTerminal"
+            "cwd": "${workspaceFolder}/out/install/windows-arm64",
+            "program": "${workspaceFolder}/out/install/windows-arm64/passepartout.exe",
+            "args": [],
+            "preLaunchTask": "Prepare Windows ARM64 Release"
         },
         {
             "name": "Run Windows X64 Debug",
             "type": "cppvsdbg",
             "request": "launch",
-            "noDebug": true,
-            "program": "${env:windir}/System32/WindowsPowerShell/v1.0/powershell.exe",
-            "cwd": "${workspaceFolder}",
-            "args": [
-                "-NoProfile", "-File", "${workspaceFolder}/scripts/run-app.ps1", "-Launch",
-                "-Architecture", "x64", "-Configuration", "Debug"
-            ],
-            "console": "integratedTerminal"
+            "cwd": "${workspaceFolder}/out/install/windows-x64",
+            "program": "${workspaceFolder}/out/install/windows-x64/passepartout.exe",
+            "args": [],
+            "preLaunchTask": "Prepare Windows X64 Debug"
         },
         {
             "name": "Run Windows X64 Release",
             "type": "cppvsdbg",
             "request": "launch",
-            "noDebug": true,
-            "program": "${env:windir}/System32/WindowsPowerShell/v1.0/powershell.exe",
-            "cwd": "${workspaceFolder}",
-            "args": [
-                "-NoProfile", "-File", "${workspaceFolder}/scripts/run-app.ps1", "-Launch",
-                "-Architecture", "x64", "-Configuration", "Release"
-            ],
-            "console": "integratedTerminal"
+            "cwd": "${workspaceFolder}/out/install/windows-x64",
+            "program": "${workspaceFolder}/out/install/windows-x64/passepartout.exe",
+            "args": [],
+            "preLaunchTask": "Prepare Windows X64 Release"
         },
         {
             "name": "Run macOS ARM64 Debug",
@@ -88,6 +72,42 @@
             "program": "${workspaceFolder}/out/install/macos-x64/passepartout.app/Contents/MacOS/passepartout",
             "args": [],
             "preLaunchTask": "Prepare macOS X64 Release"
+        },
+        {
+            "name": "Demo Windows ARM64 Debug",
+            "type": "cppvsdbg",
+            "request": "launch",
+            "cwd": "${workspaceFolder}/out/install/windows-arm64",
+            "program": "${workspaceFolder}/out/install/windows-arm64/passepartout.exe",
+            "args": ["--demo"],
+            "preLaunchTask": "Prepare Windows ARM64 Debug"
+        },
+        {
+            "name": "Demo Windows ARM64 Release",
+            "type": "cppvsdbg",
+            "request": "launch",
+            "cwd": "${workspaceFolder}/out/install/windows-arm64",
+            "program": "${workspaceFolder}/out/install/windows-arm64/passepartout.exe",
+            "args": ["--demo"],
+            "preLaunchTask": "Prepare Windows ARM64 Release"
+        },
+        {
+            "name": "Demo Windows X64 Debug",
+            "type": "cppvsdbg",
+            "request": "launch",
+            "cwd": "${workspaceFolder}/out/install/windows-x64",
+            "program": "${workspaceFolder}/out/install/windows-x64/passepartout.exe",
+            "args": ["--demo"],
+            "preLaunchTask": "Prepare Windows X64 Debug"
+        },
+        {
+            "name": "Demo Windows X64 Release",
+            "type": "cppvsdbg",
+            "request": "launch",
+            "cwd": "${workspaceFolder}/out/install/windows-x64",
+            "program": "${workspaceFolder}/out/install/windows-x64/passepartout.exe",
+            "args": ["--demo"],
+            "preLaunchTask": "Prepare Windows X64 Release"
         },
         {
             "name": "Demo macOS ARM64 Debug",

@@ -72,14 +72,14 @@ edit_changelog() {
     mv "$log_path" "$changelog_path"
 }
 
-cross_version=$(cat "app-cross/version.txt")
-cross_build=$(cat "app-cross/build.txt")
-if [[ ! "$cross_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-    echo "Invalid Cross version in app-cross/version.txt"
+desktop_version=$(cat "cmake/version.txt")
+desktop_build=$(cat "cmake/build.txt")
+if [[ ! "$desktop_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "Invalid version in cmake/version.txt"
     exit 1
 fi
-if [[ ! "$cross_build" =~ ^[1-9][0-9]*$ ]]; then
-    echo "Invalid Cross build in app-cross/build.txt"
+if [[ ! "$desktop_build" =~ ^[1-9][0-9]*$ ]] || [[ ${#desktop_build} -gt 10 ]] || [[ "$desktop_build" -gt 2147483647 ]]; then
+    echo "Invalid build in cmake/build.txt"
     exit 1
 fi
 if [[ -n "$opt_version" && ! "$opt_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
@@ -98,8 +98,8 @@ if [[ -z "$opt_build" ]]; then
     if [[ "$android_build" -gt "$current_build" ]]; then
         current_build="$android_build"
     fi
-    if [[ "$cross_build" -gt "$current_build" ]]; then
-        current_build="$cross_build"
+    if [[ "$desktop_build" -gt "$current_build" ]]; then
+        current_build="$desktop_build"
     fi
     opt_build=$((current_build + 1))
 fi
@@ -128,7 +128,7 @@ if [[ $opt_no_log != "1" ]]; then
     log=$(git log $git_range --pretty="* %s" --date=short)
     edit_changelog "app-apple/CHANGELOG.txt"
 
-    for app in Android Cross; do
+    for app in Android Windows; do
         app_path="app-$(echo "$app" | tr '[:upper:]' '[:lower:]')"
         read -r -p "Reuse Apple CHANGELOG for $app? y/N " reuse_changelog
         case "$reuse_changelog" in
@@ -170,17 +170,16 @@ git add "$android_gradle_path"
 
 popd >/dev/null
 
-# Cross
+# Shared desktop identity
 
-pushd "app-cross" >/dev/null
-
-cross_version="${opt_version:-$cross_version}"
-echo "Set Cross version to $cross_version ($opt_build)..."
-printf '%s\n' "$cross_version" > "version.txt"
-printf '%s\n' "$opt_build" > "build.txt"
-git add "version.txt" "build.txt"
-
-popd >/dev/null
+echo "Set desktop build number to $opt_build..."
+printf '%s\n' "$opt_build" > "cmake/build.txt"
+git add "cmake/build.txt"
+if [[ -n "$opt_version" ]]; then
+    echo "Set desktop version number to $opt_version..."
+    printf '%s\n' "$opt_version" > "cmake/version.txt"
+    git add "cmake/version.txt"
+fi
 
 if [[ $opt_no_log != "1" ]]; then
     echo "Copy CHANGELOG to release notes..."
@@ -193,7 +192,7 @@ git add \
     "app-android/app/src/main/play" \
     "app-apple/CHANGELOG.txt" \
     "app-android/CHANGELOG.txt" \
-    "app-cross/CHANGELOG.txt"
+    "app-windows/CHANGELOG.txt"
 
 git commit -m "Bump version"
 

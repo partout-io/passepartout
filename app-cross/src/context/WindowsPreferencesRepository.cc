@@ -3,9 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #ifdef _WIN32
-#include "../business/strategy/PreferencesRepository.h"
+#include "../business/strategy/FilePreferencesRepository.h"
 #include "../business/extensions/Models+Business.h"
 #include "CrossConstants.h"
+#include "Storage.h"
 #include <windows.h>
 #include <winrt/Windows.Foundation.Collections.h>
 #include <winrt/Windows.Storage.h>
@@ -57,8 +58,11 @@ void PreferencesRepository::Save(const Models::AppPreferences &preferences) try 
 
 namespace Passepartout {
 std::unique_ptr<PreferencesRepository> MakePreferencesRepository(
-    const std::filesystem::path &, const CrossConstantsType &constants
+    const std::filesystem::path &directory, const CrossConstantsType &constants
 ) {
+    if (!IsPackaged()) {
+        return std::make_unique<FilePreferencesRepository>(directory / constants.storage.preferences_file);
+    }
     return std::make_unique<Windows::PreferencesRepository>(constants.storage.preferences_key);
 }
 }

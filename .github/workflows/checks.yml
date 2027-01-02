@@ -36,7 +36,7 @@ jobs:
     outputs:
       apple: ${{ steps.select.outputs.apple }}
       android: ${{ steps.select.outputs.android }}
-      cross: ${{ steps.select.outputs.cross }}
+      windows: ${{ steps.select.outputs.windows }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -115,29 +115,23 @@ jobs:
       - name: Run Android tests
         run: ci/run-android-tests.sh
 
-  app_cross:
-    name: Cross tests (${{ matrix.os }})
+  app_windows:
+    name: Windows tests
     needs: select_checks
-    if: needs.select_checks.outputs.cross == 'true'
-    strategy:
-      fail-fast: false
-      matrix:
-        # Restore Linux later
-        # os: [ubuntu-latest, windows-latest]
-        os: [windows-latest]
-    runs-on: ${{ matrix.os }}
+    if: needs.select_checks.outputs.windows == 'true'
+    runs-on: windows-latest
     timeout-minutes: *timeout_minutes
     steps:
       - uses: actions/checkout@v6
         with:
           submodules: true
       - uses: partout-io/setup-zig@main
-      - name: Configure portable tests
-        run: cmake -S app-cross/tests -B build/cross
+      - name: Configure Windows tests
+        run: cmake -S app-windows/tests -B build/windows
       - name: Build
-        run: cmake --build build/cross --config Debug --parallel 2
+        run: cmake --build build/windows --config Debug --parallel 2
       - name: Test
-        run: ctest --test-dir build/cross -C Debug --output-on-failure --no-tests=error
+        run: ctest --test-dir build/windows -C Debug --output-on-failure --no-tests=error
 
   partout:
     name: Partout tests

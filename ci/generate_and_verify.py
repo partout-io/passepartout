@@ -23,8 +23,8 @@ def main():
     if args.include_wx:
         scripts.extend([
             'app-cross/ci/check-cmake-files.py',
-            'app-cross/wx/scripts/import-apple-strings.py',
-            'app-cross/wx/tests/string_generation.py',
+            'app-cross/scripts/import-apple-strings.py',
+            'app-cross/tests/string_generation.py',
         ])
     for script in scripts:
         print(f'Running {script}', flush=True)

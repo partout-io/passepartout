@@ -2,8 +2,6 @@ cmake_minimum_required(VERSION 3.28)
 project(Passepartout LANGUAGES C CXX)
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
-option(PASSEPARTOUT_BUILD_WX "Build the wxWidgets desktop application" OFF)
-
 # Resources and output paths.
 set(PASSEPARTOUT_APP_ICON "${CMAKE_CURRENT_SOURCE_DIR}/logo.png")
 if(NOT PASSEPARTOUT_BUILD_OUTPUT)
@@ -17,30 +15,22 @@ set(CMAKE_INSTALL_LIBDIR ".")
 # Partout configuration
 include(../cmake/prebuilts.cmake)
 set(PP_BUILD_OUTPUT "${PASSEPARTOUT_BUILD_OUTPUT}")
+set(PP_BUILD_CPP_RUNTIME ON)
 set(PP_BUILD_USE_OPENVPN ON)
 set(PP_BUILD_USE_WIREGUARD ON)
 set(PP_BUILD_USE_OPENSSL ON)
 set(PP_BUILD_USE_MBEDTLS ON)
 if(WIN32)
-    set(PP_BUILD_WINRT ON)
     # Use native backend on Windows (BCrypt + MbedTLS).
     set(PP_BUILD_USE_OPENSSL OFF)
 elseif(UNIX AND NOT APPLE AND NOT ANDROID)
     # Prefer system OpenSSL on UNIX, normally available.
     set(PP_BUILD_USE_MBEDTLS OFF)
 endif()
-if(PASSEPARTOUT_BUILD_WX)
-    set(PP_BUILD_CPP_RUNTIME ON)
-endif()
 add_subdirectory(../partout partout)
 
 # Set after Partout to keep its outputs separate.
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${PASSEPARTOUT_BUILD_OUTPUT}")
-
-# Platform configuration
-if(WIN32)
-    include(cmake/windows.cmake)
-endif()
 
 # Link Partout and configure platform-specific runtime search paths.
 function(target_link_partout_runtime target)
@@ -65,17 +55,9 @@ function(target_link_partout_runtime target)
 endfunction()
 
 # Platform-specific targets
-include(cmake/identity.cmake)
-if(WIN32)
-    add_subdirectory(src/windows)
-else()
-    add_subdirectory(src/posix)
+include(../cmake/identity.cmake)
+if(UNIX)
+    add_subdirectory(src/tunnel)
 endif()
 
-# Legacy wxWidgets app
-if(PASSEPARTOUT_BUILD_WX)
-    add_subdirectory(wx)
-    if(PASSEPARTOUT_TEST_UI)
-        enable_testing()
-    endif()
-endif()
+include(cmake/app.cmake)

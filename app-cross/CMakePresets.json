@@ -8,9 +8,7 @@
       "binaryDir": "${sourceDir}/out/build/${presetName}",
       "installDir": "${sourceDir}/out/install/${presetName}",
       "cacheVariables": {
-        "CMAKE_CONFIGURATION_TYPES": "Debug;Release",
-        "PASSEPARTOUT_BUILD_WX": "ON",
-        "PASSEPARTOUT_BUILD_NOP_TUNNEL": "OFF"
+        "CMAKE_CONFIGURATION_TYPES": "Debug;Release"
       }
     },
     {
@@ -41,9 +39,6 @@
     },
     {
       "name": "windows-base",
-      "cacheVariables": {
-        "PASSEPARTOUT_BUILD_WX": "OFF"
-      },
       "hidden": true,
       "inherits": "base",
       "condition": {

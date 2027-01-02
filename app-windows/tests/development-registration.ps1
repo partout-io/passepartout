@@ -4,7 +4,7 @@
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-$scriptPath = Join-Path $PSScriptRoot '../../scripts/run-app.ps1'
+$scriptPath = Join-Path $PSScriptRoot '../scripts/run-app.ps1'
 $parseErrors = $null
 $ast = [Management.Automation.Language.Parser]::ParseFile($scriptPath, [ref]$null, [ref]$parseErrors)
 if ($parseErrors.Count) { throw $parseErrors[0] }
@@ -29,7 +29,7 @@ $temporary = Join-Path ([IO.Path]::GetTempPath()) ('passepartout-registration-' 
 $receiptPath = Join-Path $temporary 'receipt.json'
 $manifestPath = Join-Path $temporary 'manifest.xml'
 try {
-    $template = Get-Content -LiteralPath (Join-Path $PSScriptRoot '../../src/windows/AppxManifest.xml.in') -Raw
+    $template = Get-Content -LiteralPath (Join-Path $PSScriptRoot '../AppxManifest.xml.in') -Raw
     $applicationId = '@PASSEPARTOUT_APPLICATION_ID_XML@'
     AssertEqual (TestAppContainerManifest ([xml]$template) $applicationId) $true
     AssertEqual (TestAppContainerManifest ([xml]$template.Replace('appContainer', 'mediumIL')) $applicationId) $false

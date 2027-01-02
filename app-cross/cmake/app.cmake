@@ -1,5 +1,5 @@
 # Desktop application
-include("${CMAKE_CURRENT_LIST_DIR}/cmake/core.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/core.cmake")
 add_executable(passepartout ${APP_SOURCES})
 target_link_partout_runtime(passepartout)
 target_link_libraries(passepartout PRIVATE passepartout-core)
@@ -11,7 +11,7 @@ string(REGEX REPLACE "(..)" "0x\\1," APP_ICON_BYTES "${APP_ICON_HEX}")
 configure_file("src/ui/theme/AppIconResource.h.in"
     "${CMAKE_CURRENT_BINARY_DIR}/generated/AppIconResource.h" @ONLY)
 
-include("${CMAKE_CURRENT_LIST_DIR}/cmake/wx.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/wx.cmake")
 if(WIN32)
     set_target_properties(passepartout PROPERTIES WIN32_EXECUTABLE ON)
     windows_configure_winrt(passepartout)
