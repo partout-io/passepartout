@@ -1,6 +1,7 @@
 # Portable application core, also used by the standalone tests.
 include_guard(GLOBAL)
 if(WIN32)
+    include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/windows.cmake")
     # Match Partout's DLL runtime in Debug builds too.
     set(CMAKE_MSVC_RUNTIME_LIBRARY MultiThreadedDLL)
 endif()

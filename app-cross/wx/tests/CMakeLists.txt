@@ -2,10 +2,6 @@ cmake_minimum_required(VERSION 3.28)
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 project(PassepartoutTests LANGUAGES CXX)
 
-if(WIN32)
-    include(../../cmake/windows.cmake)
-endif()
-
 # Dependencies: link application tests against the shared Partout library.
 set(PP_BUILD_LIBRARY ON)
 set(PP_BUILD_CPP_RUNTIME ON)
@@ -14,7 +10,7 @@ add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../../../partout" partout)
 
 enable_testing()
 
-include("../../cmake/identity.cmake")
+include("../../../cmake/identity.cmake")
 include("../cmake/core.cmake")
 
 # Keep generated C++ warning-clean in the standalone regression build.

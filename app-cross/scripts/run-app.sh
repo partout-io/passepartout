@@ -7,7 +7,7 @@ readonly app_bundle_name='passepartout.app'
 readonly signing_identity='-'
 
 if [[ "$(uname -s)" != Darwin ]]; then
-    echo 'This task requires macOS; use the Windows run tasks on Windows.' >&2
+    echo 'This task requires macOS.' >&2
     exit 1
 fi
 architecture="${1:-}"

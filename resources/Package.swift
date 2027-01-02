@@ -11,6 +11,7 @@ let package = Package(
         .target(
             name: "SharedResources",
             path: ".",
+            exclude: ["logo.png"],
             sources: ["SharedResources.swift"],
             resources: [
                 .copy("constants.json"),

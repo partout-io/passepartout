@@ -7,7 +7,7 @@ if(NOT WIN32)
 endif()
 
 # Resources and output paths.
-set(PASSEPARTOUT_APP_ICON "${CMAKE_CURRENT_SOURCE_DIR}/../app-cross/logo.png")
+set(PASSEPARTOUT_APP_ICON "${CMAKE_CURRENT_SOURCE_DIR}/../resources/logo.png")
 if(NOT PASSEPARTOUT_BUILD_OUTPUT)
     set(PASSEPARTOUT_BUILD_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}")
 endif()
@@ -33,6 +33,6 @@ function(target_link_partout_runtime target)
     target_link_libraries(${target} PRIVATE Partout::Partout)
 endfunction()
 
-include(../app-cross/cmake/windows.cmake)
-include(../app-cross/cmake/identity.cmake)
+include(../cmake/windows.cmake)
+include(../cmake/identity.cmake)
 include(cmake/package.cmake)

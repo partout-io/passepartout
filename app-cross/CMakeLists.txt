@@ -5,7 +5,7 @@ set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 option(PASSEPARTOUT_BUILD_WX "Build the wxWidgets desktop application" OFF)
 
 # Resources and output paths.
-set(PASSEPARTOUT_APP_ICON "${CMAKE_CURRENT_SOURCE_DIR}/logo.png")
+set(PASSEPARTOUT_APP_ICON "${CMAKE_CURRENT_SOURCE_DIR}/../resources/logo.png")
 if(NOT PASSEPARTOUT_BUILD_OUTPUT)
     set(PASSEPARTOUT_BUILD_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}")
 endif()
@@ -22,7 +22,6 @@ set(PP_BUILD_USE_WIREGUARD ON)
 set(PP_BUILD_USE_OPENSSL ON)
 set(PP_BUILD_USE_MBEDTLS ON)
 if(WIN32)
-    set(PP_BUILD_WINRT ON)
     # Use native backend on Windows (BCrypt + MbedTLS).
     set(PP_BUILD_USE_OPENSSL OFF)
 elseif(UNIX AND NOT APPLE AND NOT ANDROID)
@@ -36,11 +35,6 @@ add_subdirectory(../partout partout)
 
 # Set after Partout to keep its outputs separate.
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${PASSEPARTOUT_BUILD_OUTPUT}")
-
-# Platform configuration
-if(WIN32)
-    include(cmake/windows.cmake)
-endif()
 
 # Link Partout and configure platform-specific runtime search paths.
 function(target_link_partout_runtime target)
@@ -65,10 +59,8 @@ function(target_link_partout_runtime target)
 endfunction()
 
 # Platform-specific targets
-include(cmake/identity.cmake)
-if(WIN32)
-    include(../app-windows/cmake/package.cmake)
-else()
+include(../cmake/identity.cmake)
+if(UNIX)
     add_subdirectory(src/posix)
 endif()
 

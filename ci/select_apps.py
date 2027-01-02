@@ -18,7 +18,7 @@ def main():
         ]).decode().split('\0')
         selected = {app for app in apps
                     if any(path.startswith('app-' + app + '/') for path in changed)}
-        if 'app-cross/cmake/windows.cmake' in changed:
+        if 'cmake/windows.cmake' in changed:
             selected.add('windows')
     with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
         for app in apps:

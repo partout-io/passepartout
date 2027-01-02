@@ -3,7 +3,7 @@ project(PassepartoutWindowsTests LANGUAGES CXX)
 
 enable_testing()
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
-include(../../app-cross/cmake/windows.cmake)
+include(../../cmake/windows.cmake)
 
 add_subdirectory(../../partout partout)
 
