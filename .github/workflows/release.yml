@@ -52,11 +52,15 @@ jobs:
           android_build=$(sed -nE \
             's/^[[:space:]]*versionCode = ([0-9]+)[[:space:]]*$/\1/p' \
             app-android/app/build.gradle.kts)
+          cmake_version=$(cat cmake/version.txt)
+          cmake_build=$(cat cmake/build.txt)
 
           test -n "$android_version"
           test -n "$android_build"
           test "$apple_version" = "$android_version"
           test "$apple_build" = "$android_build"
+          test "$apple_version" = "$cmake_version"
+          test "$apple_build" = "$cmake_build"
 
           echo "version=$apple_version" >> "$GITHUB_OUTPUT"
           echo "build=$apple_build" >> "$GITHUB_OUTPUT"
