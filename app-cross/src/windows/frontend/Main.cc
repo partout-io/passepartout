@@ -13,6 +13,5 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
     } else if (!sandboxed) {
         OutputDebugStringW(L"Warning: Passepartout is running outside AppContainer.\n");
     }
-
     return MainViewRun(instance, Passepartout::PackageConstants::AppName, show);
 }
