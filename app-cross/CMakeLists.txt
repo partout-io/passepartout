@@ -2,6 +2,8 @@ cmake_minimum_required(VERSION 3.28)
 project(Passepartout LANGUAGES C CXX)
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
+# Resources and output paths.
+set(PASSEPARTOUT_APP_ICON "${CMAKE_CURRENT_SOURCE_DIR}/src/ui/theme/placeholder.png")
 if(NOT PASSEPARTOUT_BUILD_OUTPUT)
     set(PASSEPARTOUT_BUILD_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}")
 endif()

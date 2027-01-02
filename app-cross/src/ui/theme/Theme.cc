@@ -6,6 +6,9 @@
 #ifdef __WXMSW__
 #include "ThemeSwitchRenderer.h"
 #endif
+#include "AppIconResource.h"
+#include <wx/imagpng.h>
+#include <wx/mstream.h>
 #include <wx/settings.h>
 #include <wx/artprov.h>
 #include <wx/bmpbndl.h>
@@ -24,6 +27,23 @@ wxIcon WindowIcon(wxWindow *window, const wxArtID &art, const wxString &fallback
 }
 
 using Passepartout::Theme;
+
+wxIcon Theme::AppIcon(wxWindow *window, int size_dip) {
+    wxMemoryInputStream stream(AppIconData, sizeof(AppIconData));
+    wxPNGHandler decoder;
+    wxImage image;
+    if (!decoder.LoadFile(&image, stream)) return {};
+    const auto fallback = window->FromDIP(16);
+    const auto width = size_dip ? window->FromDIP(size_dip) : wxSystemSettings::GetMetric(wxSYS_SMALLICON_X, window);
+    const auto height = size_dip ? window->FromDIP(size_dip) : wxSystemSettings::GetMetric(wxSYS_SMALLICON_Y, window);
+    image.Rescale(width > 0 ? width : fallback, height > 0 ? height : fallback,
+                  wxIMAGE_QUALITY_HIGH);
+    wxIcon icon;
+    icon.CopyFromBitmap(wxBitmap(image));
+    return icon;
+}
+
+
 
 wxIcon Theme::SettingsIcon(wxWindow *window) {
     return WindowIcon(window, "preferences-system",

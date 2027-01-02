@@ -34,6 +34,7 @@ public:
     wxCheckBox *CopiableToggle(const wxString &value, bool checked);
     enum class TextStyle { Primary, Secondary };
     void Message(const wxString &text, TextStyle style = TextStyle::Primary);
+    void Logo();
     void Finish();
 protected:
     bool IsForm() const { return presentation_ == Presentation::Form; }
