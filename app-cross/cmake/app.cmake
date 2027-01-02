@@ -1,5 +1,5 @@
 # Desktop application
-include("${CMAKE_CURRENT_LIST_DIR}/../cmake/core.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/core.cmake")
 add_executable(passepartout ${APP_SOURCES})
 target_link_partout_runtime(passepartout)
 target_link_libraries(passepartout PRIVATE passepartout-core)
@@ -8,10 +8,10 @@ target_link_libraries(passepartout PRIVATE passepartout-core)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${PASSEPARTOUT_APP_ICON}")
 file(READ "${PASSEPARTOUT_APP_ICON}" APP_ICON_HEX HEX)
 string(REGEX REPLACE "(..)" "0x\\1," APP_ICON_BYTES "${APP_ICON_HEX}")
-configure_file("ui/theme/AppIconResource.h.in"
+configure_file("src/ui/theme/AppIconResource.h.in"
     "${CMAKE_CURRENT_BINARY_DIR}/generated/AppIconResource.h" @ONLY)
 
-include("${CMAKE_CURRENT_LIST_DIR}/../cmake/wx.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/wx.cmake")
 if(WIN32)
     set_target_properties(passepartout PROPERTIES WIN32_EXECUTABLE ON)
     windows_configure_winrt(passepartout)
@@ -25,18 +25,18 @@ target_precompile_headers(passepartout PRIVATE <wx/wx.h> <partout/shared/Json.h>
 option(PASSEPARTOUT_TEST_UI "Build native wxWidgets presentation regression tests" OFF)
 if(PASSEPARTOUT_TEST_UI)
     add_executable(passepartout-ui-test
-        ui/app/ProfileListView.cc
-        ui/extensions/StateObserver.cc
-        ../tests/ThemeDetails.cc ../tests/ErrorPipeline.cc ../tests/ObservableFixture.cc
-        ui/platform/Presentation.cc ui/settings/SettingsView.cc ui/diagnostics/IssueReportView.cc
-        ui/profile/ModuleDetailView.cc ui/profile/modules/DNSView.cc
-        ui/profile/modules/IPView.cc ui/profile/modules/HTTPProxyView.cc
-        ui/profile/modules/OpenVPNView.cc ui/profile/modules/WireGuardView.cc
-        ui/theme/Theme.cc ui/theme/ThemeList.cc
-        ui/theme/ThemeDetailView.cc ui/theme/ThemeLongContent.cc
-        ui/theme/ThemeButtonRow.cc ui/theme/ThemeModal.cc
-        ui/theme/ThemeContentLink.cc ui/extensions/Models+UI.cc
-        strings/Strings.cc)
+        src/ui/app/ProfileListView.cc
+        src/ui/extensions/StateObserver.cc
+        tests/ThemeDetails.cc tests/ErrorPipeline.cc tests/ObservableFixture.cc
+        src/ui/platform/Presentation.cc src/ui/settings/SettingsView.cc src/ui/diagnostics/IssueReportView.cc
+        src/ui/profile/ModuleDetailView.cc src/ui/profile/modules/DNSView.cc
+        src/ui/profile/modules/IPView.cc src/ui/profile/modules/HTTPProxyView.cc
+        src/ui/profile/modules/OpenVPNView.cc src/ui/profile/modules/WireGuardView.cc
+        src/ui/theme/Theme.cc src/ui/theme/ThemeList.cc
+        src/ui/theme/ThemeDetailView.cc src/ui/theme/ThemeLongContent.cc
+        src/ui/theme/ThemeButtonRow.cc src/ui/theme/ThemeModal.cc
+        src/ui/theme/ThemeContentLink.cc src/ui/extensions/Models+UI.cc
+        src/strings/Strings.cc)
     target_compile_features(passepartout-ui-test PRIVATE cxx_std_17)
     target_link_libraries(passepartout-ui-test PRIVATE passepartout-core)
     if(MSVC)
@@ -44,7 +44,7 @@ if(PASSEPARTOUT_TEST_UI)
     endif()
     target_include_directories(passepartout-ui-test PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
     if(WIN32)
-        target_sources(passepartout-ui-test PRIVATE ui/platform/WindowsURLLauncher.cc)
+        target_sources(passepartout-ui-test PRIVATE src/ui/platform/WindowsURLLauncher.cc)
         target_link_windows_wxwidgets(passepartout-ui-test)
         windows_copy_runtime_dlls(passepartout-ui-test)
     else()
