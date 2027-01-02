@@ -34,7 +34,7 @@ endfunction()
 
 # Windows archive selection, validation, and static linkage
 function(target_link_windows_wxwidgets TARGET_NAME)
-    set(WX_PREBUILT_ARCH "${PASSEPARTOUT_WINDOWS_ARCH}")
+    windows_architecture(WX_PREBUILT_ARCH)
     set(WX_PREBUILT_URL "${PASSEPARTOUT_PREBUILTS_URL}/wxwidgets-windows-${WX_PREBUILT_ARCH}.zip")
     include(FetchContent)
     FetchContent_Declare(PassepartoutWxWidgets

@@ -1,5 +1,9 @@
 include_guard(DIRECTORY)
 
+if(NOT MSVC OR CMAKE_VERSION VERSION_LESS 4.0)
+    message(FATAL_ERROR "Windows requires MSVC, the Windows SDK, and CMake 4.0 or newer")
+endif()
+
 function(windows_architecture output)
     string(TOLOWER "${CMAKE_CXX_COMPILER_ARCHITECTURE_ID}" arch)
     if(arch MATCHES "^(x64|amd64)$")

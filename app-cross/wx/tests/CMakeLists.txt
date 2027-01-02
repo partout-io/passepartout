@@ -2,9 +2,12 @@ cmake_minimum_required(VERSION 3.28)
 if(POLICY CMP0184)
     cmake_policy(SET CMP0184 NEW)
 endif()
-include(../../cmake/windows.cmake)
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 project(PassepartoutTests LANGUAGES CXX)
+
+if(WIN32)
+    include(../../cmake/windows.cmake)
+endif()
 
 # Dependencies: link application tests against the shared Partout library.
 set(PP_BUILD_LIBRARY ON)

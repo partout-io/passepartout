@@ -38,13 +38,9 @@ if(PASSEPARTOUT_BUILD_WX)
 endif()
 
 if(WIN32)
-    if(NOT MSVC OR CMAKE_VERSION VERSION_LESS 4.0)
-        message(FATAL_ERROR "Windows requires MSVC, the Windows SDK, and CMake 4.0 or newer")
-    endif()
     include(cmake/windows.cmake)
-    windows_architecture(PASSEPARTOUT_WINDOWS_ARCH)
     set(PP_BUILD_WINRT ON)
-    # Use native crypto (BCrypt).
+    # Use native crypto (BCrypt + MbedTLS).
     set(PP_BUILD_USE_OPENSSL OFF)
 elseif(UNIX AND NOT APPLE AND NOT ANDROID)
     # Stick to OpenSSL, normally available.
