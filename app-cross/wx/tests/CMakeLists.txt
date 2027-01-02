@@ -21,6 +21,7 @@ add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../../../partout" partout)
 
 enable_testing()
 
+include("../../cmake/identity.cmake")
 include("../cmake/core.cmake")
 
 # Keep generated C++ warning-clean in the standalone regression build.

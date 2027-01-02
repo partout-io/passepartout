@@ -90,9 +90,8 @@ function(target_link_partout_runtime target)
     endif()
 endfunction()
 
-if(WIN32)
-    include("cmake/identity.cmake")
-endif()
+include("cmake/identity.cmake")
+
 if(PASSEPARTOUT_BUILD_WX)
     add_subdirectory(wx)
     if(PASSEPARTOUT_TEST_UI)

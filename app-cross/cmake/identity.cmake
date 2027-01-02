@@ -1,5 +1,3 @@
-include_guard(GLOBAL)
-
 # App version and shared builds/<build> identity are independent of MSIX revisions.
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_LIST_DIR}/../version.txt" "${CMAKE_CURRENT_LIST_DIR}/../build.txt")

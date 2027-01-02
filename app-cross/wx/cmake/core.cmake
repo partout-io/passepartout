@@ -2,7 +2,6 @@
 include_guard(GLOBAL)
 include("${CMAKE_CURRENT_LIST_DIR}/files.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/models.cmake")
-include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/identity.cmake")
 
 # Shared application state and persistence
 find_package(Threads REQUIRED)
