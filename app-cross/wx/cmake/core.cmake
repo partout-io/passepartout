@@ -27,6 +27,7 @@ target_link_libraries(passepartout-core
     PUBLIC passepartout-identity passepartout-models Threads::Threads
     PRIVATE Partout::Headers)
 if(WIN32)
+    windows_add_frontend_sources(passepartout-core)
     target_link_libraries(passepartout-core PRIVATE ole32)
 endif()
 target_include_directories(passepartout-core PUBLIC "${CMAKE_CURRENT_LIST_DIR}/../src"

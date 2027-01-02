@@ -21,6 +21,10 @@ add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../../../partout" partout)
 
 enable_testing()
 
+if(WIN32)
+    windows_add_tunnel_tests()
+endif()
+
 include("../../cmake/identity.cmake")
 include("../cmake/core.cmake")
 
@@ -60,6 +64,7 @@ foreach(TEST_NAME IN ITEMS models application editor settings activation)
 endforeach()
 
 if(WIN32)
+    target_include_directories(passepartout-application-test PRIVATE ../../src/windows)
     # Compile adapters without wxWidgets independently of the desktop application.
     # WindowsURLLauncher owns a wxWindow and is compiled with the application.
     add_library(passepartout-windows-integration-check OBJECT

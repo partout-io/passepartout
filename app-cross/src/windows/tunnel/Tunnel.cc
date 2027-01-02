@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "PackageConstants.h"
+#include "../shared/ProfileConfiguration.h"
 #include "UnimplementedFeatures.h"
 #include <partout/shared/Json.h>
 #include <partout/shared/Log.h>
@@ -34,16 +35,8 @@ constexpr bool StartsImmediately = true;
 constexpr bool CancelsUnrecoverable = true;
 constexpr auto CryptoBackend = Partout::Runtime::CryptoBackend::Native;
 
-constexpr char ProfilesDirectory[] = "Local";
-constexpr size_t MaxProfileBytes = 1024 * 1024;
-constexpr char ProfileObjectsDirectory[] = "objects";
-constexpr char ProfileExtension[] = ".json";
 constexpr int ProfileIdLength = 36;
 constexpr int ShortProfileIdLength = 8;
-constexpr size_t ProfileReadBufferSize = 8192;
-constexpr wchar_t GuidPrefix[] = L"{";
-constexpr wchar_t GuidSuffix[] = L"}";
-constexpr char NullCharacter = '\0';
 
 constexpr char LogFileName[] = "tunnel.txt";
 constexpr char LogFormat[] = "%t - %c %m";
@@ -66,45 +59,8 @@ constexpr char SecondaryFallbackDns[] = "1.0.0.1";
 
 constexpr char LoadingProfileFormat[] = "Loading profile=%.*s";
 constexpr char IgnoredFeatureFormat[] = "Ignoring unimplemented feature: %s";
-constexpr wchar_t InvalidProfileMessage[] = L"Missing or invalid PartoutProfile configuration.";
 constexpr char BackgroundTaskErrorFormat[] = "Background task failed: HRESULT=%ld";
 constexpr char UnknownBackgroundTaskError[] = "Background task failed with an unknown exception";
-
-// The WinRT runtime supplies the selected profile ID. Read only its object,
-// without opening the desktop repository or loading its index.
-Partout::Models::TaggedProfile ReadProfile(const std::filesystem::path &directory, const std::string &id) {
-    if (id.size() != ProfileIdLength || id.find(NullCharacter) != std::string::npos) {
-        throw winrt::hresult_invalid_argument();
-    }
-    const auto guid = GuidPrefix + winrt::to_hstring(id) + GuidSuffix;
-    GUID parsed{};
-    winrt::check_hresult(CLSIDFromString(guid.c_str(), &parsed));
-
-    const auto path = directory / ProfileObjectsDirectory / (id + ProfileExtension);
-    CREATEFILE2_EXTENDED_PARAMETERS params{};
-    params.dwSize = sizeof(params);
-    params.dwFileFlags = FILE_FLAG_OPEN_REPARSE_POINT;
-    winrt::file_handle file{CreateFile2(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE,
-                                       OPEN_EXISTING, &params)};
-    if (!file) winrt::throw_last_error();
-    FILE_ATTRIBUTE_TAG_INFO info{};
-    winrt::check_bool(GetFileInformationByHandleEx(file.get(), FileAttributeTagInfo, &info, sizeof(info)));
-    if (info.FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) throw winrt::hresult_invalid_argument();
-
-    std::string text;
-    char buffer[ProfileReadBufferSize];
-    DWORD count = 0;
-    for (;;) {
-        winrt::check_bool(ReadFile(file.get(), buffer, sizeof(buffer), &count, nullptr));
-        if (!count) break;
-        if (count > MaxProfileBytes - text.size()) throw winrt::hresult_invalid_argument();
-        text.append(buffer, count);
-    }
-    if (text.find(NullCharacter) != std::string::npos) throw winrt::hresult_invalid_argument();
-    auto profile = Partout::Models::TaggedProfile::FromJson(Partout::Json::Parse(text));
-    if (profile.id != id || profile.name.empty()) throw winrt::hresult_invalid_argument();
-    return profile;
-}
 
 class LogFlusher final {
 public:
@@ -185,7 +141,6 @@ private:
     static Runtime CreateRuntime() {
         const auto data = ApplicationData::Current();
         const std::filesystem::path local{data.LocalFolder().Path().c_str()};
-        const auto directory = local / ProfilesDirectory;
         auto options = Partout::Log::DefaultOptions();
         options.format = LogFormat;
         options.maxLevel = {DefaultLogLevel};
@@ -222,27 +177,22 @@ private:
             }
             return controller;
         };
-        const auto load_profile = [directory](const std::string &id) {
-            try {
-                const auto profile = ReadProfile(directory, id);
-                Partout::Log::AppendInfo(
-                    LoadingProfileFormat,
-                    Partout::Log::LogsPrivateData() ? ProfileIdLength : ShortProfileIdLength,
-                    id.c_str()
-                );
-                return Passepartout::Profiles::WithoutUnimplementedFeatures(
-                    profile, [](const auto &type) {
-                        Partout::Log::AppendInfo(IgnoredFeatureFormat, type.c_str());
-                    }
-                );
-            } catch (...) {
-                // Parser exceptions may contain credentials.
-                throw winrt::hresult_invalid_argument(InvalidProfileMessage);
-            }
+        const auto decode_profile = [](const VpnChannel &channel) {
+            const auto profile = Passepartout::ProfileConfiguration::Decode(channel.Configuration().CustomField());
+            Partout::Log::AppendInfo(
+                LoadingProfileFormat,
+                Partout::Log::LogsPrivateData() ? ProfileIdLength : ShortProfileIdLength,
+                profile.id.c_str()
+            );
+            return Passepartout::Profiles::WithoutUnimplementedFeatures(
+                profile, [](const auto &type) {
+                    Partout::Log::AppendInfo(IgnoredFeatureFormat, type.c_str());
+                }
+            );
         };
         return Runtime(
             std::move(daemon_options), Passepartout::PackageConstants::AppName, load_controller_options,
-            load_profile, nullptr
+            decode_profile
         );
     }
 

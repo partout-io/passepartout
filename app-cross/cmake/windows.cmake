@@ -14,6 +14,28 @@ function(windows_configure_msvc_cpp target)
     target_compile_options(${target} PRIVATE /EHsc /permissive- /utf-8 /W4)
 endfunction()
 
+function(windows_add_frontend_sources target)
+    set(windows_dir "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../src/windows")
+    target_sources(${target} PRIVATE
+        "${windows_dir}/frontend/Helpers.cc"
+        "${windows_dir}/frontend/Tunnel.cc"
+        "${windows_dir}/frontend/VpnProfiles.cc"
+        "${windows_dir}/shared/ProfileConfiguration.cc"
+    )
+    target_include_directories(${target} PRIVATE
+        "${windows_dir}" "${Partout_SOURCE_DIR}/runtimes/windows/winrt")
+    target_link_libraries(${target} PRIVATE Partout::Platform)
+endfunction()
+
+function(windows_add_tunnel_tests)
+    add_executable(passepartout-agent-test "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../tests/windows/TunnelTests.cc")
+    windows_add_frontend_sources(passepartout-agent-test)
+    windows_configure_msvc_cpp(passepartout-agent-test)
+    target_compile_options(passepartout-agent-test PRIVATE /UNDEBUG)
+    windows_copy_runtime_dlls(passepartout-agent-test)
+    add_test(NAME passepartout-agent COMMAND passepartout-agent-test)
+endfunction()
+
 function(windows_configure_winrt target)
     target_compile_definitions(${target} PRIVATE NOMINMAX)
     target_compile_options(${target} PRIVATE /EHsc /permissive-)
