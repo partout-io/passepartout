@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0
 
+#include "PackageConstants.h"
 #include <windows.h>
 #include <winrt/base.h>
 
@@ -19,7 +20,8 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     } catch (const winrt::hresult_error &error) {
         return error.code().value;
     }
-    const int result = MessageBoxW(nullptr, L"Hello World", L"Passepartout", MB_OK);
+    using namespace Passepartout::PackageConstants;
+    const int result = MessageBoxW(nullptr, VersionText, AppName, MB_OK);
     winrt::uninit_apartment();
     return result ? 0 : 1;
 }

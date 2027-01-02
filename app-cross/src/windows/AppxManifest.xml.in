@@ -57,7 +57,7 @@
         <Extension
           Category="windows.backgroundTasks"
           Executable="@PASSEPARTOUT_TUNNEL_HOST_FILE@"
-          EntryPoint="@PASSEPARTOUT_BACKGROUND_TASK_XML@">
+          EntryPoint="@PASSEPARTOUT_TUNNEL_TASK_XML@">
           <BackgroundTasks>
             <uap:Task Type="vpnClient" />
           </BackgroundTasks>
@@ -75,7 +75,7 @@
       <InProcessServer>
         <Path>@PASSEPARTOUT_TUNNEL_FILE@</Path>
         <ActivatableClass
-          ActivatableClassId="@PASSEPARTOUT_BACKGROUND_TASK_XML@"
+          ActivatableClassId="@PASSEPARTOUT_TUNNEL_TASK_XML@"
           ThreadingModel="both" />
       </InProcessServer>
     </Extension>

@@ -1,4 +1,6 @@
 add_executable(passepartout-frontend WIN32 Main.cc Frontend.manifest)
+configure_file("PackageConstants.h.in" "PackageConstants.h" @ONLY)
+target_include_directories(passepartout-frontend PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 target_compile_features(passepartout-frontend PRIVATE cxx_std_20)
 windows_configure_appcontainer(passepartout-frontend)
 target_compile_options(passepartout-frontend PRIVATE /utf-8)

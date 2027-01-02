@@ -1,0 +1,10 @@
+// SPDX-FileCopyrightText: 2027 Davide De Rosa
+//
+// SPDX-License-Identifier: GPL-3.0
+
+#pragma once
+
+namespace Passepartout::PackageConstants {
+inline constexpr wchar_t AppName[] = L"@PASSEPARTOUT_NAME_CPP@";
+inline constexpr wchar_t VersionText[] = L"Version @PASSEPARTOUT_APP_VERSION@ (build @PASSEPARTOUT_APP_BUILD@)";
+}
