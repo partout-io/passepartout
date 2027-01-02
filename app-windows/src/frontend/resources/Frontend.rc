@@ -18,9 +18,8 @@ END
 
 STRINGTABLE
 BEGIN
-    IDS_SEARCH_ICON L"\xE721"
-    IDS_CLEAR_ICON  L"\xE711"
-    IDS_ICON_FONT   "Segoe MDL2 Assets"
+    IDS_SEARCH_ICON "🔍︎"
+    IDS_CLEAR_ICON  "×"
 END
 
 #include "en-US.rc"

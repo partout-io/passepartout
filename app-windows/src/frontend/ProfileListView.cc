@@ -36,15 +36,8 @@ int ProfileListView::OnCreate(LPCREATESTRUCT) {
 void ProfileListView::UpdateFont(HFONT font, int dpi) {
     search_.SetFont(font);
     list_.SetFont(font);
-    LOGFONT metrics{};
-    if (::GetObject(font, sizeof(metrics), &metrics)) {
-        LoadStringW(GetModuleHandleW(nullptr), IDS_ICON_FONT, metrics.lfFaceName, ARRAYSIZE(metrics.lfFaceName));
-        WTL::CFont icons;
-        icons.CreateFontIndirect(&metrics);
-        magnifier_.SetFont(icons);
-        clear_.SetFont(icons);
-        icons_.Attach(icons.Detach());
-    }
+    magnifier_.SetFont(font);
+    clear_.SetFont(font);
 
     if (dpi == column_dpi_) return;
     for (int i = 0; i < 3; ++i) {

@@ -43,7 +43,6 @@ private:
     LRESULT OnEmptyMarkup(int, LPNMHDR notification, BOOL &);
     void RenderRows();
 
-    WTL::CFont icons_;
     WTL::CStatic magnifier_, clear_;
     WTL::CEdit search_;
     WTL::CListViewCtrl list_;

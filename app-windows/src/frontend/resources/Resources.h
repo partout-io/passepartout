@@ -12,7 +12,6 @@
 
 #define IDS_SEARCH_ICON 100
 #define IDS_CLEAR_ICON 101
-#define IDS_ICON_FONT 102
 
 #define IDS_APP_NAME 200
 #define IDS_VERSION 201
