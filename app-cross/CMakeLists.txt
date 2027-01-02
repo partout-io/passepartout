@@ -1,16 +1,4 @@
 cmake_minimum_required(VERSION 3.28)
-
-# Enable per-target MSVC runtime checks before enabling any languages.
-if(POLICY CMP0184)
-    cmake_policy(SET CMP0184 NEW)
-endif()
-
-# Normalize install paths in this project and its dependencies.
-if(POLICY CMP0177)
-    cmake_policy(SET CMP0177 NEW)
-    set(CMAKE_POLICY_DEFAULT_CMP0177 NEW)
-endif()
-
 project(Passepartout LANGUAGES C CXX)
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 

@@ -13,9 +13,5 @@ target_precompile_headers(passepartout-models PRIVATE <partout/shared/Json.h>)
 
 # Generated models repeatedly parse the same JSON and model headers. Compile
 # in batches, using the same default batch size as the Partout C++ runtime.
-set_target_properties(passepartout-models PROPERTIES
-    UNITY_BUILD ${PASSEPARTOUT_BUILD_MODEL_UNITY}
-    # These generated sources use headers, not C++20 modules.
-    CXX_SCAN_FOR_MODULES OFF
-)
+set_target_properties(passepartout-models PROPERTIES UNITY_BUILD ${PASSEPARTOUT_BUILD_MODEL_UNITY})
 
