@@ -2,10 +2,9 @@ cmake_minimum_required(VERSION 3.28)
 project(Passepartout LANGUAGES C CXX)
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
-# Options
 option(PASSEPARTOUT_BUILD_WX "Build the wxWidgets desktop application" OFF)
 
-# Globals
+# Resources and output paths.
 set(PASSEPARTOUT_APP_ICON "${CMAKE_CURRENT_SOURCE_DIR}/logo.png")
 if(NOT PASSEPARTOUT_BUILD_OUTPUT)
     set(PASSEPARTOUT_BUILD_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}")
@@ -24,10 +23,10 @@ set(PP_BUILD_USE_OPENSSL ON)
 set(PP_BUILD_USE_MBEDTLS ON)
 if(WIN32)
     set(PP_BUILD_WINRT ON)
-    # Use native crypto (BCrypt + MbedTLS).
+    # Use native backend on Windows (BCrypt + MbedTLS).
     set(PP_BUILD_USE_OPENSSL OFF)
 elseif(UNIX AND NOT APPLE AND NOT ANDROID)
-    # Stick to OpenSSL, normally available.
+    # Prefer system OpenSSL on UNIX, normally available.
     set(PP_BUILD_USE_MBEDTLS OFF)
 endif()
 if(PASSEPARTOUT_BUILD_WX)
@@ -35,7 +34,7 @@ if(PASSEPARTOUT_BUILD_WX)
 endif()
 add_subdirectory(../partout partout)
 
-# App and plugin runtime outputs share the selected directory.
+# Set after Partout to keep its outputs separate.
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${PASSEPARTOUT_BUILD_OUTPUT}")
 
 # Platform configuration
@@ -43,7 +42,7 @@ if(WIN32)
     include(cmake/windows.cmake)
 endif()
 
-# Runtime linkage shared by all targets.
+# Link Partout and configure platform-specific runtime search paths.
 function(target_link_partout_runtime target)
     target_link_libraries(${target} PRIVATE Partout::Partout)
     if(APPLE)
@@ -65,7 +64,7 @@ function(target_link_partout_runtime target)
     endif()
 endfunction()
 
-# Native apps
+# Platform-specific targets
 include(cmake/identity.cmake)
 if(WIN32)
     add_subdirectory(src/windows)
