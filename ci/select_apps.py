@@ -8,18 +8,21 @@ import subprocess
 def main():
     with open(os.environ['GITHUB_EVENT_PATH']) as source:
         event = json.load(source)
-    apps = ['apple', 'android', 'cross']
+    apps = ['apple', 'android', 'windows']
+    selected = apps
     if 'pull_request' in event:
         pr = event['pull_request']
         changed = subprocess.check_output([
             'git', 'diff', '--name-only', '-z', '--no-renames',
             pr['base']['sha'] + '...' + pr['head']['sha'],
         ]).decode().split('\0')
-        apps = [app for app in apps
-                if any(path.startswith('app-' + app + '/') for path in changed)]
+        selected = {app for app in apps
+                    if any(path.startswith('app-' + app + '/') for path in changed)}
+        if 'app-cross/cmake/windows.cmake' in changed:
+            selected.add('windows')
     with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
-        for app in ['apple', 'android', 'cross']:
-            print(app + '=' + str(app in apps).lower(), file=output)
+        for app in apps:
+            print(app + '=' + str(app in selected).lower(), file=output)
 
 
 if __name__ == '__main__':

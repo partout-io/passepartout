@@ -16,15 +16,15 @@ set(PASSEPARTOUT_TUNNEL_NAME "${PASSEPARTOUT_NAME}Tunnel")
 set(PASSEPARTOUT_TUNNEL_TASK "${PASSEPARTOUT_TUNNEL_NAME}.BackgroundTask")
 set(PASSEPARTOUT_TUNNEL_FILE "passepartout-tunnel.dll")
 set(PASSEPARTOUT_TUNNEL_HOST_FILE "$<TARGET_FILE_NAME:passepartout-tunnel-host>")
-include(PackageConstants.cmake)
-add_subdirectory(tunnel)
-add_subdirectory(frontend)
+include("${CMAKE_CURRENT_LIST_DIR}/PackageConstants.cmake")
+add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../src/tunnel" "src/tunnel")
+add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../src/frontend" "src/frontend")
 
 # Full application package: desktop activation, MSIX manifest, and assets.
 windows_architecture(PASSEPARTOUT_WINDOWS_ARCH)
 set(PASSEPARTOUT_FRONTEND_FILE "$<TARGET_FILE_NAME:passepartout-frontend>")
 
-configure_file("AppxManifest.xml.in"
+configure_file("${CMAKE_CURRENT_LIST_DIR}/../AppxManifest.xml.in"
     "${PROJECT_BINARY_DIR}/AppxManifest.xml.in" @ONLY)
 file(GENERATE OUTPUT "${PROJECT_BINARY_DIR}/AppxManifest.xml"
     INPUT "${PROJECT_BINARY_DIR}/AppxManifest.xml.in")

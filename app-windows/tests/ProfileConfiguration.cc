@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0
 
-#include "../../src/windows/shared/ProfileConfiguration.h"
+#include "../src/shared/ProfileConfiguration.h"
 #include <cassert>
 #include <winrt/Windows.Data.Json.h>
 #include <winrt/Windows.Foundation.Collections.h>

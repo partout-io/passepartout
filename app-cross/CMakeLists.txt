@@ -67,7 +67,7 @@ endfunction()
 # Platform-specific targets
 include(cmake/identity.cmake)
 if(WIN32)
-    add_subdirectory(src/windows)
+    include(../app-windows/cmake/package.cmake)
 else()
     add_subdirectory(src/posix)
 endif()

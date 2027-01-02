@@ -1,0 +1,69 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Run Windows ARM64 Debug",
+            "type": "cppvsdbg",
+            "request": "launch",
+            "noDebug": true,
+            "program": "${env:windir}/System32/WindowsPowerShell/v1.0/powershell.exe",
+            "cwd": "${workspaceFolder}",
+            "args": [
+                "-NoProfile", "-File", "${workspaceFolder}/scripts/run-app.ps1", "-Launch",
+                "-Architecture", "arm64", "-Configuration", "Debug"
+            ],
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Run Windows ARM64 Release",
+            "type": "cppvsdbg",
+            "request": "launch",
+            "noDebug": true,
+            "program": "${env:windir}/System32/WindowsPowerShell/v1.0/powershell.exe",
+            "cwd": "${workspaceFolder}",
+            "args": [
+                "-NoProfile", "-File", "${workspaceFolder}/scripts/run-app.ps1", "-Launch",
+                "-Architecture", "arm64", "-Configuration", "Release"
+            ],
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Run Windows X64 Debug",
+            "type": "cppvsdbg",
+            "request": "launch",
+            "noDebug": true,
+            "program": "${env:windir}/System32/WindowsPowerShell/v1.0/powershell.exe",
+            "cwd": "${workspaceFolder}",
+            "args": [
+                "-NoProfile", "-File", "${workspaceFolder}/scripts/run-app.ps1", "-Launch",
+                "-Architecture", "x64", "-Configuration", "Debug"
+            ],
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Run Windows X64 Release",
+            "type": "cppvsdbg",
+            "request": "launch",
+            "noDebug": true,
+            "program": "${env:windir}/System32/WindowsPowerShell/v1.0/powershell.exe",
+            "cwd": "${workspaceFolder}",
+            "args": [
+                "-NoProfile", "-File", "${workspaceFolder}/scripts/run-app.ps1", "-Launch",
+                "-Architecture", "x64", "-Configuration", "Release"
+            ],
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Attach Windows ARM64",
+            "type": "cppvsdbg",
+            "request": "attach",
+            "processId": "${command:pickProcess}"
+        },
+        {
+            "name": "Attach Windows X64",
+            "type": "cppvsdbg",
+            "request": "attach",
+            "processId": "${command:pickProcess}"
+        }
+    ]
+}
