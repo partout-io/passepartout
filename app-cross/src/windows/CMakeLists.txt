@@ -30,11 +30,11 @@ endforeach()
 
 set(PASSEPARTOUT_TUNNEL_FILE "$<TARGET_FILE_NAME:passepartout-tunnel>")
 set(PASSEPARTOUT_TUNNEL_HOST_FILE "$<TARGET_FILE_NAME:passepartout-tunnel-host>")
-add_subdirectory(plugin)
-add_subdirectory(manager)
+add_subdirectory(tunnel)
+add_subdirectory(frontend)
 
 # Full application package: desktop activation, MSIX manifest, and assets.
-set(PASSEPARTOUT_FRONTEND_FILE "$<TARGET_FILE_NAME:passepartout-manager>")
+set(PASSEPARTOUT_FRONTEND_FILE "$<TARGET_FILE_NAME:passepartout-frontend>")
 
 configure_file("AppxManifest.xml.in"
     "${PROJECT_BINARY_DIR}/AppxManifest.xml.in" @ONLY)

@@ -1,0 +1,10 @@
+add_executable(passepartout-frontend WIN32 Main.cc Frontend.manifest)
+target_compile_features(passepartout-frontend PRIVATE cxx_std_20)
+windows_configure_appcontainer(passepartout-frontend)
+target_compile_options(passepartout-frontend PRIVATE /utf-8)
+target_link_libraries(passepartout-frontend PRIVATE user32 advapi32)
+
+install(TARGETS passepartout-frontend RUNTIME DESTINATION .)
+install(FILES "$<TARGET_PDB_FILE:passepartout-frontend>"
+    DESTINATION . CONFIGURATIONS Debug RelWithDebInfo OPTIONAL
+)
