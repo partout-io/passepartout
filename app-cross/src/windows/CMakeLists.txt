@@ -28,8 +28,8 @@ foreach(name IN ITEMS NAME DISPLAY_NAME TUNNEL_NAME PACKAGE_DESCRIPTION PACKAGE_
     set(PASSEPARTOUT_${name}_CPP "${value}")
 endforeach()
 
-set(PASSEPARTOUT_PLUGIN_FILE "$<TARGET_FILE_NAME:passepartout-vpnplugin>")
 set(PASSEPARTOUT_TUNNEL_FILE "$<TARGET_FILE_NAME:passepartout-tunnel>")
+set(PASSEPARTOUT_TUNNEL_HOST_FILE "$<TARGET_FILE_NAME:passepartout-tunnel-host>")
 add_subdirectory(plugin)
 add_subdirectory(manager)
 

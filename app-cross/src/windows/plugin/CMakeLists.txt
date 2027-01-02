@@ -1,18 +1,18 @@
-add_executable(passepartout-tunnel WIN32 Main.cc)
+add_executable(passepartout-tunnel-host WIN32 Main.cc)
 option(PASSEPARTOUT_BUILD_WAIT_FOR_DEBUGGER "Wait up to 30 seconds for a debugger before VPN plugin initialization (Debug only)" OFF)
 if(PASSEPARTOUT_BUILD_WAIT_FOR_DEBUGGER)
-    target_compile_definitions(passepartout-tunnel PRIVATE $<$<CONFIG:Debug>:PASSEPARTOUT_BUILD_WAIT_FOR_DEBUGGER>)
+    target_compile_definitions(passepartout-tunnel-host PRIVATE $<$<CONFIG:Debug>:PASSEPARTOUT_BUILD_WAIT_FOR_DEBUGGER>)
 endif()
 
 option(PASSEPARTOUT_BUILD_NOP_PLUGIN "Use the Windows no-op VPN plugin for lifecycle testing" OFF)
-add_library(passepartout-vpnplugin SHARED "plugin.def")
+add_library(passepartout-tunnel SHARED "plugin.def")
 if(PASSEPARTOUT_BUILD_NOP_PLUGIN)
-    target_sources(passepartout-vpnplugin PRIVATE "PluginNOP.cc")
+    target_sources(passepartout-tunnel PRIVATE "PluginNOP.cc")
 else()
-    target_sources(passepartout-vpnplugin PRIVATE "Plugin.cc")
-    target_link_partout_runtime(passepartout-vpnplugin)
+    target_sources(passepartout-tunnel PRIVATE "Plugin.cc")
+    target_link_partout_runtime(passepartout-tunnel)
 endif()
-foreach(PLUGIN_TARGET IN ITEMS passepartout-vpnplugin passepartout-tunnel)
+foreach(PLUGIN_TARGET IN ITEMS passepartout-tunnel passepartout-tunnel-host)
     set_target_properties(${PLUGIN_TARGET} PROPERTIES
         CXX_STANDARD 20
         CXX_STANDARD_REQUIRED ON
@@ -23,9 +23,9 @@ foreach(PLUGIN_TARGET IN ITEMS passepartout-vpnplugin passepartout-tunnel)
     # Restrict the VPN components to the app API family. The manager uses desktop Win32 APIs.
     target_compile_definitions(${PLUGIN_TARGET} PRIVATE WINAPI_FAMILY=WINAPI_FAMILY_APP)
 endforeach()
-target_compile_options(passepartout-vpnplugin PRIVATE /utf-8)
-target_link_options(passepartout-vpnplugin PRIVATE /OPT:REF)
-set_target_properties(passepartout-vpnplugin PROPERTIES
+target_compile_options(passepartout-tunnel PRIVATE /utf-8)
+target_link_options(passepartout-tunnel PRIVATE /OPT:REF)
+set_target_properties(passepartout-tunnel PROPERTIES
     PREFIX ""
 )
 
@@ -36,10 +36,10 @@ get_filename_component(PLUGIN_STORE_LIB_DIR
 if(NOT EXISTS "${PLUGIN_STORE_LIB_DIR}/msvcrt.lib")
     message(FATAL_ERROR "MSVC AppContainer libraries are missing: ${PLUGIN_STORE_LIB_DIR}")
 endif()
-target_link_directories(passepartout-vpnplugin BEFORE PRIVATE "${PLUGIN_STORE_LIB_DIR}")
+target_link_directories(passepartout-tunnel BEFORE PRIVATE "${PLUGIN_STORE_LIB_DIR}")
 
-add_dependencies(passepartout-tunnel passepartout-vpnplugin)
-install(TARGETS passepartout-tunnel passepartout-vpnplugin
+add_dependencies(passepartout-tunnel-host passepartout-tunnel)
+install(TARGETS passepartout-tunnel-host passepartout-tunnel
     RUNTIME DESTINATION .
 )
 
@@ -47,6 +47,6 @@ configure_file("PackageConstants.h.in"
     "${PROJECT_BINARY_DIR}/PackageConstants.h.in" @ONLY)
 file(GENERATE OUTPUT "${PROJECT_BINARY_DIR}/generated/$<CONFIG>/PackageConstants.h"
     INPUT "${PROJECT_BINARY_DIR}/PackageConstants.h.in")
-foreach(target IN ITEMS passepartout-tunnel passepartout-vpnplugin)
+foreach(target IN ITEMS passepartout-tunnel-host passepartout-tunnel)
     target_include_directories(${target} PRIVATE "${PROJECT_BINARY_DIR}/generated/$<CONFIG>")
 endforeach()

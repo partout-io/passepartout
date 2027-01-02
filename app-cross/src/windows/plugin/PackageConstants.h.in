@@ -10,6 +10,6 @@ inline constexpr wchar_t PreferencesKey[] = L"AppPreferences";
 inline constexpr char ProfilesDirectory[] = "Local";
 inline constexpr char LogsDirectory[] = "logs";
 inline constexpr wchar_t BackgroundTask[] = L"@PASSEPARTOUT_BACKGROUND_TASK_CPP@";
-inline constexpr wchar_t PluginFile[] = L"@PASSEPARTOUT_PLUGIN_FILE@";
+inline constexpr wchar_t PluginFile[] = L"@PASSEPARTOUT_TUNNEL_FILE@";
 }
 }

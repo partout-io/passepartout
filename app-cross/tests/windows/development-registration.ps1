@@ -54,7 +54,7 @@ try {
     AssertRejected { GetNextDevelopmentVersion '3.12.9.65535' @() }
     AssertRejected { GetNextDevelopmentVersion '0.1.0.65535' @() }
 
-    [IO.File]::WriteAllText($manifestPath, '<Path>passepartout-vpnchannel.dll</Path>')
+    [IO.File]::WriteAllText($manifestPath, '<Path>passepartout-vpnplugin.dll</Path>')
     $oldHash = (Get-FileHash $manifestPath -Algorithm SHA256).Hash
     AssertEqual (TestRegistrationReceipt $receiptPath $oldHash $temporary) $false
     $receipt = @{ ManifestHash = $oldHash; InstallDirectory = $temporary } | ConvertTo-Json
@@ -64,7 +64,7 @@ try {
 
     # A same-version DLL rename must invalidate reuse even if the manifest on
     # disk has already been overwritten and Windows still reports Status=Ok.
-    [IO.File]::WriteAllText($manifestPath, '<Path>passepartout-vpnplugin.dll</Path>')
+    [IO.File]::WriteAllText($manifestPath, '<Path>passepartout-tunnel.dll</Path>')
     $newHash = (Get-FileHash $manifestPath -Algorithm SHA256).Hash
     AssertEqual (TestRegistrationReceipt $receiptPath $newHash $temporary) $false
     [IO.File]::WriteAllText($receiptPath, '{}')

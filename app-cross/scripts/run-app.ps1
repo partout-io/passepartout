@@ -46,9 +46,9 @@ function AssertFrontendClosed {
 function StopPlugin {
     param([string]$InstallDirectory)
     $hostPath = [System.IO.Path]::GetFullPath(
-        (Join-Path $InstallDirectory "passepartout-tunnel.exe"))
+        (Join-Path $InstallDirectory "passepartout-tunnel-host.exe"))
 
-    foreach ($hostProcess in @(Get-Process -Name "passepartout-tunnel" -ErrorAction SilentlyContinue)) {
+    foreach ($hostProcess in @(Get-Process -Name "passepartout-tunnel-host" -ErrorAction SilentlyContinue)) {
         try {
             if ($hostProcess.HasExited) { continue }
             $processPath = $hostProcess.Path
