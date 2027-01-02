@@ -16,7 +16,7 @@ public:
     LogFlusher(const char *fileName, std::chrono::seconds interval) noexcept : interval_(interval) {
         try {
             const auto local = winrt::Windows::Storage::ApplicationData::Current().LocalFolder().Path();
-            path_ = winrt::to_string(local) + "\\" APP_LOGS_DIRECTORY "\\" + fileName;
+            path_ = winrt::to_string(local) + "\\" APP_LOG_DIRECTORY "\\" + fileName;
         } catch (...) {
             // Unavailable storage must not prevent startup.
         }
