@@ -80,6 +80,7 @@ set(CORE_SOURCES
 )
 if(WIN32)
     list(APPEND CORE_SOURCES
+        src/business/platform/WindowsTunnel.cc
         src/business/platform/WindowsHttpClient.cc
         src/context/platform/WindowsIssueHandoff.cc
     )

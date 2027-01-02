@@ -5,19 +5,22 @@
 #include <ws2tcpip.h>
 #include <iphlpapi.h>
 #include <netioapi.h>
-#include "Tunnel.h"
-#include "../shared/ProfileConfiguration.h"
+#include "WindowsTunnel.h"
+#include "shared/ProfileConfiguration.h"
 #include <partout/shared/Log.h>
 #include <partout/models/TunnelSnapshotEnvironment.h>
+#include <partout/shared/PartoutError.h>
 #include <condition_variable>
+#include <exception>
 #include <limits>
+#include <system_error>
 #include <utility>
-#include "shared/Errors.h"
-#include "VpnProfiles.h"
+#include "frontend/VpnProfiles.h"
 #include <winrt/Windows.ApplicationModel.h>
 #include <winrt/Windows.Networking.Vpn.h>
 
-namespace Passepartout::Agent {
+namespace Passepartout::Windows {
+using Agent::VpnProfiles;
 using winrt::Windows::ApplicationModel::Package;
 using Code = Partout::Models::PartoutErrorCode;
 using Profile = Partout::Models::TaggedProfile;
@@ -37,6 +40,44 @@ std::optional<Partout::Models::TunnelSnapshotEnvironment> InterfaceEnvironment(c
     result.dataCount.sent = static_cast<int64_t>(row.OutOctets);
     result.dataCount.received = static_cast<int64_t>(row.InOctets);
     return result;
+}
+
+Partout::PartoutError FromException(std::exception_ptr reason) {
+    try {
+        if (reason) std::rethrow_exception(reason);
+    } catch (const Partout::PartoutError &error) {
+        if (error.Code().value == Code::unhandled && error.reason)
+            return FromException(error.reason);
+        return error;
+    } catch (const winrt::hresult_error &error) {
+        switch (error.code().value) {
+            case E_ACCESSDENIED:
+                // Keep a portable permission condition and the original HRESULT cause.
+                try {
+                    std::throw_with_nested(std::system_error(std::make_error_code(std::errc::permission_denied)));
+                } catch (...) {
+                    return Partout::PartoutError::FromCurrentException();
+                }
+            case E_ABORT:
+            case HRESULT_FROM_WIN32(ERROR_CANCELLED):
+                return Partout::PartoutError({Code::operationCancelled}, {}, reason);
+            case HRESULT_FROM_WIN32(ERROR_TIMEOUT):
+                return Partout::PartoutError({Code::timeout}, {}, reason);
+            case E_INVALIDARG:
+                return Partout::PartoutError({Code::invalidValue}, {}, reason);
+            case E_OUTOFMEMORY:
+                return Partout::PartoutError({Code::outOfMemory}, {}, reason);
+            case E_NOTIMPL:
+                return Partout::PartoutError({Code::requiredImplementation}, {}, reason);
+            default:
+                return Partout::PartoutError({Code::ioFailure}, {}, reason);
+        }
+    } catch (...) {}
+    return Partout::PartoutError::FromException(reason);
+}
+
+Partout::PartoutError FromCurrentException() {
+    return FromException(std::current_exception());
 }
 
 void LogObservationError(const char *stage, const Partout::PartoutError &error, const char *id = nullptr) {
@@ -91,7 +132,7 @@ struct Tunnel::Notifications final {
         try {
             native.Wait(operation);
         } catch (...) {
-            error = Partout::WinRT::FromCurrentException();
+            error = FromCurrentException();
         }
         lock.lock();
         --pending;
@@ -141,7 +182,7 @@ void Tunnel::Subscribe(Handler handler) try {
     });
 } catch (...) {
     handler_ = {};
-    throw Partout::WinRT::FromCurrentException();
+    throw FromCurrentException();
 }
 
 void Tunnel::Unsubscribe() {
@@ -159,7 +200,7 @@ void Tunnel::Publish(Deadline deadline, bool initial) {
         if (!initial && std::chrono::steady_clock::now() >= deadline) return;
         Publish(VpnProfiles(package_family_, deadline), initial);
     } catch (...) {
-        const auto error = Partout::WinRT::FromCurrentException();
+        const auto error = FromCurrentException();
         LogObservationError(initial ? "initial observation" : "observation refresh", error);
         // A refresh timeout leaves the subscriber's last observation intact.
         if (!initial && error.Code().value == Code::timeout) return;
@@ -237,7 +278,7 @@ std::optional<Partout::BaseTunnel::Observation> Tunnel::Read(const VpnProfiles &
             snapshot.environment = InterfaceEnvironment(profile.ProfileName());
         update.snapshots.push_back(std::move(snapshot));
     } catch (...) {
-        auto error = Partout::WinRT::FromCurrentException();
+        auto error = FromCurrentException();
         LogObservationError("profile snapshot", error, id.c_str());
         update.errors.emplace(id, std::move(error));
     }
@@ -274,7 +315,7 @@ void Tunnel::Validate(const Profile &candidate, const std::vector<Profile> &prof
             throw Partout::PartoutError({Code::conflict});
     }
 } catch (...) {
-    throw Partout::WinRT::FromCurrentException();
+    throw FromCurrentException();
 }
 
 void Tunnel::Prepare(const std::vector<Profile> &) {}
@@ -288,7 +329,7 @@ void Tunnel::Save(const Profile &profile) {
         VpnProfiles native(package_family_, deadline);
         SelectProfile(native, profile);
     } catch (...) {
-        const auto error = Partout::WinRT::FromCurrentException();
+        const auto error = FromCurrentException();
         if (error.Code().value != Code::timeout) Publish(deadline);
         throw error;
     }
@@ -345,7 +386,7 @@ void Tunnel::Connect(const Profile &profile, std::optional<Partout::TunnelCreden
         PublishTransition(profile.id, Partout::Models::TunnelStatus::activating);
         notifications_->Wait(lock, native, operation, notifications_->pending_connects);
     } catch (...) {
-        const auto error = Partout::WinRT::FromCurrentException();
+        const auto error = FromCurrentException();
         if (error.Code().value != Code::timeout) Publish(deadline);
         throw error;
     }
@@ -372,7 +413,7 @@ void Tunnel::Disconnect(const std::string &id) {
         PublishTransition(id, Partout::Models::TunnelStatus::deactivating);
         notifications_->Wait(lock, native, operation, notifications_->pending_disconnects);
     } catch (...) {
-        const auto error = Partout::WinRT::FromCurrentException();
+        const auto error = FromCurrentException();
         if (error.Code().value != Code::timeout) Publish(deadline);
         throw error;
     }
@@ -390,7 +431,7 @@ void Tunnel::Remove(const std::string &id) {
         }
         store_.Clear(id);
     } catch (...) {
-        const auto error = Partout::WinRT::FromCurrentException();
+        const auto error = FromCurrentException();
         if (error.Code().value != Code::timeout) Publish(deadline);
         throw error;
     }
@@ -403,7 +444,7 @@ std::optional<Partout::TunnelEnvironment> Tunnel::Environment(const std::string 
     if (SelectedProfileId(native) != id) return {};
     return store_.Environment(id);
 } catch (...) {
-    throw Partout::WinRT::FromCurrentException();
+    throw FromCurrentException();
 }
 
 std::map<std::string, Partout::TunnelEnvironment> Tunnel::AllEnvironments() const try {
@@ -414,6 +455,6 @@ std::map<std::string, Partout::TunnelEnvironment> Tunnel::AllEnvironments() cons
         result.emplace(*id, store_.Environment(*id));
     return result;
 } catch (...) {
-    throw Partout::WinRT::FromCurrentException();
+    throw FromCurrentException();
 }
 }

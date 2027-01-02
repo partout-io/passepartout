@@ -9,7 +9,7 @@
 #include <partout/shared/Runtime.h>
 #ifdef _WIN32
 #include "../business/platform/WindowsHttpClient.h"
-#include "frontend/Tunnel.h"
+#include "../business/platform/WindowsTunnel.h"
 #else
 #include "../business/strategy/OfflineHttpClient.h"
 #endif
@@ -49,7 +49,7 @@ std::unique_ptr<HttpClient> MakeHttpClient([[maybe_unused]] const Models::AppCon
 std::unique_ptr<Partout::BaseTunnel> MakeTunnel([[maybe_unused]] bool demo, [[maybe_unused]] const CrossConstantsType &constants) {
     if (demo) return std::make_unique<Partout::FakeTunnel>();
 #ifdef _WIN32
-    return std::make_unique<Passepartout::Agent::Tunnel>(
+    return std::make_unique<Passepartout::Windows::Tunnel>(
         std::nullopt, constants.app.name, constants.tunnel.server_uri, constants.app.name, true
     );
 #else

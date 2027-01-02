@@ -181,7 +181,7 @@ private:
             const auto profile = Passepartout::ProfileConfiguration::Decode(channel.Configuration().CustomField());
             Partout::Log::AppendInfo(
                 LoadingProfileFormat,
-                Partout::Log::LogsPrivateData() ? ProfileIdLength : ShortProfileIdLength,
+                ProfileIdLength,
                 profile.id.c_str()
             );
             return Passepartout::Profiles::WithoutUnimplementedFeatures(

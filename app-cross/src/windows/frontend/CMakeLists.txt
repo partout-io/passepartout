@@ -7,7 +7,8 @@ target_compile_options(passepartout-frontend PRIVATE /utf-8)
 target_link_libraries(passepartout-frontend PRIVATE user32 advapi32)
 # The standalone manifest test builds only the entry point without Partout.
 if(TARGET Partout::Platform)
-    windows_add_frontend_sources(passepartout-frontend)
+    target_sources(passepartout-frontend PRIVATE VpnProfiles.cc ../shared/Apartment.cc ../shared/ProfileConfiguration.cc)
+    target_link_libraries(passepartout-frontend PRIVATE Partout::Platform)
 endif()
 
 install(TARGETS passepartout-frontend RUNTIME DESTINATION .)

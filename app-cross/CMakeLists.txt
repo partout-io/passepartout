@@ -92,14 +92,6 @@ endfunction()
 
 include("cmake/identity.cmake")
 
-if(WIN32)
-    option(PASSEPARTOUT_TEST_AGENT "Test the Windows VPN agent" OFF)
-    if(PASSEPARTOUT_TEST_AGENT)
-        enable_testing()
-        windows_add_tunnel_tests()
-    endif()
-endif()
-
 if(PASSEPARTOUT_BUILD_WX)
     add_subdirectory(wx)
     if(PASSEPARTOUT_TEST_UI)

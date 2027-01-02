@@ -119,7 +119,7 @@ AppContext::AppContext(
         AppLog::Append(
             AppLog::Level::info,
             AppLog::Category::core,
-            demo ? "Application mode: demo (FakeTunnel)" : "Application mode: normal (Passepartout::Agent::Tunnel)"
+            demo ? "Application mode: demo (FakeTunnel)" : "Application mode: normal (Passepartout::Windows::Tunnel)"
         );
     } catch (...) {
         executor_.RequestStop();

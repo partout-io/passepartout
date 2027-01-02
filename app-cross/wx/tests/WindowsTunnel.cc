@@ -2,8 +2,9 @@
 //
 // SPDX-License-Identifier: GPL-3.0
 
-#include "frontend/Tunnel.h"
-#include "../../src/windows/shared/ProfileConfiguration.h"
+#include "business/platform/WindowsTunnel.h"
+#include "Support.h"
+#include "shared/ProfileConfiguration.h"
 #include <chrono>
 #include <condition_variable>
 #include <functional>
@@ -59,7 +60,7 @@ void ExpectError(Code code, const std::function<void()> &operation) {
 // The STA deliberately prevents access to Windows VPN management. No test
 // creates or modifies a real registration.
 void TestSubscription() {
-    Passepartout::Agent::Tunnel backend(L"TestPackage_family", "Test VPN", "https://localhost", "tests", true);
+    Passepartout::Windows::Tunnel backend(L"TestPackage_family", "Test VPN", "https://localhost", "tests", true);
     Partout::BaseTunnel &tunnel = backend;
     const auto caller = std::this_thread::get_id();
     unsigned deliveries = 0;
@@ -99,7 +100,7 @@ void TestPolling() {
     std::mutex mutex;
     std::condition_variable changed;
     unsigned deliveries = 0;
-    Passepartout::Agent::Tunnel tunnel(L"TestPackage_family", "Test VPN", "https://localhost", "tests");
+    Passepartout::Windows::Tunnel tunnel(L"TestPackage_family", "Test VPN", "https://localhost", "tests");
     tunnel.Subscribe([&](auto) {
         std::lock_guard lock(mutex);
         ++deliveries;
@@ -117,7 +118,7 @@ void TestPolling() {
 
 void TestTunnelValidation() {
     ExpectError({Code::invalidValue}, [] {
-        Passepartout::Agent::Tunnel tunnel(L"TestPackage_family", "", "https://localhost", "tests");
+        Passepartout::Windows::Tunnel tunnel(L"TestPackage_family", "", "https://localhost", "tests");
     });
     Partout::Models::TaggedProfile profile{};
     profile.id = "a";
@@ -125,7 +126,7 @@ void TestTunnelValidation() {
     auto duplicate = profile;
     duplicate.id = "b";
     duplicate.name = "office";
-    Passepartout::Agent::Tunnel tunnel(L"TestPackage_family", "Test VPN", "https://localhost", "tests");
+    Passepartout::Windows::Tunnel tunnel(L"TestPackage_family", "Test VPN", "https://localhost", "tests");
     ExpectError({Code::conflict}, [&] { tunnel.Validate(duplicate, {profile}); });
     auto renamed = profile;
     renamed.name = "OFFICE";
@@ -150,7 +151,8 @@ void TestTunnelValidation() {
 }
 
 int main() {
-    static_assert(std::is_final_v<Passepartout::Agent::Tunnel>);
+    InitializeTests();
+    static_assert(std::is_final_v<Passepartout::Windows::Tunnel>);
     winrt::init_apartment(winrt::apartment_type::single_threaded);
     TestProfileConfiguration();
     TestSubscription();

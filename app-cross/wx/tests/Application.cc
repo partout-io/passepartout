@@ -30,7 +30,7 @@
 #include <new>
 #ifdef _WIN32
 #include <objbase.h>
-#include "frontend/Tunnel.h"
+#include "business/platform/WindowsTunnel.h"
 #endif
 #ifdef _MSC_VER
 #include <crtdbg.h>
@@ -1289,7 +1289,7 @@ int main() {
             return Example(text == "test configuration" ? ImportedId : BatchId, name);
         };
 #ifdef _WIN32
-        auto validation_tunnel = std::make_unique<Passepartout::Agent::Tunnel>(
+        auto validation_tunnel = std::make_unique<Passepartout::Windows::Tunnel>(
             L"TestPackage_family", frontend.app.name, frontend.tunnel.server_uri, frontend.app.name
         );
 #else

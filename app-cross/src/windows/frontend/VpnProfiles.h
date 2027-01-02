@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #pragma once
-#include "shared/Helpers.h"
+#include "../shared/Apartment.h"
 #include <partout/shared/TunnelCredentials.h>
 #include <winrt/Windows.Networking.Vpn.h>
 #include <chrono>
@@ -38,7 +38,7 @@ private:
     template <typename Async> auto WaitForResult(const Async &operation) const -> decltype(operation.GetResults());
 
     const std::chrono::steady_clock::time_point deadline_;
-    Partout::WinRT::Apartment apartment_;
+    WinRT::Apartment apartment_;
     const winrt::hstring package_family_;
     winrt::Windows::Networking::Vpn::VpnManagementAgent agent_;
     std::vector<winrt::hstring> other_names_;

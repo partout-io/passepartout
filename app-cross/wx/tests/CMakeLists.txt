@@ -21,10 +21,6 @@ add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../../../partout" partout)
 
 enable_testing()
 
-if(WIN32)
-    windows_add_tunnel_tests()
-endif()
-
 include("../../cmake/identity.cmake")
 include("../cmake/core.cmake")
 
@@ -45,11 +41,18 @@ target_link_libraries(passepartout-settings-test PRIVATE passepartout-core)
 add_executable(passepartout-activation-test Activation.cc
     ../src/platform/FileActivationInbox.cc)
 target_link_libraries(passepartout-activation-test PRIVATE passepartout-core)
+set(TEST_NAMES models application editor settings activation)
+if(WIN32)
+    add_executable(passepartout-windows-tunnel-test WindowsTunnel.cc)
+    target_include_directories(passepartout-windows-tunnel-test PRIVATE ../../src/windows)
+    target_link_libraries(passepartout-windows-tunnel-test PRIVATE passepartout-core)
+    list(APPEND TEST_NAMES windows-tunnel)
+endif()
 
 # UI implementation tests require the frontend toolkit and are excluded here.
 
 # Keep assertions enabled in every build configuration.
-foreach(TEST_NAME IN ITEMS models application editor settings activation)
+foreach(TEST_NAME IN LISTS TEST_NAMES)
     set(TEST_TARGET passepartout-${TEST_NAME}-test)
     if(MSVC)
         target_compile_options(${TEST_TARGET} PRIVATE /utf-8
@@ -64,7 +67,6 @@ foreach(TEST_NAME IN ITEMS models application editor settings activation)
 endforeach()
 
 if(WIN32)
-    target_include_directories(passepartout-application-test PRIVATE ../../src/windows)
     # Compile adapters without wxWidgets independently of the desktop application.
     # WindowsURLLauncher owns a wxWindow and is compiled with the application.
     add_library(passepartout-windows-integration-check OBJECT

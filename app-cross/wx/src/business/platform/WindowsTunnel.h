@@ -13,6 +13,9 @@
 
 namespace Passepartout::Agent {
 class VpnProfiles;
+}
+
+namespace Passepartout::Windows {
 
 // Native connection waits release the mutex so polling and disconnection can proceed.
 class Tunnel final : public Partout::BaseTunnel {
@@ -43,15 +46,15 @@ public:
 private:
     using Deadline = std::chrono::steady_clock::time_point;
     void RequireIdle() const;
-    std::optional<std::string> SelectedProfileId(const VpnProfiles &native) const;
-    void SelectProfile(VpnProfiles &native, const Partout::Models::TaggedProfile &profile) const;
-    void DisconnectBeforeConnect(std::unique_lock<std::mutex> &lock, VpnProfiles &native,
+    std::optional<std::string> SelectedProfileId(const Agent::VpnProfiles &native) const;
+    void SelectProfile(Agent::VpnProfiles &native, const Partout::Models::TaggedProfile &profile) const;
+    void DisconnectBeforeConnect(std::unique_lock<std::mutex> &lock, Agent::VpnProfiles &native,
                                  const std::string &target);
     void Publish(Deadline deadline, bool initial = false);
-    void Publish(const VpnProfiles &profiles, bool initial = false);
+    void Publish(const Agent::VpnProfiles &profiles, bool initial = false);
     void PublishTransition(const std::string &id, Partout::Models::TunnelStatus::eTunnelStatus status);
     void Deliver(std::optional<Observation> update);
-    std::optional<Observation> Read(const VpnProfiles &profiles, bool initial);
+    std::optional<Observation> Read(const Agent::VpnProfiles &profiles, bool initial);
 
     const std::wstring package_family_;
     const std::string profile_name_;
