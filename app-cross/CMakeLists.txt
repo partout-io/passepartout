@@ -2,9 +2,11 @@ cmake_minimum_required(VERSION 3.28)
 project(Passepartout LANGUAGES C CXX)
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
+# Options
 option(PASSEPARTOUT_BUILD_WX "Build the wxWidgets desktop application" OFF)
-set(PASSEPARTOUT_APP_ICON "${CMAKE_CURRENT_SOURCE_DIR}/logo.png")
 
+# Globals
+set(PASSEPARTOUT_APP_ICON "${CMAKE_CURRENT_SOURCE_DIR}/logo.png")
 if(NOT PASSEPARTOUT_BUILD_OUTPUT)
     set(PASSEPARTOUT_BUILD_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}")
 endif()
@@ -20,13 +22,7 @@ set(PP_BUILD_USE_OPENVPN ON)
 set(PP_BUILD_USE_WIREGUARD ON)
 set(PP_BUILD_USE_OPENSSL ON)
 set(PP_BUILD_USE_MBEDTLS ON)
-
-if(PASSEPARTOUT_BUILD_WX)
-    set(PP_BUILD_CPP_RUNTIME ON)
-endif()
-
 if(WIN32)
-    include(cmake/windows.cmake)
     set(PP_BUILD_WINRT ON)
     # Use native crypto (BCrypt + MbedTLS).
     set(PP_BUILD_USE_OPENSSL OFF)
@@ -34,14 +30,20 @@ elseif(UNIX AND NOT APPLE AND NOT ANDROID)
     # Stick to OpenSSL, normally available.
     set(PP_BUILD_USE_MBEDTLS OFF)
 endif()
-
+if(PASSEPARTOUT_BUILD_WX)
+    set(PP_BUILD_CPP_RUNTIME ON)
+endif()
 add_subdirectory(../partout partout)
 
 # App and plugin runtime outputs share the selected directory.
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${PASSEPARTOUT_BUILD_OUTPUT}")
 
-# Runtime linkage shared by the app, POSIX tunnel, and Windows plugin.
-# The Windows tunnel host loads its plugin without linking Partout directly.
+# Platform configuration
+if(WIN32)
+    include(cmake/windows.cmake)
+endif()
+
+# Runtime linkage shared by all targets.
 function(target_link_partout_runtime target)
     target_link_libraries(${target} PRIVATE Partout::Partout)
     if(APPLE)
@@ -63,17 +65,18 @@ function(target_link_partout_runtime target)
     endif()
 endfunction()
 
+# Native apps
 include(cmake/identity.cmake)
+if(WIN32)
+    add_subdirectory(src/windows)
+else()
+    add_subdirectory(src/posix)
+endif()
 
+# Legacy wxWidgets app
 if(PASSEPARTOUT_BUILD_WX)
     add_subdirectory(wx)
     if(PASSEPARTOUT_TEST_UI)
         enable_testing()
     endif()
-endif()
-
-if(WIN32)
-    add_subdirectory(src/windows)
-else()
-    add_subdirectory(src/posix)
 endif()
