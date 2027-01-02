@@ -18,7 +18,7 @@ project(Passepartout LANGUAGES C CXX)
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
 # Application options and output layout
-option(PASSEPARTOUT_BUILD_APP "Build app executable" OFF)
+option(PASSEPARTOUT_BUILD_WX "Build the wxWidgets desktop application" OFF)
 set(PASSEPARTOUT_APP_ICON "${CMAKE_CURRENT_SOURCE_DIR}/logo.png")
 
 if(NOT PASSEPARTOUT_BUILD_OUTPUT)
@@ -34,7 +34,7 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/../cmake/prebuilts.cmake")
 
 # Partout configuration
 set(PP_BUILD_OUTPUT "${PASSEPARTOUT_BUILD_OUTPUT}")
-if(PASSEPARTOUT_BUILD_APP)
+if(PASSEPARTOUT_BUILD_WX)
     set(PP_BUILD_CPP_RUNTIME ON)
 endif()
 if(WIN32)
@@ -50,9 +50,9 @@ if(WIN32)
     set(CMAKE_MSVC_RUNTIME_CHECKS "")
 
     # Installation prerequisites must run before Partout installs its DLLs.
-    if(NOT PASSEPARTOUT_BUILD_APP)
+    if(NOT PASSEPARTOUT_BUILD_WX)
         install(CODE [[
-            message(FATAL_ERROR "Windows installations require app and plugin. Configure with PASSEPARTOUT_BUILD_APP=ON.")
+            message(FATAL_ERROR "Windows installations require app and plugin. Configure with PASSEPARTOUT_BUILD_WX=ON.")
         ]])
     endif()
 
@@ -78,90 +78,36 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${PASSEPARTOUT_BUILD_OUTPUT}")
 # The Windows tunnel host loads its plugin without linking Partout directly.
 function(target_link_partout_runtime target)
     target_link_libraries(${target} PRIVATE Partout::Partout)
-    if(LINUX)
+    if(APPLE)
+        set_target_properties(${target} PROPERTIES
+            MACOSX_RPATH ON
+            BUILD_WITH_INSTALL_RPATH TRUE
+            INSTALL_RPATH "@loader_path"
+            INSTALL_NAME_DIR "@rpath"
+        )
+    elseif(LINUX)
+        set_target_properties(${target} PROPERTIES
+            BUILD_RPATH "$ORIGIN"
+            INSTALL_RPATH "$ORIGIN"
+            SKIP_BUILD_RPATH OFF
+        )
         target_link_options(${target} PRIVATE
             "LINKER:-rpath-link,${PP_BUILD_OUTPUT}/wg-go/lib"
         )
     endif()
 endfunction()
 
-# Desktop application (optional)
-if(PASSEPARTOUT_BUILD_APP)
-    include("cmake/core.cmake")
-    add_executable(passepartout ${APP_SOURCES})
-    target_link_partout_runtime(passepartout)
-    target_link_libraries(passepartout PRIVATE passepartout-core)
-
-    # Embed the package logo so desktop icons do not depend on runtime file paths.
-    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${PASSEPARTOUT_APP_ICON}")
-    file(READ "${PASSEPARTOUT_APP_ICON}" APP_ICON_HEX HEX)
-    string(REGEX REPLACE "(..)" "0x\\1," APP_ICON_BYTES "${APP_ICON_HEX}")
-    configure_file("src/app/ui/theme/AppIconResource.h.in"
-        "${CMAKE_CURRENT_BINARY_DIR}/generated/AppIconResource.h" @ONLY)
-
-    # Load wxWidgets only for the desktop application.
-    include("cmake/wx.cmake")
-    target_precompile_headers(passepartout PRIVATE <wx/wx.h> <partout/shared/Json.h>)
-
-    option(PASSEPARTOUT_TEST_UI "Build native wxWidgets presentation regression tests" OFF)
+if(WIN32)
+    include("cmake/identity.cmake")
+endif()
+if(PASSEPARTOUT_BUILD_WX)
+    add_subdirectory(wx)
     if(PASSEPARTOUT_TEST_UI)
-        add_executable(passepartout-ui-test
-            src/app/ui/app/ProfileListView.cc
-            src/app/ui/extensions/StateObserver.cc
-            tests/ThemeDetails.cc tests/ErrorPipeline.cc tests/ObservableFixture.cc
-            src/app/ui/platform/Presentation.cc src/app/ui/settings/SettingsView.cc src/app/ui/diagnostics/IssueReportView.cc
-            src/app/ui/profile/ModuleDetailView.cc src/app/ui/profile/modules/DNSView.cc
-            src/app/ui/profile/modules/IPView.cc src/app/ui/profile/modules/HTTPProxyView.cc
-            src/app/ui/profile/modules/OpenVPNView.cc src/app/ui/profile/modules/WireGuardView.cc
-            src/app/ui/theme/Theme.cc src/app/ui/theme/ThemeList.cc
-            src/app/ui/theme/ThemeDetailView.cc src/app/ui/theme/ThemeLongContent.cc
-            src/app/ui/theme/ThemeButtonRow.cc src/app/ui/theme/ThemeModal.cc
-            src/app/ui/theme/ThemeContentLink.cc src/app/ui/extensions/Models+UI.cc
-            src/app/strings/Strings.cc)
-        target_compile_features(passepartout-ui-test PRIVATE cxx_std_17)
-        target_link_libraries(passepartout-ui-test PRIVATE passepartout-core)
-        if(MSVC)
-            target_compile_options(passepartout-ui-test PRIVATE /utf-8)
-        endif()
-        target_include_directories(passepartout-ui-test PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
-        if(WIN32)
-            target_sources(passepartout-ui-test PRIVATE src/app/ui/platform/WindowsURLLauncher.cc)
-            target_link_windows_wxwidgets(passepartout-ui-test)
-            windows_copy_runtime_dlls(passepartout-ui-test)
-        else()
-            target_link_system_wxwidgets(passepartout-ui-test)
-        endif()
         enable_testing()
-        add_test(NAME passepartout-ui COMMAND passepartout-ui-test)
-        set_tests_properties(passepartout-ui PROPERTIES TIMEOUT 60)
-    endif()
-
-
-    if(APPLE)
-        set_target_properties(passepartout PROPERTIES
-            MACOSX_BUNDLE TRUE
-            MACOSX_BUNDLE_BUNDLE_NAME "Passepartout"
-            MACOSX_BUNDLE_GUI_IDENTIFIER "io.partout.passepartout.cross"
-        )
-    endif()
-
-    install(TARGETS passepartout
-        RUNTIME DESTINATION .
-        BUNDLE DESTINATION .
-    )
-    if(APPLE)
-        # Bundle the installed Partout runtime and wxWidgets dependencies.
-        install(CODE [[
-            include(BundleUtilities)
-            fixup_bundle("${CMAKE_INSTALL_PREFIX}/passepartout.app" ""
-                "${CMAKE_INSTALL_PREFIX};$<TARGET_PROPERTY:wxWidgets::wxWidgets,INTERFACE_LINK_DIRECTORIES>")
-        ]])
     endif()
 endif()
 
 if(WIN32)
-    # The plugin also needs shared storage in tunnel-only builds.
-    include("cmake/shared.cmake")
     add_subdirectory(src/windows)
 else()
     add_subdirectory(src/posix)

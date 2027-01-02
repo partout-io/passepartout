@@ -1,0 +1,72 @@
+// SPDX-FileCopyrightText: 2026 Davide De Rosa
+//
+// SPDX-License-Identifier: GPL-3.0
+
+#include "ContextExtensions.h"
+#include "CrossConstants.h"
+#include "../business/extensions/AppConstantsExtensions.h"
+#include <partout/frontend/FakeTunnel.h>
+#include <partout/shared/Runtime.h>
+#ifdef _WIN32
+#include "../business/platform/WindowsHttpClient.h"
+#include <partout/winrt/Tunnel.h>
+#else
+#include "../business/strategy/OfflineHttpClient.h"
+#endif
+
+namespace Passepartout {
+#ifdef _WIN32
+bool ReviewIssue(const std::string &recipient_address, const Models::Issue &issue, const CrossConstantsType &constants);
+#endif
+
+Models::Platform::ePlatform ApplicationPlatform() {
+#ifdef _WIN32
+    return Models::Platform::windows;
+#else
+    return Models::Platform::unixLike;
+#endif
+}
+
+Profile ImportProfile(const std::string &text, const std::string &name, const std::optional<std::string> &passphrase) {
+    std::optional<Partout::Models::ModuleImportContext> context;
+    if (passphrase) {
+        Partout::Models::ModuleImportContextOpenVpn options;
+        options.passphrase = passphrase;
+        context = options;
+    }
+    return Partout::Runtime::ImportProfile(text, name, {}, context);
+}
+
+std::unique_ptr<HttpClient> MakeHttpClient([[maybe_unused]] const Models::AppConstants &constants) {
+#ifdef _WIN32
+    return std::make_unique<Windows::HttpClient>(Constants::HTTPTimeout(constants.url));
+#else
+    // FIXME: ###, Implement on .unixLike and remove the corresponding [[maybe_unused]] attributes.
+    return std::make_unique<OfflineHttpClient>();
+#endif
+}
+
+std::unique_ptr<Partout::BaseTunnel> MakeTunnel([[maybe_unused]] bool demo, [[maybe_unused]] const CrossConstantsType &constants) {
+    if (demo) return std::make_unique<Partout::FakeTunnel>();
+#ifdef _WIN32
+    return std::make_unique<Partout::WinRT::Tunnel>(
+        std::nullopt, constants.app.name, constants.tunnel.server_uri, constants.app.name, true
+    );
+#else
+    // FIXME: ###, Implement on .unixLike and remove the corresponding [[maybe_unused]] attributes.
+    return std::make_unique<Partout::FakeTunnel>();
+#endif
+}
+
+bool ReportIssue(
+    [[maybe_unused]] const std::string &recipient, [[maybe_unused]] const Models::Issue &issue,
+    [[maybe_unused]] const CrossConstantsType &constants
+) {
+#ifdef _WIN32
+    return ReviewIssue(recipient, issue, constants);
+#else
+    // FIXME: ###, Implement on .unixLike and remove the corresponding [[maybe_unused]] attributes.
+    return false;
+#endif
+}
+}

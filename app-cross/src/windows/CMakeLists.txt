@@ -1,13 +1,3 @@
-# Desktop executable properties and optional debug symbols.
-if(PASSEPARTOUT_BUILD_APP)
-    set_target_properties(passepartout PROPERTIES WIN32_EXECUTABLE ON)
-    windows_configure_winrt(passepartout)
-    target_compile_options(passepartout PRIVATE /utf-8)
-    install(FILES "$<TARGET_PDB_FILE:passepartout>"
-        DESTINATION . CONFIGURATIONS Debug RelWithDebInfo OPTIONAL
-    )
-endif()
-
 # Package configuration and identity shared by generated artifacts.
 set(PASSEPARTOUT_NAME "Passepartout")
 set(PASSEPARTOUT_TUNNEL_NAME "${PASSEPARTOUT_NAME}Tunnel")
@@ -25,7 +15,7 @@ if(NOT PASSEPARTOUT_PACKAGE_VERSION MATCHES "^[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+$
     message(FATAL_ERROR "PASSEPARTOUT_PACKAGE_VERSION must be a four-part numeric version")
 endif()
 # Escape presentation/identity strings for XML and the generated C++ header.
-foreach(name IN ITEMS DISPLAY_NAME TUNNEL_NAME PACKAGE_DESCRIPTION PACKAGE_NAME APPLICATION_ID
+foreach(name IN ITEMS NAME DISPLAY_NAME TUNNEL_NAME PACKAGE_DESCRIPTION PACKAGE_NAME APPLICATION_ID
         PACKAGE_PUBLISHER_DISPLAY_NAME BACKGROUND_TASK PACKAGE_LOGO PACKAGE_PUBLISHER)
     set(value "${PASSEPARTOUT_${name}}")
     string(REPLACE "&" "&amp;" value "${value}")
@@ -43,7 +33,7 @@ set(PASSEPARTOUT_PLUGIN_FILE "$<TARGET_FILE_NAME:passepartout-vpnplugin>")
 set(PASSEPARTOUT_TUNNEL_FILE "$<TARGET_FILE_NAME:passepartout-tunnel>")
 add_subdirectory(plugin)
 
-if(NOT PASSEPARTOUT_BUILD_APP)
+if(NOT PASSEPARTOUT_BUILD_WX)
     return()
 endif()
 

@@ -18,9 +18,9 @@ def main():
     for script in (
         'app-cross/ci/check-cmake-files.py',
         'app-android/scripts/import-apple-strings.py',
-        'app-cross/scripts/import-apple-strings.py',
+        'app-cross/wx/scripts/import-apple-strings.py',
         'app-android/tests/string_generation.py',
-        'app-cross/tests/string_generation.py',
+        'app-cross/wx/tests/string_generation.py',
     ):
         print(f'Running {script}', flush=True)
         result = subprocess.run([sys.executable, '-B', script], cwd=ROOT)

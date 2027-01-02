@@ -8,8 +8,8 @@
 #include <stdexcept>
 #include <string>
 
-#include "../../shared/context/ThreadContext.h"
 #include <windows.h>
+#include <wrl/wrappers/corewrappers.h>
 #include <appmodel.h>
 #include <winstring.h>
 #include <winrt/Windows.ApplicationModel.Core.h>
@@ -69,7 +69,8 @@ using namespace winrt::Windows::Foundation;
 
 static int RunHost() {
     try {
-        const Passepartout::ThreadContext context(Passepartout::ThreadContext::Mode::worker);
+        Microsoft::WRL::Wrappers::RoInitializeWrapper apartment(RO_INIT_MULTITHREADED);
+        winrt::check_hresult(static_cast<HRESULT>(apartment));
         winrt::Windows::ApplicationModel::Core::CoreApplication::RunWithActivationFactories(
             winrt::make<PluginFactories>());
         return 0;
