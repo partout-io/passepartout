@@ -5,12 +5,17 @@ enable_testing()
 
 if(WIN32)
     enable_language(CXX)
+    set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
     include(../cmake/windows.cmake)
+
+    add_subdirectory(../../partout partout)
 
     add_executable(passepartout-profile-configuration-test
         windows/ProfileConfiguration.cc ../src/windows/shared/ProfileConfiguration.cc)
     target_compile_options(passepartout-profile-configuration-test PRIVATE /utf-8 /UNDEBUG)
     windows_configure_winrt(passepartout-profile-configuration-test)
+    target_link_libraries(passepartout-profile-configuration-test PRIVATE Partout::Core)
+    windows_copy_runtime_dlls(passepartout-profile-configuration-test)
     add_test(NAME passepartout-profile-configuration COMMAND passepartout-profile-configuration-test)
 
     find_program(TEST_POWERSHELL NAMES powershell.exe REQUIRED)

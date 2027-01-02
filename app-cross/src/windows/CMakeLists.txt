@@ -21,6 +21,7 @@ add_subdirectory(tunnel)
 add_subdirectory(frontend)
 
 # Full application package: desktop activation, MSIX manifest, and assets.
+windows_architecture(PASSEPARTOUT_WINDOWS_ARCH)
 set(PASSEPARTOUT_FRONTEND_FILE "$<TARGET_FILE_NAME:passepartout-frontend>")
 
 configure_file("AppxManifest.xml.in"

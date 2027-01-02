@@ -1,13 +1,10 @@
 cmake_minimum_required(VERSION 3.28)
-if(POLICY CMP0184)
-    cmake_policy(SET CMP0184 NEW)
-endif()
-# Standalone tests always use the DLL runtime, even with a toolchain override.
-set(CMAKE_MSVC_RUNTIME_LIBRARY MultiThreadedDLL)
-set(CMAKE_MSVC_RUNTIME_CHECKS "")
-include(../../cmake/windows.cmake)
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 project(PassepartoutTests LANGUAGES CXX)
+
+if(WIN32)
+    include(../../cmake/windows.cmake)
+endif()
 
 # Dependencies: link application tests against the shared Partout library.
 set(PP_BUILD_LIBRARY ON)
