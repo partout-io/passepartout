@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "PackageConstants.h"
-#include <windows.h>
+#include "ui/MainView.h"
 
 int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
     DWORD sandboxed = 0;
@@ -14,6 +14,5 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
         OutputDebugStringW(L"Warning: Passepartout is running outside AppContainer.\n");
     }
 
-    using namespace Passepartout::PackageConstants;
-    return MessageBoxW(nullptr, VersionText, AppName, MB_OK) ? 0 : 1;
+    return MainViewRun(instance, Passepartout::PackageConstants::AppName, show);
 }

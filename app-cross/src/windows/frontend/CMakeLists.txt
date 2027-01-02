@@ -1,5 +1,7 @@
 add_executable(passepartout-frontend WIN32
     Main.cc
+    ui/MainView.c
+    ui/ProfileListView.c
     Frontend.manifest
     VpnProfiles.cc
     ../shared/ProfileConfiguration.cc
@@ -9,7 +11,7 @@ windows_configure_appcontainer(passepartout-frontend)
 
 target_include_directories(passepartout-frontend PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 target_compile_options(passepartout-frontend PRIVATE /utf-8)
-target_link_libraries(passepartout-frontend PRIVATE Partout::Core user32 advapi32)
+target_link_libraries(passepartout-frontend PRIVATE Partout::Core user32 advapi32 comctl32)
 
 install(TARGETS passepartout-frontend RUNTIME DESTINATION .)
 install(FILES "$<TARGET_PDB_FILE:passepartout-frontend>"
