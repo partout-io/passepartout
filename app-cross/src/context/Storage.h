@@ -12,6 +12,9 @@ namespace Models {
 struct AppConstants;
 }
 
+#ifdef _WIN32
+bool IsPackaged();
+#endif
 std::filesystem::path DataRoot(std::filesystem::path fallback = {});
 std::filesystem::path TemporaryDirectory();
 

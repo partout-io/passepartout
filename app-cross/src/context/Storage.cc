@@ -14,7 +14,7 @@
 #include <appmodel.h>
 #include <winrt/Windows.Storage.h>
 
-namespace {
+namespace Passepartout {
 bool IsPackaged() {
     UINT32 length = 0;
     const auto status = GetCurrentPackageFullName(&length, nullptr);
