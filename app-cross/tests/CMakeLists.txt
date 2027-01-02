@@ -6,11 +6,11 @@ project(PassepartoutTests LANGUAGES CXX)
 set(PP_BUILD_LIBRARY ON)
 set(PP_BUILD_CPP_RUNTIME ON)
 set(PP_TEST_CPP_RUNTIME OFF)
-add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../../../partout" partout)
+add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../../partout" partout)
 
 enable_testing()
 
-include("../../../cmake/identity.cmake")
+include("../../cmake/identity.cmake")
 include("../cmake/core.cmake")
 
 # Keep generated C++ warning-clean in the standalone regression build.

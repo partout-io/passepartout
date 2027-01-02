@@ -61,12 +61,12 @@ endfunction()
 # Platform-specific targets
 include(../cmake/identity.cmake)
 if(UNIX)
-    add_subdirectory(src/posix)
+    add_subdirectory(src/tunnel)
 endif()
 
 # Legacy wxWidgets app
 if(PASSEPARTOUT_BUILD_WX)
-    add_subdirectory(wx)
+    add_subdirectory(src)
     if(PASSEPARTOUT_TEST_UI)
         enable_testing()
     endif()

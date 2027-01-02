@@ -31,7 +31,7 @@ def main():
         'kotlin': parent / 'app-android/app/src/main/kotlin/com/algoritmico/passepartout/models',
     }
     if args.include_wx:
-        roots['cpp'] = parent / 'app-cross/wx/src/models'
+        roots['cpp'] = parent / 'app-cross/src/models'
     golden = json.loads((parent / 'ci/codegen-golden.json').read_text())
     schema = (parent / 'scripts/openapi.yaml').read_text()
     with tempfile.TemporaryDirectory(prefix='parent-codegen-') as temp:
