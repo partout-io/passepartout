@@ -13,7 +13,6 @@ VersionView::VersionView(wxWindow *parent, VersionObservable &version, const Cro
 )
     : ThemeDetailView(parent, Presentation::Centered) {
     const auto name = wxString::FromUTF8(app.name);
-    Logo();
     Section(name);
     Message(wxString::FromUTF8(app.version_number));
     auto author = Localized(StringKey::ViewsVersionExtra);

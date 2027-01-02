@@ -128,8 +128,6 @@ MainView::MainView(AppContext &context, bool demo)
         }
     });
     Bind(wxEVT_TIMER, &MainView::PollPicker, this, picker_timer_.GetId());
-    const auto icon = Theme::AppIcon(this);
-    if (icon.IsOk()) SetIcon(icon);
     SetMinSize(FromDIP(wxSize(640, 360)));
     SetSize(FromDIP(wxSize(720, 480)));
     Centre();

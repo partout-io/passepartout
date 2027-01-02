@@ -7,7 +7,7 @@ if(NOT WIN32)
 endif()
 
 # Resources and output paths.
-set(PASSEPARTOUT_APP_ICON "${CMAKE_CURRENT_SOURCE_DIR}/../resources/logo.png")
+set(PASSEPARTOUT_APP_ICON "${CMAKE_CURRENT_SOURCE_DIR}/src/frontend/logo.png")
 if(NOT PASSEPARTOUT_BUILD_OUTPUT)
     set(PASSEPARTOUT_BUILD_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}")
 endif()

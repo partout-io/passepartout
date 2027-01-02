@@ -308,10 +308,4 @@ void ThemeDetailView::Message(const wxString &text, TextStyle style) {
     layout_->Add(label, 0, wxEXPAND | wxLEFT | wxRIGHT, Theme::Spacing(this, Theme::Space::Columns));
     layout_->AddSpacer(Theme::Spacing(this, Theme::Space::SectionContent));
 }
-
-void ThemeDetailView::Logo() {
-    const auto icon = Theme::AppIcon(this, 64);
-    if (icon.IsOk()) layout_->Add(new wxStaticBitmap(this, wxID_ANY, wxBitmap(icon)),
-        0, wxALIGN_CENTER | wxALL, Theme::Spacing(this));
-}
 }
