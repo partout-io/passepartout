@@ -9,7 +9,6 @@ if(WIN32)
 
     add_executable(passepartout-profile-configuration-test
         windows/ProfileConfiguration.cc ../src/windows/shared/ProfileConfiguration.cc)
-    target_compile_features(passepartout-profile-configuration-test PRIVATE cxx_std_20)
     target_compile_options(passepartout-profile-configuration-test PRIVATE /utf-8 /UNDEBUG)
     windows_configure_winrt(passepartout-profile-configuration-test)
     add_test(NAME passepartout-profile-configuration COMMAND passepartout-profile-configuration-test)

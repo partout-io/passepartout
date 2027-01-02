@@ -65,6 +65,5 @@ if(WIN32)
         ../src/context/platform/WindowsIssueHandoff.cc)
     target_link_libraries(passepartout-windows-integration-check PRIVATE
         passepartout-core Partout::Headers)
-    target_compile_features(passepartout-windows-integration-check PRIVATE cxx_std_20)
     windows_configure_msvc_cpp(passepartout-windows-integration-check)
 endif()

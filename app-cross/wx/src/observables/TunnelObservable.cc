@@ -75,9 +75,9 @@ void TunnelObservable::Post(std::function<void()> operation, std::optional<std::
         for (auto &info : snapshot_.tunnels) info.lastErrorCode.reset();
     }
     changes.Emit();
-    std::erase_if(tasks_, [](const auto &task) {
+    tasks_.erase(std::remove_if(tasks_.begin(), tasks_.end(), [](const auto &task) {
         return task.wait_for(std::chrono::seconds(0)) == std::future_status::ready;
-    });
+    }), tasks_.end());
     try {
         tasks_.push_back(std::async(std::launch::async, [this, operation = std::move(operation), connecting_id] {
             subscription_.wait();

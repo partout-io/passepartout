@@ -27,7 +27,6 @@ target_link_libraries(passepartout-core
     PUBLIC passepartout-identity passepartout-models Threads::Threads
     PRIVATE Partout::Headers)
 if(WIN32)
-    target_compile_features(passepartout-core PUBLIC cxx_std_20)
     target_link_libraries(passepartout-core PRIVATE ole32 windowsapp runtimeobject)
 endif()
 target_include_directories(passepartout-core PUBLIC "${CMAKE_CURRENT_LIST_DIR}/../src"
