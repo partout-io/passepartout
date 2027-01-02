@@ -15,7 +15,7 @@ function(windows_configure_msvc_cpp target)
 endfunction()
 
 function(windows_configure_winrt target)
-    target_compile_features(${target} PRIVATE cxx_std_17)
+    target_compile_features(${target} PRIVATE cxx_std_20)
     target_compile_definitions(${target} PRIVATE NOMINMAX)
     target_compile_options(${target} PRIVATE /EHsc /permissive-)
     target_link_libraries(${target} PRIVATE windowsapp runtimeobject)
