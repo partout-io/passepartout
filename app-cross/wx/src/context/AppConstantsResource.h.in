@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #pragma once
-// Shared by the desktop app and VPN plugin.
 namespace Passepartout {
 inline constexpr const char AppConstantsResource[] = R"AppConstants(@APP_CONSTANTS_JSON@)AppConstants";
 }

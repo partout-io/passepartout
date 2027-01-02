@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "PackageConstants.h"
-#include "AppConstantsResource.h"
 #include "UnimplementedFeatures.h"
 #include <partout/shared/Json.h>
 #include <partout/shared/Log.h>
@@ -13,7 +12,6 @@
 #include <string>
 #include <string_view>
 #include <utility>
-#include <vector>
 
 #include <windows.h>
 #include <winstring.h>
@@ -146,16 +144,17 @@ struct VpnPlugin : winrt::implements<VpnPlugin, winrt::Windows::Networking::Vpn:
 
 private:
     static Runtime CreateRuntime() {
-        const auto constants = Partout::Json::Parse(Passepartout::AppConstantsResource);
         const auto data = ApplicationData::Current();
         const std::filesystem::path local{data.LocalFolder().Path().c_str()};
-        const auto directory = local / constants.At("containers").At("local").Get<std::string>();
-        const auto log = constants.At("log");
-        auto options = Partout::Models::LogOptions::FromJson(log.At("options"));
-        options.format = log.At("format").At("tunnel").Get<std::string>();
+        const auto directory = local / Passepartout::PackageConstants::ProfilesDirectory;
+        auto options = Partout::Log::DefaultOptions();
+        options.format = "%t - %c %m";
+        options.maxLevel = {Partout::Models::LogLevel::info};
+        options.maxSize = 500000;
+        options.maxAge = 86400;
         try {
-            const auto filename = log.At("filenames").At("tunnel").Get<std::string>();
-            Partout::Log::Configure(local / Passepartout::PackageConstants::LogsDirectory / filename, options, false);
+            const auto log = local / Passepartout::PackageConstants::LogsDirectory / "tunnel.txt";
+            Partout::Log::Configure(log, options, false);
         } catch (...) {
             // An unavailable log file must not prevent VPN startup.
         }
@@ -164,8 +163,7 @@ private:
         daemon_options.cancels_unrecoverable = true;
         daemon_options.cache_dir = winrt::to_string(data.TemporaryFolder().Path());
         daemon_options.crypto = Partout::Runtime::CryptoBackend::Native;
-        const auto servers = constants.At("tunnel").At("dnsFallbackServers").Get<std::vector<std::string>>();
-        const auto load_controller_options = [servers, default_level = options.maxLevel] {
+        const auto load_controller_options = [default_level = options.maxLevel] {
             const auto values = ApplicationData::Current().LocalSettings().Values();
             const auto &key = Passepartout::PackageConstants::PreferencesKey;
             auto preferences = Partout::Json::Parse("{}");
@@ -181,7 +179,7 @@ private:
                 // Logging is optional during startup.
             }
             Partout::Models::TunnelControllerOptions controller{};
-            if (preferences.Value("dnsFallsBack", true)) controller.dnsFallbackServers = servers;
+            if (preferences.Value("dnsFallsBack", true)) controller.dnsFallbackServers = {"1.1.1.1", "1.0.0.1"};
             return controller;
         };
         const auto load_profile = [directory](const std::string &id) {
