@@ -4,7 +4,7 @@
 
 #include "PackageConstants.h"
 
-#include <sstream>
+#include <cwchar>
 #include <stdexcept>
 #include <string>
 
@@ -72,11 +72,11 @@ static int RunHost() {
             winrt::make<PluginFactories>());
         return 0;
     } catch (winrt::hresult_error const &error) {
-        std::wostringstream message;
-        message << L"VPN host failed (0x" << std::hex
-                << static_cast<unsigned long>(error.code().value) << L"): "
-                << error.message().c_str() << L"\n";
-        OutputDebugStringW(message.str().c_str());
+        wchar_t prefix[32];
+        swprintf_s(prefix, L"VPN host failed (0x%lx): ", static_cast<unsigned long>(error.code().value));
+        OutputDebugStringW(prefix);
+        OutputDebugStringW(error.message().c_str());
+        OutputDebugStringW(L"\n");
     } catch (std::exception const &error) {
         OutputDebugStringA(error.what());
         OutputDebugStringA("\n");
