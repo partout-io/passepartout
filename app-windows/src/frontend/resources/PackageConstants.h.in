@@ -1,0 +1,7 @@
+// SPDX-FileCopyrightText: 2027 Davide De Rosa
+//
+// SPDX-License-Identifier: GPL-3.0
+
+#define APP_NAME "@PASSEPARTOUT_NAME_CPP@"
+#define APP_VERSION "@PASSEPARTOUT_APP_VERSION@"
+#define APP_BUILD "@PASSEPARTOUT_APP_BUILD@"

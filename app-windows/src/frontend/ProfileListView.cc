@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "ProfileListView.h"
-#include "Strings.h"
+#include "resources/Resources.h"
 
 namespace Passepartout {
 HWND ProfileListView::Create(HWND parent) {
@@ -16,16 +16,16 @@ int ProfileListView::OnCreate(LPCREATESTRUCT) {
     constexpr DWORD List = WS_TABSTOP | LVS_REPORT | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER;
     constexpr DWORD Child = WS_CHILD | WS_VISIBLE;
     constexpr DWORD Icon = WS_CHILD | SS_CENTER | SS_CENTERIMAGE;
-    if (!magnifier_.Create(m_hWnd, rcDefault, Strings::SearchIcon, Icon | WS_VISIBLE) ||
-        !clear_.Create(m_hWnd, rcDefault, Strings::ClearIcon, Icon | SS_NOTIFY, 0, ClearId) ||
+    if (!magnifier_.Create(m_hWnd, rcDefault, Localized(IDS_SEARCH_ICON).c_str(), Icon | WS_VISIBLE) ||
+        !clear_.Create(m_hWnd, rcDefault, Localized(IDS_CLEAR_ICON).c_str(), Icon | SS_NOTIFY, 0, ClearId) ||
         !search_.Create(m_hWnd, rcDefault, nullptr, Child | WS_TABSTOP | WS_CLIPSIBLINGS | ES_AUTOHSCROLL,
                         WS_EX_CLIENTEDGE, SearchId) ||
-        !list_.Create(m_hWnd, rcDefault, Strings::Profiles, Child | List, WS_EX_CLIENTEDGE, ListId)) return -1;
+        !list_.Create(m_hWnd, rcDefault, Localized(IDS_PROFILES).c_str(), Child | List, WS_EX_CLIENTEDGE, ListId)) return -1;
 
-    search_.SetCueBannerText(Strings::Search, TRUE);
+    search_.SetCueBannerText(Localized(IDS_SEARCH).c_str(), TRUE);
     list_.SetExtendedListViewStyle(LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER);
-    if (list_.InsertColumn(0, Strings::Name, LVCFMT_LEFT, 230) == -1 ||
-        list_.InsertColumn(1, Strings::Status, LVCFMT_LEFT, 140) == -1 ||
+    if (list_.InsertColumn(0, Localized(IDS_NAME).c_str(), LVCFMT_LEFT, 230) == -1 ||
+        list_.InsertColumn(1, Localized(IDS_STATUS).c_str(), LVCFMT_LEFT, 140) == -1 ||
         list_.InsertColumn(2, L"", LVCFMT_LEFT, 190) == -1) return -1;
 
     names_ = {L"Home", L"Office", L"Travel", L"London", L"Tokyo"};
@@ -38,7 +38,7 @@ void ProfileListView::UpdateFont(HFONT font, int dpi) {
     list_.SetFont(font);
     LOGFONT metrics{};
     if (::GetObject(font, sizeof(metrics), &metrics)) {
-        wcscpy_s(metrics.lfFaceName, Strings::IconFont);
+        LoadStringW(GetModuleHandleW(nullptr), IDS_ICON_FONT, metrics.lfFaceName, ARRAYSIZE(metrics.lfFaceName));
         WTL::CFont icons;
         icons.CreateFontIndirect(&metrics);
         magnifier_.SetFont(icons);
@@ -131,9 +131,9 @@ void ProfileListView::RenderRows() {
 
 LRESULT ProfileListView::OnEmptyMarkup(int, LPNMHDR notification, BOOL &) {
     auto *empty = reinterpret_cast<NMLVEMPTYMARKUP *>(notification);
-    const wchar_t *message = names_.empty() ? Strings::NoProfiles : Strings::NoMatches;
+    UINT message = names_.empty() ? IDS_NO_PROFILES : IDS_NO_MATCHES;
     empty->dwFlags = EMF_CENTERED;
-    wcscpy_s(empty->szMarkup, message);
+    LoadStringW(GetModuleHandleW(nullptr), message, empty->szMarkup, ARRAYSIZE(empty->szMarkup));
     return TRUE;
 }
 } // namespace Passepartout

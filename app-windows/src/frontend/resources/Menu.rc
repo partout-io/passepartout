@@ -1,0 +1,22 @@
+// SPDX-FileCopyrightText: 2027 Davide De Rosa
+//
+// SPDX-License-Identifier: GPL-3.0
+
+// Each locale defines the captions before including this template.
+IDR_MAIN MENU
+BEGIN
+    POPUP MENU_FILE
+    BEGIN
+        MENUITEM MENU_IMPORT, IDM_IMPORT, GRAYED
+        MENUITEM MENU_SETTINGS, IDM_SETTINGS, GRAYED
+        MENUITEM SEPARATOR
+        MENUITEM MENU_EXIT, IDM_EXIT
+    END
+    MENUITEM MENU_HELP, IDM_HELP, GRAYED
+END
+
+#undef MENU_FILE
+#undef MENU_IMPORT
+#undef MENU_SETTINGS
+#undef MENU_EXIT
+#undef MENU_HELP

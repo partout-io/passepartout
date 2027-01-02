@@ -3,8 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "MainView.h"
-#include "Strings.h"
-#include <string>
+#include <vector>
 
 namespace Passepartout {
 namespace {
@@ -15,12 +14,35 @@ std::wstring KeyName(UINT key) {
     const int length = GetKeyNameTextW(bits, name, ARRAYSIZE(name));
     return std::wstring(name, length);
 }
+
+void AppendShortcutLabels(WTL::CMenu &menu, WTL::CAcceleratorHandle accelerators) {
+    std::vector<ACCEL> shortcuts(accelerators.GetEntriesCount());
+    const int count = accelerators.CopyAcceleratorTable(shortcuts.data(), static_cast<int>(shortcuts.size()));
+    for (int i = 0; i < count; ++i) {
+        const auto &shortcut = shortcuts[i];
+        MENUITEMINFOW item{sizeof(item)};
+        item.fMask = MIIM_STRING;
+        if (!menu.GetMenuItemInfo(shortcut.cmd, FALSE, &item)) continue;
+        std::wstring text(item.cch, L'\0');
+        item.dwTypeData = text.data();
+        ++item.cch;
+        if (!menu.GetMenuItemInfo(shortcut.cmd, FALSE, &item)) continue;
+        text += L'\t';
+        if (shortcut.fVirt & FCONTROL) text += KeyName(VK_CONTROL) + L'+';
+        if (shortcut.fVirt & FALT) text += KeyName(VK_MENU) + L'+';
+        if (shortcut.fVirt & FSHIFT) text += KeyName(VK_SHIFT) + L'+';
+        if (shortcut.fVirt & FVIRTKEY) text += KeyName(shortcut.key);
+        else text += static_cast<wchar_t>(shortcut.key);
+        item.dwTypeData = text.data();
+        menu.SetMenuItemInfo(shortcut.cmd, FALSE, &item);
+    }
+}
 } // namespace
 
-int MainView::Run(const wchar_t *title, int show) {
+int MainView::Run(int show) {
     const int dpi = static_cast<int>(GetDpiForSystem());
     RECT bounds{0, 0, MulDiv(720, dpi, USER_DEFAULT_SCREEN_DPI), MulDiv(480, dpi, USER_DEFAULT_SCREEN_DPI)};
-    if (!Create(nullptr, bounds, title, WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN)) return ERROR_CANNOT_MAKE;
+    if (!Create(nullptr, bounds, Localized(IDS_APP_NAME).c_str(), WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN)) return ERROR_CANNOT_MAKE;
     CenterWindow();
     ShowWindow(show);
     // Packaged activation can override the first ShowWindow with SW_HIDE.
@@ -32,41 +54,16 @@ int MainView::Run(const wchar_t *title, int show) {
 }
 
 int MainView::OnCreate(LPCREATESTRUCT) {
-    ACCEL shortcuts[] = {
-        {FVIRTKEY | FCONTROL, 'O', ImportId},
-        {FVIRTKEY | FCONTROL, VK_OEM_COMMA, SettingsId},
-        {FVIRTKEY | FCONTROL, 'Q', ExitId},
-    };
-    if (!accelerators_.CreateAcceleratorTable(shortcuts, ARRAYSIZE(shortcuts))) return -1;
-
-    WTL::CMenu menu, file;
-    menu.CreateMenu();
-    file.CreatePopupMenu();
-    const auto append = [&](UINT flags, WORD id, const wchar_t *label) {
-        std::wstring text(label);
-        for (const auto &shortcut : shortcuts) {
-            if (shortcut.cmd != id) continue;
-            text += L'\t';
-            if (shortcut.fVirt & FCONTROL) text += KeyName(VK_CONTROL) + L'+';
-            if (shortcut.fVirt & FALT) text += KeyName(VK_MENU) + L'+';
-            if (shortcut.fVirt & FSHIFT) text += KeyName(VK_SHIFT) + L'+';
-            text += KeyName(shortcut.key);
-            break;
-        }
-        file.AppendMenu(flags, id, text.c_str());
-    };
-    append(MF_GRAYED, ImportId, Strings::ImportFile);
-    append(MF_GRAYED, SettingsId, Strings::Settings);
-    file.AppendMenu(MF_SEPARATOR);
-    append(MF_STRING, ExitId, Strings::Exit);
-    menu.AppendMenu(MF_POPUP, file.Detach(), Strings::FileMenu);
-    menu.AppendMenu(MF_GRAYED, HelpId, Strings::HelpMenu);
-    SetMenu(menu.Detach());
+    WTL::CMenu menu;
+    if (!menu.LoadMenu(IDR_MAIN) || !accelerators_.LoadAccelerators(IDR_MAIN)) return -1;
+    AppendShortcutLabels(menu, accelerators_);
+    if (!SetMenu(menu)) return -1;
+    menu.Detach();
 
     constexpr DWORD Child = WS_CHILD | WS_VISIBLE;
     if (!profiles_.Create(m_hWnd) ||
-        !import_.Create(m_hWnd, rcDefault, Strings::ImportFile, Child | WS_DISABLED) ||
-        !remove_.Create(m_hWnd, rcDefault, Strings::DeleteProfile, Child | WS_DISABLED)) return -1;
+        !import_.Create(m_hWnd, rcDefault, Localized(IDS_IMPORT_FILE).c_str(), Child | WS_DISABLED) ||
+        !remove_.Create(m_hWnd, rcDefault, Localized(IDS_DELETE_PROFILE).c_str(), Child | WS_DISABLED)) return -1;
     UpdateFonts();
     return 0;
 }

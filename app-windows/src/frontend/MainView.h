@@ -4,17 +4,18 @@
 
 #pragma once
 #include "ProfileListView.h"
+#include "resources/Resources.h"
 
 namespace Passepartout {
 class MainView final : public ATL::CWindowImpl<MainView>, public WTL::CMessageFilter {
 public:
     DECLARE_WND_CLASS_EX(L"Passepartout.MainView", 0, COLOR_BTNFACE)
 
-    int Run(const wchar_t *title, int show);
+    int Run(int show);
 
     BEGIN_MSG_MAP(MainView)
         MSG_WM_CREATE(OnCreate)
-        COMMAND_ID_HANDLER(ExitId, OnExit)
+        COMMAND_ID_HANDLER(IDM_EXIT, OnExit)
         MSG_WM_SIZE(OnSize)
         MSG_WM_SETFOCUS(OnSetFocus)
         MSG_WM_GETMINMAXINFO(OnGetMinMaxInfo)
@@ -23,7 +24,6 @@ public:
     END_MSG_MAP()
 
 private:
-    enum { ExitId = 100, ImportId, SettingsId, HelpId };
     BOOL PreTranslateMessage(MSG *message) override;
     void UpdateFonts();
     int OnCreate(LPCREATESTRUCT);
@@ -34,7 +34,7 @@ private:
     LRESULT OnDpiChanged(UINT, WPARAM, LPARAM bounds, BOOL &);
     void OnDestroy();
 
-    WTL::CAccelerator accelerators_;
+    WTL::CAcceleratorHandle accelerators_;
     WTL::CFont font_;
     ProfileListView profiles_;
     WTL::CButton import_, remove_;

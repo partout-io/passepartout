@@ -2,17 +2,16 @@
 //
 // SPDX-License-Identifier: GPL-3.0
 
-#include "PackageConstants.h"
 #include "MainView.h"
 
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int show) {
     DWORD sandboxed = 0;
     DWORD size = 0;
     if (!GetTokenInformation(GetCurrentProcessToken(), TokenIsAppContainer, &sandboxed, sizeof(sandboxed), &size)) {
-        OutputDebugStringW(L"Warning: Unable to determine AppContainer status.\n");
+        OutputDebugStringW(Passepartout::Localized(IDS_UNKNOWN_CONTAINER).c_str());
     } else if (!sandboxed) {
-        OutputDebugStringW(L"Warning: Passepartout is running outside AppContainer.\n");
+        OutputDebugStringW(Passepartout::Localized(IDS_OUTSIDE_CONTAINER).c_str());
     }
     Passepartout::MainView window;
-    return window.Run(Passepartout::PackageConstants::AppName, show);
+    return window.Run(show);
 }
