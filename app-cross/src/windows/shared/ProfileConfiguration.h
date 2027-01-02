@@ -18,7 +18,7 @@ public:
 
 class DecodeException final : public std::exception {
 public:
-    static void ThrowIfError(const char *json);
+    static std::string PayloadOrThrow(const char *json);
     const std::optional<std::string> &Code() const noexcept { return code_; }
     const std::string &Envelope() const noexcept { return envelope_; }
     const char *what() const noexcept override { return envelope_.c_str(); }
