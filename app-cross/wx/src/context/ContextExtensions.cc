@@ -9,7 +9,6 @@
 #include <partout/shared/Runtime.h>
 #ifdef _WIN32
 #include "../business/platform/WindowsHttpClient.h"
-#include <partout/winrt/Tunnel.h>
 #else
 #include "../business/strategy/OfflineHttpClient.h"
 #endif
@@ -46,16 +45,10 @@ std::unique_ptr<HttpClient> MakeHttpClient([[maybe_unused]] const Models::AppCon
 #endif
 }
 
-std::unique_ptr<Partout::BaseTunnel> MakeTunnel([[maybe_unused]] bool demo, [[maybe_unused]] const CrossConstantsType &constants) {
+std::unique_ptr<Partout::BaseTunnel> MakeTunnel(bool demo, [[maybe_unused]] const CrossConstantsType &constants) {
     if (demo) return std::make_unique<Partout::FakeTunnel>();
-#ifdef _WIN32
-    return std::make_unique<Partout::WinRT::Tunnel>(
-        std::nullopt, constants.app.name, constants.tunnel.server_uri, constants.app.name, true
-    );
-#else
-    // FIXME: ###, Implement on .unixLike and remove the corresponding [[maybe_unused]] attributes.
+    // FIXME: ###, Implement and remove the corresponding [[maybe_unused]] attributes.
     return std::make_unique<Partout::FakeTunnel>();
-#endif
 }
 
 bool ReportIssue(

@@ -12,11 +12,7 @@ project(PassepartoutTests LANGUAGES CXX)
 # Dependencies: link application tests against the shared Partout library.
 set(PP_BUILD_LIBRARY ON)
 set(PP_BUILD_CPP_RUNTIME ON)
-if(WIN32)
-    set(PP_BUILD_WINRT ON)
-endif()
 set(PP_TEST_CPP_RUNTIME OFF)
-set(PP_TEST_WINRT_RUNTIME OFF)
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../../../partout" partout)
 
 enable_testing()
@@ -69,6 +65,5 @@ if(WIN32)
         ../src/context/platform/WindowsIssueHandoff.cc)
     target_link_libraries(passepartout-windows-integration-check PRIVATE
         passepartout-core Partout::Headers)
-    target_compile_features(passepartout-windows-integration-check PRIVATE cxx_std_20)
     windows_configure_msvc_cpp(passepartout-windows-integration-check)
 endif()

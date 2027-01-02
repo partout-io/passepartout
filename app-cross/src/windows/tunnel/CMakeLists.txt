@@ -9,14 +9,12 @@ add_library(passepartout-tunnel SHARED "tunnel.def")
 if(PASSEPARTOUT_BUILD_NOP_TUNNEL)
     target_sources(passepartout-tunnel PRIVATE "TunnelNOP.cc")
 else()
-    target_sources(passepartout-tunnel PRIVATE "Tunnel.cc")
+    target_sources(passepartout-tunnel PRIVATE "Tunnel.cc" "../shared/ProfileConfiguration.cc")
     target_link_partout_runtime(passepartout-tunnel)
 endif()
 configure_file("PackageConstants.h.in" "PackageConstants.h" @ONLY)
 foreach(TUNNEL_TARGET IN ITEMS passepartout-tunnel passepartout-tunnel-host)
     set_target_properties(${TUNNEL_TARGET} PROPERTIES
-        CXX_STANDARD 20
-        CXX_STANDARD_REQUIRED ON
         CXX_EXTENSIONS OFF
         ARCHIVE_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}"
     )

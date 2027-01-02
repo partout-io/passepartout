@@ -3,9 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "PackageConstants.h"
+#include "../shared/ProfileConfiguration.h"
 #include "UnimplementedFeatures.h"
+#include <partout/models/TaggedProfile.h>
 #include <partout/shared/Json.h>
 #include <partout/shared/Log.h>
+#include <partout/shared/PartoutError.h>
 
 #include <chrono>
 #include <filesystem>
@@ -28,43 +31,53 @@
 
 namespace {
 
-constexpr std::wstring_view BackgroundTaskClass = Passepartout::PackageConstants::BackgroundTask;
-
 using winrt::Windows::Storage::ApplicationData;
 
-// The WinRT runtime supplies the selected profile ID. Read only its object,
-// without opening the desktop repository or loading its index.
-Partout::Models::TaggedProfile ReadProfile(const std::filesystem::path &directory, const std::string &id) {
-    if (id.size() != 36 || id.find('\0') != std::string::npos) throw winrt::hresult_invalid_argument();
-    const auto guid = L"{" + winrt::to_hstring(id) + L"}";
+constexpr bool StartsImmediately = true;
+constexpr bool CancelsUnrecoverable = true;
+constexpr auto CryptoBackend = Partout::Runtime::CryptoBackend::Native;
+
+constexpr int ProfileIdLength = 36;
+constexpr int ShortProfileIdLength = 8;
+
+constexpr char LogFileName[] = "tunnel.txt";
+constexpr char LogFormat[] = "%t - %c %m";
+constexpr int MaxLogBytes = 500000;
+constexpr int MaxLogAgeSeconds = 86400;
+constexpr auto LogFlushInterval = std::chrono::seconds(1);
+constexpr auto DefaultLogLevel = Partout::Models::LogLevel::info;
+constexpr auto ExtensiveLogLevel = Partout::Models::LogLevel::debug;
+
+constexpr wchar_t PreferencesKey[] = L"AppPreferences";
+constexpr char EmptyPreferences[] = "{}";
+constexpr char ExtensiveLoggingKey[] = "extensiveLogging";
+constexpr char LogsPrivateDataKey[] = "logsPrivateData";
+constexpr char DnsFallsBackKey[] = "dnsFallsBack";
+constexpr bool DefaultExtensiveLogging = false;
+constexpr bool DefaultLogsPrivateData = false;
+constexpr bool DefaultDnsFallsBack = true;
+constexpr char PrimaryFallbackDns[] = "1.1.1.1";
+constexpr char SecondaryFallbackDns[] = "1.0.0.1";
+
+constexpr char LoadingProfileFormat[] = "Loading profile=%.*s";
+constexpr char IgnoredFeatureFormat[] = "Ignoring unimplemented feature: %s";
+constexpr char BackgroundTaskErrorFormat[] = "Background task failed: HRESULT=%ld";
+constexpr char UnknownBackgroundTaskError[] = "Background task failed with an unknown exception";
+
+Partout::Models::TaggedProfile DecodeProfile(const winrt::hstring &configuration) try {
+    const auto text = Passepartout::ProfileConfiguration::Decode(configuration);
+    auto profile = Partout::Models::TaggedProfile::FromJson(Partout::Json::Parse(text));
+    profile.Validate();
+    if (profile.id.size() != ProfileIdLength || profile.id.find('\0') != std::string::npos ||
+        profile.name.empty() || profile.name.find('\0') != std::string::npos) {
+        throw winrt::hresult_invalid_argument();
+    }
+    const auto guid = L"{" + winrt::to_hstring(profile.id) + L"}";
     GUID parsed{};
     winrt::check_hresult(CLSIDFromString(guid.c_str(), &parsed));
-
-    const auto path = directory / "objects" / (id + ".json");
-    CREATEFILE2_EXTENDED_PARAMETERS params{};
-    params.dwSize = sizeof(params);
-    params.dwFileFlags = FILE_FLAG_OPEN_REPARSE_POINT;
-    winrt::file_handle file{CreateFile2(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE,
-                                       OPEN_EXISTING, &params)};
-    if (!file) winrt::throw_last_error();
-    FILE_ATTRIBUTE_TAG_INFO info{};
-    winrt::check_bool(GetFileInformationByHandleEx(file.get(), FileAttributeTagInfo, &info, sizeof(info)));
-    if (info.FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) throw winrt::hresult_invalid_argument();
-
-    constexpr size_t MaxProfileBytes = 1024 * 1024;
-    std::string text;
-    char buffer[8192];
-    DWORD count = 0;
-    for (;;) {
-        winrt::check_bool(ReadFile(file.get(), buffer, sizeof(buffer), &count, nullptr));
-        if (!count) break;
-        if (count > MaxProfileBytes - text.size()) throw winrt::hresult_invalid_argument();
-        text.append(buffer, count);
-    }
-    if (text.find('\0') != std::string::npos) throw winrt::hresult_invalid_argument();
-    auto profile = Partout::Models::TaggedProfile::FromJson(Partout::Json::Parse(text));
-    if (profile.id != id || profile.name.empty()) throw winrt::hresult_invalid_argument();
     return profile;
+} catch (...) {
+    throw Partout::PartoutError::FromCurrentException({Partout::Models::PartoutErrorCode::decoding});
 }
 
 class LogFlusher final {
@@ -92,7 +105,7 @@ public:
                 [](auto const &) {
                     Flush();
                 },
-                std::chrono::seconds(1)
+                LogFlushInterval
             );
         } catch (...) {}
     }
@@ -146,61 +159,58 @@ private:
     static Runtime CreateRuntime() {
         const auto data = ApplicationData::Current();
         const std::filesystem::path local{data.LocalFolder().Path().c_str()};
-        const auto directory = local / Passepartout::PackageConstants::ProfilesDirectory;
         auto options = Partout::Log::DefaultOptions();
-        options.format = "%t - %c %m";
-        options.maxLevel = {Partout::Models::LogLevel::info};
-        options.maxSize = 500000;
-        options.maxAge = 86400;
+        options.format = LogFormat;
+        options.maxLevel = {DefaultLogLevel};
+        options.maxSize = MaxLogBytes;
+        options.maxAge = MaxLogAgeSeconds;
         try {
-            const auto log = local / Passepartout::PackageConstants::LogsDirectory / "tunnel.txt";
-            Partout::Log::Configure(log, options, false);
+            const auto log = local / Passepartout::PackageConstants::LogsDirectory / LogFileName;
+            Partout::Log::Configure(log, options, DefaultLogsPrivateData);
         } catch (...) {
             // An unavailable log file must not prevent VPN startup.
         }
         Partout::Runtime::DaemonOptions daemon_options{};
-        daemon_options.starts_immediately = true;
-        daemon_options.cancels_unrecoverable = true;
+        daemon_options.starts_immediately = StartsImmediately;
+        daemon_options.cancels_unrecoverable = CancelsUnrecoverable;
         daemon_options.cache_dir = winrt::to_string(data.TemporaryFolder().Path());
-        daemon_options.crypto = Partout::Runtime::CryptoBackend::Native;
+        daemon_options.crypto = CryptoBackend;
         const auto load_controller_options = [default_level = options.maxLevel] {
             const auto values = ApplicationData::Current().LocalSettings().Values();
-            const auto &key = Passepartout::PackageConstants::PreferencesKey;
-            auto preferences = Partout::Json::Parse("{}");
-            if (const auto encoded = values.TryLookup(key)) {
+            auto preferences = Partout::Json::Parse(EmptyPreferences);
+            if (const auto encoded = values.TryLookup(PreferencesKey)) {
                 preferences = Partout::Json::Parse(winrt::to_string(winrt::unbox_value<winrt::hstring>(encoded)));
             }
             auto level = default_level;
-            if (preferences.Value("extensiveLogging", false)) level = {Partout::Models::LogLevel::debug};
-            const bool private_data = preferences.Value("logsPrivateData", false);
+            if (preferences.Value(ExtensiveLoggingKey, DefaultExtensiveLogging)) level = {ExtensiveLogLevel};
+            const bool private_data = preferences.Value(LogsPrivateDataKey, DefaultLogsPrivateData);
             try {
                 Partout::Log::Update(level, private_data);
             } catch (...) {
                 // Logging is optional during startup.
             }
             Partout::Models::TunnelControllerOptions controller{};
-            if (preferences.Value("dnsFallsBack", true)) controller.dnsFallbackServers = {"1.1.1.1", "1.0.0.1"};
+            if (preferences.Value(DnsFallsBackKey, DefaultDnsFallsBack)) {
+                controller.dnsFallbackServers = {PrimaryFallbackDns, SecondaryFallbackDns};
+            }
             return controller;
         };
-        const auto load_profile = [directory](const std::string &id) {
-            try {
-                const auto profile = ReadProfile(directory, id);
-                Partout::Log::AppendInfo(
-                    "Loading profile=%.*s", Partout::Log::LogsPrivateData() ? 36 : 8, id.c_str()
-                );
-                return Passepartout::Profiles::WithoutUnimplementedFeatures(
-                    profile, [](const auto &type) {
-                        Partout::Log::AppendInfo("Ignoring unimplemented feature: %s", type.c_str());
-                    }
-                );
-            } catch (...) {
-                // Parser exceptions may contain credentials.
-                throw winrt::hresult_invalid_argument(L"Missing or invalid PartoutProfile configuration.");
-            }
+        const auto decode_profile = [](const VpnChannel &channel) {
+            const auto profile = DecodeProfile(channel.Configuration().CustomField());
+            Partout::Log::AppendInfo(
+                LoadingProfileFormat,
+                ProfileIdLength,
+                profile.id.c_str()
+            );
+            return Passepartout::Profiles::WithoutUnimplementedFeatures(
+                profile, [](const auto &type) {
+                    Partout::Log::AppendInfo(IgnoredFeatureFormat, type.c_str());
+                }
+            );
         };
         return Runtime(
             std::move(daemon_options), Passepartout::PackageConstants::AppName, load_controller_options,
-            load_profile, nullptr
+            decode_profile
         );
     }
 
@@ -216,10 +226,10 @@ struct VpnBackgroundTask : winrt::implements<VpnBackgroundTask, winrt::Windows::
             static const auto plugin = winrt::make<VpnPlugin>();
             winrt::Windows::Networking::Vpn::VpnChannel::ProcessEventAsync(plugin, task.TriggerDetails());
         } catch (winrt::hresult_error const &error) {
-            Partout::Log::AppendInfo("Background task failed: HRESULT=%ld", static_cast<long>(error.code().value));
+            Partout::Log::AppendInfo(BackgroundTaskErrorFormat, static_cast<long>(error.code().value));
             throw;
         } catch (...) {
-            Partout::Log::AppendInfo("Background task failed with an unknown exception");
+            Partout::Log::AppendInfo(UnknownBackgroundTaskError);
             throw;
         }
     }
@@ -240,7 +250,7 @@ extern "C" HRESULT __stdcall DllGetActivationFactory(HSTRING class_id, void **fa
 
     uint32_t length = 0;
     const wchar_t *raw = WindowsGetStringRawBuffer(class_id, &length);
-    if (std::wstring_view{raw, length} != BackgroundTaskClass) {
+    if (std::wstring_view{raw, length} != Passepartout::PackageConstants::BackgroundTask) {
         return CLASS_E_CLASSNOTAVAILABLE;
     }
 

@@ -24,8 +24,6 @@ using namespace winrt::Windows::ApplicationModel::Background;
 using namespace winrt::Windows::Networking;
 using namespace winrt::Windows::Networking::Vpn;
 
-constexpr std::wstring_view BackgroundTaskClass = Passepartout::PackageConstants::BackgroundTask;
-
 void TraceEntry(const char *event, void *instance) noexcept {
     SYSTEMTIME now{};
     GetLocalTime(&now);
@@ -118,7 +116,7 @@ extern "C" HRESULT __stdcall DllGetActivationFactory(HSTRING class_id, void **fa
 
     uint32_t length = 0;
     const wchar_t *raw = WindowsGetStringRawBuffer(class_id, &length);
-    if (std::wstring_view{raw, length} != BackgroundTaskClass) {
+    if (std::wstring_view{raw, length} != Passepartout::PackageConstants::BackgroundTask) {
         return CLASS_E_CLASSNOTAVAILABLE;
     }
 
