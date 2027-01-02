@@ -35,7 +35,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int show) {
     } else if (!sandboxed) {
         Log(Localized(IDS_OUTSIDE_CONTAINER));
     }
-    LogFlusher logs{"app.txt", std::chrono::seconds(5)};
+    LogFlusher logs{APP_LOG_FILE, std::chrono::seconds(5)};
     logs.Start();
     MainView window;
     return window.Run(show);

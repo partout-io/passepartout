@@ -164,7 +164,7 @@ private:
         );
     }
 
-    Passepartout::LogFlusher log_flusher_{"tunnel.txt", std::chrono::seconds(1)};
+    Passepartout::LogFlusher log_flusher_{APP_LOG_FILE, std::chrono::seconds(1)};
     Runtime runtime_ = CreateRuntime(log_flusher_);
 };
 
