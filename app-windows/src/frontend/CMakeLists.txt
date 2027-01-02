@@ -8,8 +8,9 @@ FetchContent_MakeAvailable(wtl)
 
 add_executable(passepartout-frontend WIN32
     Main.cc
-    ui/MainView.cc
-    ui/ProfileListView.cc
+    MainView.cc
+    ProfileListView.cc
+    Strings.cc
     Frontend.manifest
     VpnProfiles.cc
     ../shared/ProfileConfiguration.cc

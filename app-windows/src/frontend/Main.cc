@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "PackageConstants.h"
-#include "ui/MainView.h"
+#include "MainView.h"
 
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int show) {
     DWORD sandboxed = 0;
