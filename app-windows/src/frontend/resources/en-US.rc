@@ -24,6 +24,6 @@ BEGIN
     IDS_STATUS            "Status"
     IDS_NO_PROFILES       "No profiles"
     IDS_NO_MATCHES        "No matching profiles"
-    IDS_UNKNOWN_CONTAINER "Warning: Unable to determine AppContainer status.\n"
-    IDS_OUTSIDE_CONTAINER "Warning: " APP_NAME " is running outside AppContainer.\n"
+    IDS_UNKNOWN_CONTAINER "Warning: Unable to determine AppContainer status."
+    IDS_OUTSIDE_CONTAINER "Warning: " APP_NAME " is running outside AppContainer."
 END

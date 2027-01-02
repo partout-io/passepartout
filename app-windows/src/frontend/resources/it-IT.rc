@@ -24,6 +24,6 @@ BEGIN
     IDS_STATUS            "Stato"
     IDS_NO_PROFILES       "Nessun profilo"
     IDS_NO_MATCHES        "Nessun profilo corrispondente"
-    IDS_UNKNOWN_CONTAINER "Attenzione: impossibile determinare lo stato di AppContainer.\n"
-    IDS_OUTSIDE_CONTAINER "Attenzione: " APP_NAME " è in esecuzione al di fuori di AppContainer.\n"
+    IDS_UNKNOWN_CONTAINER "Attenzione: impossibile determinare lo stato di AppContainer."
+    IDS_OUTSIDE_CONTAINER "Attenzione: " APP_NAME " è in esecuzione al di fuori di AppContainer."
 END
