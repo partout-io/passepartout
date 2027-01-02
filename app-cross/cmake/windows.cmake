@@ -15,6 +15,7 @@ function(windows_configure_msvc_cpp target)
 endfunction()
 
 function(windows_configure_winrt target)
+    set_target_properties(${target} PROPERTIES MSVC_RUNTIME_LIBRARY MultiThreadedDLL)
     target_compile_features(${target} PRIVATE cxx_std_20)
     target_compile_definitions(${target} PRIVATE NOMINMAX)
     target_compile_options(${target} PRIVATE /EHsc /permissive-)
@@ -23,6 +24,8 @@ endfunction()
 
 function(windows_configure_appcontainer target)
     windows_configure_winrt(${target})
+    # AppContainer CRT libraries do not supply the desktop /RTC helpers.
+    set_target_properties(${target} PROPERTIES MSVC_RUNTIME_CHECKS "")
     target_compile_definitions(${target} PRIVATE UNICODE _UNICODE WINRT_LEAN_AND_MEAN)
     target_compile_options(${target} PRIVATE /W4)
     target_link_options(${target} PRIVATE /APPCONTAINER)

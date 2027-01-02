@@ -5,7 +5,6 @@ enable_testing()
 
 if(WIN32)
     enable_language(CXX)
-    set(CMAKE_MSVC_RUNTIME_LIBRARY MultiThreadedDLL)
     set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
     include(../cmake/windows.cmake)
 
