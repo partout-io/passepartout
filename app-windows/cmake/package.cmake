@@ -12,6 +12,7 @@ if(NOT PASSEPARTOUT_PACKAGE_VERSION MATCHES "^[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+$
     message(FATAL_ERROR "PASSEPARTOUT_PACKAGE_VERSION must be a four-part numeric version")
 endif()
 
+set(PASSEPARTOUT_LOGS_DIRECTORY "logs")
 set(PASSEPARTOUT_TUNNEL_NAME "${PASSEPARTOUT_NAME}Tunnel")
 set(PASSEPARTOUT_TUNNEL_TASK "${PASSEPARTOUT_TUNNEL_NAME}.BackgroundTask")
 set(PASSEPARTOUT_TUNNEL_FILE "passepartout-tunnel.dll")

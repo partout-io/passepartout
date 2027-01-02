@@ -3,10 +3,11 @@
 
 #pragma once
 
+#define APP_LOGS_DIRECTORY "@PASSEPARTOUT_LOGS_DIRECTORY_CPP@"
+
 namespace Passepartout {
 namespace PackageConstants {
 inline constexpr char AppName[] = "@PASSEPARTOUT_NAME_CPP@";
-inline constexpr char LogsDirectory[] = "logs";
 inline constexpr wchar_t BackgroundTask[] = L"@PASSEPARTOUT_TUNNEL_TASK_CPP@";
 inline constexpr wchar_t PluginFile[] = L"@PASSEPARTOUT_TUNNEL_FILE@";
 }

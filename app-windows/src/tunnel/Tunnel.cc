@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "PackageConstants.h"
+#include "../shared/LogFlusher.h"
 #include "../shared/ProfileConfiguration.h"
 #include "UnimplementedFeatures.h"
 #include <partout/models/TaggedProfile.h>
@@ -11,7 +12,6 @@
 #include <partout/shared/PartoutError.h>
 
 #include <chrono>
-#include <filesystem>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -24,7 +24,6 @@
 #include <winrt/Windows.Foundation.Collections.h>
 #include <winrt/Windows.Networking.Vpn.h>
 #include <winrt/Windows.Storage.h>
-#include <winrt/Windows.System.Threading.h>
 #include <winrt/base.h>
 
 #include <partout/winrt/VpnChannelRuntime.h>
@@ -40,11 +39,9 @@ constexpr auto CryptoBackend = Partout::Runtime::CryptoBackend::Native;
 constexpr int ProfileIdLength = 36;
 constexpr int ShortProfileIdLength = 8;
 
-constexpr char LogFileName[] = "tunnel.txt";
 constexpr char LogFormat[] = "%t - %c %m";
 constexpr int MaxLogBytes = 500000;
 constexpr int MaxLogAgeSeconds = 86400;
-constexpr auto LogFlushInterval = std::chrono::seconds(1);
 constexpr auto DefaultLogLevel = Partout::Models::LogLevel::info;
 constexpr auto ExtensiveLogLevel = Partout::Models::LogLevel::debug;
 
@@ -79,46 +76,6 @@ Partout::Models::TaggedProfile DecodeProfile(const winrt::hstring &configuration
 } catch (...) {
     throw Partout::PartoutError::FromCurrentException({Partout::Models::PartoutErrorCode::decoding});
 }
-
-class LogFlusher final {
-public:
-    LogFlusher() = default;
-    LogFlusher(const LogFlusher &) = delete;
-    LogFlusher &operator=(const LogFlusher &) = delete;
-
-    ~LogFlusher() {
-        Stop();
-    }
-
-    void Stop() noexcept {
-        try {
-            if (timer_) timer_.Cancel();
-        } catch (...) {}
-        timer_ = nullptr;
-        Flush();
-    }
-
-    void Start() noexcept {
-        if (timer_) return;
-        try {
-            timer_ = winrt::Windows::System::Threading::ThreadPoolTimer::CreatePeriodicTimer(
-                [](auto const &) {
-                    Flush();
-                },
-                LogFlushInterval
-            );
-        } catch (...) {}
-    }
-
-private:
-    static void Flush() noexcept {
-        try {
-            Partout::Log::Flush();
-        } catch (...) {}
-    }
-
-    winrt::Windows::System::Threading::ThreadPoolTimer timer_{nullptr};
-};
 
 struct VpnPlugin : winrt::implements<VpnPlugin, winrt::Windows::Networking::Vpn::IVpnPlugIn> {
     using VpnChannel = winrt::Windows::Networking::Vpn::VpnChannel;
@@ -156,17 +113,15 @@ struct VpnPlugin : winrt::implements<VpnPlugin, winrt::Windows::Networking::Vpn:
     }
 
 private:
-    static Runtime CreateRuntime() {
+    static Runtime CreateRuntime(const Passepartout::LogFlusher &logs) {
         const auto data = ApplicationData::Current();
-        const std::filesystem::path local{data.LocalFolder().Path().c_str()};
         auto options = Partout::Log::DefaultOptions();
         options.format = LogFormat;
         options.maxLevel = {DefaultLogLevel};
         options.maxSize = MaxLogBytes;
         options.maxAge = MaxLogAgeSeconds;
         try {
-            const auto log = local / Passepartout::PackageConstants::LogsDirectory / LogFileName;
-            Partout::Log::Configure(log, options, DefaultLogsPrivateData);
+            Partout::Log::Configure(winrt::to_hstring(logs.Path()).c_str(), options, DefaultLogsPrivateData);
         } catch (...) {
             // An unavailable log file must not prevent VPN startup.
         }
@@ -214,8 +169,8 @@ private:
         );
     }
 
-    LogFlusher log_flusher_;
-    Runtime runtime_ = CreateRuntime();
+    Passepartout::LogFlusher log_flusher_{"tunnel.txt", std::chrono::seconds(1)};
+    Runtime runtime_ = CreateRuntime(log_flusher_);
 };
 
 struct VpnBackgroundTask : winrt::implements<VpnBackgroundTask, winrt::Windows::ApplicationModel::Background::IBackgroundTask> {

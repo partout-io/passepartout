@@ -9,7 +9,8 @@
 namespace Passepartout {
 class MainView final : public ATL::CWindowImpl<MainView>, public WTL::CMessageFilter {
 public:
-    DECLARE_WND_CLASS_EX(L"Passepartout.MainView", 0, COLOR_BTNFACE)
+    static constexpr wchar_t ClassName[] = L"Passepartout.MainView";
+    DECLARE_WND_CLASS_EX(ClassName, 0, COLOR_BTNFACE)
 
     int Run(int show);
 

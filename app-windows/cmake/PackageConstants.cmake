@@ -9,7 +9,7 @@ foreach(name IN ITEMS DISPLAY_NAME TUNNEL_NAME PACKAGE_DESCRIPTION PACKAGE_NAME 
 endforeach()
 
 # Escape strings for the generated C++ headers.
-foreach(name IN ITEMS NAME TUNNEL_TASK)
+foreach(name IN ITEMS NAME LOGS_DIRECTORY TUNNEL_TASK)
     set(value "${PASSEPARTOUT_${name}}")
     string(REPLACE "\\" "\\\\" value "${value}")
     string(REPLACE "\"" "\\\"" value "${value}")
