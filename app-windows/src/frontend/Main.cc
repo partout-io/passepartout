@@ -5,7 +5,7 @@
 #include "PackageConstants.h"
 #include "ui/MainView.h"
 
-int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
+int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int show) {
     DWORD sandboxed = 0;
     DWORD size = 0;
     if (!GetTokenInformation(GetCurrentProcessToken(), TokenIsAppContainer, &sandboxed, sizeof(sandboxed), &size)) {
@@ -13,5 +13,6 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
     } else if (!sandboxed) {
         OutputDebugStringW(L"Warning: Passepartout is running outside AppContainer.\n");
     }
-    return MainViewRun(instance, Passepartout::PackageConstants::AppName, show);
+    Passepartout::MainView window;
+    return window.Run(Passepartout::PackageConstants::AppName, show);
 }
