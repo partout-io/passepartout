@@ -12,6 +12,7 @@ else()
     target_sources(passepartout-tunnel PRIVATE "Tunnel.cc")
     target_link_partout_runtime(passepartout-tunnel)
 endif()
+configure_file("PackageConstants.h.in" "PackageConstants.h" @ONLY)
 foreach(TUNNEL_TARGET IN ITEMS passepartout-tunnel passepartout-tunnel-host)
     set_target_properties(${TUNNEL_TARGET} PROPERTIES
         CXX_STANDARD 20
@@ -19,6 +20,7 @@ foreach(TUNNEL_TARGET IN ITEMS passepartout-tunnel passepartout-tunnel-host)
         CXX_EXTENSIONS OFF
         ARCHIVE_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}"
     )
+    target_include_directories(${TUNNEL_TARGET} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
     windows_configure_appcontainer(${TUNNEL_TARGET})
     # Restrict the VPN components to the app API family. The frontend uses desktop Win32 APIs.
     target_compile_definitions(${TUNNEL_TARGET} PRIVATE WINAPI_FAMILY=WINAPI_FAMILY_APP)
@@ -42,11 +44,3 @@ add_dependencies(passepartout-tunnel-host passepartout-tunnel)
 install(TARGETS passepartout-tunnel-host passepartout-tunnel
     RUNTIME DESTINATION .
 )
-
-configure_file("PackageConstants.h.in"
-    "${PROJECT_BINARY_DIR}/PackageConstants.h.in" @ONLY)
-file(GENERATE OUTPUT "${PROJECT_BINARY_DIR}/generated/$<CONFIG>/PackageConstants.h"
-    INPUT "${PROJECT_BINARY_DIR}/PackageConstants.h.in")
-foreach(target IN ITEMS passepartout-tunnel-host passepartout-tunnel)
-    target_include_directories(${target} PRIVATE "${PROJECT_BINARY_DIR}/generated/$<CONFIG>")
-endforeach()
