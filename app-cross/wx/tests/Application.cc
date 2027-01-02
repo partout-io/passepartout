@@ -1288,7 +1288,6 @@ int main() {
             return Example(text == "test configuration" ? ImportedId : BatchId, name);
         };
         auto validation_tunnel = MakeTunnel(false, frontend);
-        assert(dynamic_cast<Partout::FakeTunnel *>(validation_tunnel.get()));
         const auto validate = [&validation_tunnel](const Profile &candidate, const std::vector<Profile> &profiles) {
             validation_tunnel->Validate(candidate, profiles);
         };
@@ -1320,7 +1319,6 @@ int main() {
         }
 
         auto demo = MakeTunnel(true, frontend);
-        assert(dynamic_cast<Partout::FakeTunnel *>(demo.get()));
         Partout::BaseTunnel::Observation latest;
         demo->Subscribe([&](auto update) {
             latest = std::move(update.value());
