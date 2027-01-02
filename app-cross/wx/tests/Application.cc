@@ -1287,9 +1287,10 @@ int main() {
             assert(text == "test configuration" || text == "another configuration");
             return Example(text == "test configuration" ? ImportedId : BatchId, name);
         };
-        Partout::FakeTunnel backend;
-        const auto validate = [&backend](const Profile &candidate, const std::vector<Profile> &profiles) {
-            backend.Validate(candidate, profiles);
+        auto validation_tunnel = MakeTunnel(false, frontend);
+        assert(dynamic_cast<Partout::FakeTunnel *>(validation_tunnel.get()));
+        const auto validate = [&validation_tunnel](const Profile &candidate, const std::vector<Profile> &profiles) {
+            validation_tunnel->Validate(candidate, profiles);
         };
         ProfileManager manager(
             std::make_unique<FileProfileRepository>(root / "profiles"), importer,
@@ -1318,22 +1319,24 @@ int main() {
             assert(manager.Profiles().size() == 1);
         }
 
+        auto demo = MakeTunnel(true, frontend);
+        assert(dynamic_cast<Partout::FakeTunnel *>(demo.get()));
         Partout::BaseTunnel::Observation latest;
-        backend.Subscribe([&](auto update) {
+        demo->Subscribe([&](auto update) {
             latest = std::move(update.value());
         });
-        backend.Connect(p);
+        demo->Connect(p);
         assert(latest.snapshots.front().status.value == Partout::Models::TunnelStatus::active);
-        backend.Connect(Example("second"));
+        demo->Connect(Example("second"));
         const auto switched = latest.snapshots;
         assert(switched.size() == 2);
         assert(switched.front().status.value == Partout::Models::TunnelStatus::inactive);
         assert(switched.back().status.value == Partout::Models::TunnelStatus::active);
-        backend.Remove("second");
-        backend.Remove(p.id);
+        demo->Remove("second");
+        demo->Remove(p.id);
         assert(latest.snapshots.empty());
 
-        backend.Unsubscribe();
+        demo->Unsubscribe();
 
         // Observation does not show activity; foreground work and observed transitions do.
         TunnelObservable::State activity;

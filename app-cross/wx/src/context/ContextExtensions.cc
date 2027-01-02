@@ -5,6 +5,7 @@
 #include "ContextExtensions.h"
 #include "CrossConstants.h"
 #include "../business/extensions/AppConstantsExtensions.h"
+#include <partout/frontend/FakeTunnel.h>
 #include <partout/shared/Runtime.h>
 #ifdef _WIN32
 #include "../business/platform/WindowsHttpClient.h"
@@ -41,6 +42,16 @@ std::unique_ptr<HttpClient> MakeHttpClient([[maybe_unused]] const Models::AppCon
 #else
     // FIXME: ###, Implement on .unixLike and remove the corresponding [[maybe_unused]] attributes.
     return std::make_unique<OfflineHttpClient>();
+#endif
+}
+
+std::unique_ptr<Partout::BaseTunnel> MakeTunnel(bool demo, [[maybe_unused]] const CrossConstantsType &constants) {
+    if (demo) return std::make_unique<Partout::FakeTunnel>();
+#ifdef _WIN32
+    return std::make_unique<Partout::FakeTunnel>();
+#else
+    // FIXME: ###, Implement on .unixLike and remove the corresponding [[maybe_unused]] attributes.
+    return std::make_unique<Partout::FakeTunnel>();
 #endif
 }
 

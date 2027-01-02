@@ -27,9 +27,9 @@ wxString QuitTitle() {
 
 using namespace Passepartout;
 
-MainView::MainView(AppContext &context)
+MainView::MainView(AppContext &context, bool demo)
     : MainFrame(nullptr, wxID_ANY, Text(context.cross_constants.app.name) +
-          " (" + Text(context.cross_constants.command_line.demo_argument) + ")"),
+          (demo ? " (" + Text(context.cross_constants.command_line.demo_argument) + ")" : wxString())),
       context_(context), picker_timer_(this), picker_(MakeConfigurationPicker(*this, context.cross_constants)),
       observer_([this] { UpdateState(); }) {
     Theme::Apply(this);

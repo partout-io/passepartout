@@ -39,12 +39,13 @@ bool PassepartoutApp::OnInit() {
     wxUILocale::UseDefault();
     SetAppName(wxString::FromUTF8(constants_.app.name));
 
-    // Continue accepting --demo now that every launch uses the simulated tunnel.
+    // Parse the launch mode and configuration paths.
+    bool demo = false;
     std::vector<std::filesystem::path> files;
     for (int i = 1; i < argc; ++i) {
         const wxString arg(argv[i]);
-        if (arg == wxString::FromUTF8(constants_.command_line.demo_argument)) continue;
-        files.push_back(Paths::FromString(arg));
+        if (arg == wxString::FromUTF8(constants_.command_line.demo_argument)) demo = true;
+        else files.push_back(Paths::FromString(arg));
     }
 
     // Prefer brokered activation files; preserve read failures for import reporting.
@@ -78,11 +79,11 @@ bool PassepartoutApp::OnInit() {
     try {
         // Assemble shared state and create the main presentation surface.
         const auto data_root = DataRoot(Paths::FromString(wxStandardPaths::Get().GetUserLocalDataDir()));
-        context_ = std::make_unique<AppContext>(data_root, Constants::Load(), constants_);
+        context_ = std::make_unique<AppContext>(data_root, Constants::Load(), constants_, demo);
         AppLog::Append(AppLog::Level::info, AppLog::Category::core, "Start application");
         stage = "creating main window";
         AppLog::Append(AppLog::Level::debug, AppLog::Category::core, "Create main window");
-        auto *view = new MainView(*context_);
+        auto *view = new MainView(*context_, demo);
         SetTopWindow(view);
 
         // Receive subsequent activations before processing the initial import.
