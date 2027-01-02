@@ -3,11 +3,13 @@
 
 #pragma once
 
-namespace Passepartout {
-namespace PackageConstants {
-inline constexpr char AppName[] = "@PASSEPARTOUT_NAME_CPP@";
-inline constexpr char LogsDirectory[] = "logs";
-inline constexpr wchar_t BackgroundTask[] = L"@PASSEPARTOUT_TUNNEL_TASK_CPP@";
-inline constexpr wchar_t PluginFile[] = L"@PASSEPARTOUT_TUNNEL_FILE@";
-}
-}
+#define APP_NAME "@PASSEPARTOUT_NAME_CPP@"
+#define APP_TUNNEL_TASK L"@PASSEPARTOUT_TUNNEL_TASK_CPP@"
+#define APP_TUNNEL_FILE L"@PASSEPARTOUT_TUNNEL_FILE@"
+#define APP_LOG_DIRECTORY "@PASSEPARTOUT_LOG_DIRECTORY_CPP@"
+#define APP_LOG_FILE "tunnel.txt"
+#define APP_LOG_FORMAT "@PASSEPARTOUT_LOG_FORMAT_CPP@"
+#define APP_LOG_LEVEL Partout::Models::LogLevel::@PASSEPARTOUT_LOG_LEVEL_MODEL@
+#define APP_LOG_MAX_FILE_BYTES @PASSEPARTOUT_LOG_MAX_FILE_BYTES@
+#define APP_LOG_MAX_AGE_SECONDS @PASSEPARTOUT_LOG_MAX_AGE_SECONDS@
+#define APP_LOG_PRIVATE_DATA @PASSEPARTOUT_LOG_PRIVATE_DATA@

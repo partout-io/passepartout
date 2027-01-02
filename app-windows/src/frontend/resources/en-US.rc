@@ -1,0 +1,29 @@
+// SPDX-FileCopyrightText: 2027 Davide De Rosa
+//
+// SPDX-License-Identifier: GPL-3.0
+
+LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
+
+#define MENU_FILE "&File"
+#define MENU_IMPORT "Import file"
+#define MENU_SETTINGS "Settings"
+#define MENU_EXIT "Exit"
+#define MENU_HELP "&Help"
+
+#include "Menu.rc"
+
+STRINGTABLE
+BEGIN
+    IDS_APP_NAME          APP_NAME
+    IDS_VERSION           "Version " APP_VERSION " (build " APP_BUILD ")"
+    IDS_IMPORT_FILE       "Import file"
+    IDS_DELETE_PROFILE    "Delete"
+    IDS_SEARCH            "Search"
+    IDS_PROFILES          "Profiles"
+    IDS_NAME              "Name"
+    IDS_STATUS            "Status"
+    IDS_NO_PROFILES       "No profiles"
+    IDS_NO_MATCHES        "No matching profiles"
+    IDS_UNKNOWN_CONTAINER "Warning: Unable to determine AppContainer status."
+    IDS_OUTSIDE_CONTAINER "Warning: " APP_NAME " is running outside AppContainer."
+END

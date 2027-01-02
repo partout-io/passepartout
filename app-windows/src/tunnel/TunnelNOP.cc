@@ -116,7 +116,7 @@ extern "C" HRESULT __stdcall DllGetActivationFactory(HSTRING class_id, void **fa
 
     uint32_t length = 0;
     const wchar_t *raw = WindowsGetStringRawBuffer(class_id, &length);
-    if (std::wstring_view{raw, length} != Passepartout::PackageConstants::BackgroundTask) {
+    if (std::wstring_view{raw, length} != APP_TUNNEL_TASK) {
         return CLASS_E_CLASSNOTAVAILABLE;
     }
 
