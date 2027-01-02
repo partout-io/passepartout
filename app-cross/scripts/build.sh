@@ -9,7 +9,6 @@ pushd "$app_cross_dir"
 
 positional_args=()
 cmake_opts=()
-build_wx=OFF
 while [[ $# -gt 0 ]]; do
     case $1 in
         -gen)
@@ -23,10 +22,6 @@ while [[ $# -gt 0 ]]; do
             fi
             build_type=$2
             shift
-            shift
-            ;;
-        -wx)
-            build_wx=ON
             shift
             ;;
         -*|--*)
@@ -51,8 +46,6 @@ dist_dir="$app_cross_dir/dist"
 
 cmake_opts+=("-DCMAKE_BUILD_TYPE=$build_type")
 cmake_opts+=("-DPASSEPARTOUT_BUILD_OUTPUT=$output_dir")
-
-cmake_opts+=("-DPASSEPARTOUT_BUILD_WX=$build_wx")
 
 if [[ ! -d "$build_dir" ]]; then
     mkdir "$build_dir"

@@ -2,8 +2,6 @@ cmake_minimum_required(VERSION 3.28)
 project(Passepartout LANGUAGES C CXX)
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
-option(PASSEPARTOUT_BUILD_WX "Build the wxWidgets desktop application" OFF)
-
 # Resources and output paths.
 set(PASSEPARTOUT_APP_ICON "${CMAKE_CURRENT_SOURCE_DIR}/../resources/logo.png")
 if(NOT PASSEPARTOUT_BUILD_OUTPUT)
@@ -17,6 +15,7 @@ set(CMAKE_INSTALL_LIBDIR ".")
 # Partout configuration
 include(../cmake/prebuilts.cmake)
 set(PP_BUILD_OUTPUT "${PASSEPARTOUT_BUILD_OUTPUT}")
+set(PP_BUILD_CPP_RUNTIME ON)
 set(PP_BUILD_USE_OPENVPN ON)
 set(PP_BUILD_USE_WIREGUARD ON)
 set(PP_BUILD_USE_OPENSSL ON)
@@ -27,9 +26,6 @@ if(WIN32)
 elseif(UNIX AND NOT APPLE AND NOT ANDROID)
     # Prefer system OpenSSL on UNIX, normally available.
     set(PP_BUILD_USE_MBEDTLS OFF)
-endif()
-if(PASSEPARTOUT_BUILD_WX)
-    set(PP_BUILD_CPP_RUNTIME ON)
 endif()
 add_subdirectory(../partout partout)
 
@@ -64,10 +60,4 @@ if(UNIX)
     add_subdirectory(src/tunnel)
 endif()
 
-# Legacy wxWidgets app
-if(PASSEPARTOUT_BUILD_WX)
-    add_subdirectory(src)
-    if(PASSEPARTOUT_TEST_UI)
-        enable_testing()
-    endif()
-endif()
+include(cmake/app.cmake)
