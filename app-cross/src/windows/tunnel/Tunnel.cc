@@ -77,8 +77,7 @@ Partout::Models::TaggedProfile DecodeProfile(const winrt::hstring &configuration
     winrt::check_hresult(CLSIDFromString(guid.c_str(), &parsed));
     return profile;
 } catch (...) {
-    // Do not retain parser exceptions that may contain credentials.
-    throw Partout::PartoutError({Partout::Models::PartoutErrorCode::decoding});
+    throw Partout::PartoutError::FromCurrentException({Partout::Models::PartoutErrorCode::decoding});
 }
 
 class LogFlusher final {
