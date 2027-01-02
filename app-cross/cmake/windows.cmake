@@ -17,7 +17,6 @@ endfunction()
 function(windows_add_frontend_sources target)
     set(windows_dir "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../src/windows")
     target_sources(${target} PRIVATE
-        "${windows_dir}/frontend/Helpers.cc"
         "${windows_dir}/frontend/Tunnel.cc"
         "${windows_dir}/frontend/VpnProfiles.cc"
         "${windows_dir}/shared/ProfileConfiguration.cc"

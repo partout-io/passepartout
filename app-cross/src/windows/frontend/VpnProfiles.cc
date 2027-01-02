@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #include "VpnProfiles.h"
-#include "Helpers.h"
+#include <windows.h>
 #include <partout/shared/PartoutError.h>
 #include <stdexcept>
 #include <partout/shared/Log.h>
@@ -46,6 +46,10 @@ VpnProfiles::VpnProfiles(const std::wstring &package_family,
     : deadline_(deadline), package_family_(package_family) {
     if (package_family_.empty()) throw Partout::PartoutError({Code::invalidValue});
     Refresh();
+}
+
+bool VpnProfiles::SameProfileName(const winrt::hstring &lhs, const winrt::hstring &rhs) {
+    return CompareStringOrdinal(lhs.c_str(), -1, rhs.c_str(), -1, TRUE) == CSTR_EQUAL;
 }
 
 void VpnProfiles::Refresh() {

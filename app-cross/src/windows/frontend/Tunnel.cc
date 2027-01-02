@@ -2,14 +2,17 @@
 //
 // SPDX-License-Identifier: GPL-3.0
 
-#include <windows.h>
+#include <ws2tcpip.h>
+#include <iphlpapi.h>
+#include <netioapi.h>
 #include "Tunnel.h"
 #include "../shared/ProfileConfiguration.h"
 #include <partout/shared/Log.h>
+#include <partout/models/TunnelSnapshotEnvironment.h>
 #include <condition_variable>
+#include <limits>
 #include <utility>
 #include "shared/Errors.h"
-#include "Helpers.h"
 #include "VpnProfiles.h"
 #include <winrt/Windows.ApplicationModel.h>
 #include <winrt/Windows.Networking.Vpn.h>
@@ -22,6 +25,19 @@ using Status = winrt::Windows::Networking::Vpn::VpnManagementConnectionStatus;
 
 namespace {
 constexpr auto active_interval = std::chrono::milliseconds(200);
+
+std::optional<Partout::Models::TunnelSnapshotEnvironment> InterfaceEnvironment(const winrt::hstring &name) {
+    MIB_IF_ROW2 row{};
+    if (ConvertInterfaceAliasToLuid(name.c_str(), &row.InterfaceLuid) != NO_ERROR || GetIfEntry2(&row) != NO_ERROR) return {};
+    if (row.OperStatus != IfOperStatusUp || (row.Type != IF_TYPE_PPP && row.Type != IF_TYPE_TUNNEL)) return {};
+    constexpr auto limit = static_cast<ULONG64>(std::numeric_limits<int64_t>::max());
+    if (row.InOctets > limit || row.OutOctets > limit) return {};
+    Partout::Models::TunnelSnapshotEnvironment result{};
+    result.connectionStatus.value = Partout::Models::ConnectionStatus::connected;
+    result.dataCount.sent = static_cast<int64_t>(row.OutOctets);
+    result.dataCount.received = static_cast<int64_t>(row.InOctets);
+    return result;
+}
 
 void LogObservationError(const char *stage, const Partout::PartoutError &error, const char *id = nullptr) {
     const auto code = error.Code().ToString();
@@ -254,7 +270,7 @@ void Tunnel::Validate(const Profile &candidate, const std::vector<Profile> &prof
     if (profiles.empty()) return;
     const auto name = winrt::to_hstring(candidate.name);
     for (const auto &profile : profiles) {
-        if (profile.id != candidate.id && SameProfileName(name, winrt::to_hstring(profile.name)))
+        if (profile.id != candidate.id && VpnProfiles::SameProfileName(name, winrt::to_hstring(profile.name)))
             throw Partout::PartoutError({Code::conflict});
     }
 } catch (...) {

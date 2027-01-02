@@ -22,6 +22,7 @@ public:
 
     VpnProfiles(const std::wstring &package_family, std::chrono::steady_clock::time_point deadline);
 
+    static bool SameProfileName(const winrt::hstring &lhs, const winrt::hstring &rhs);
     void Refresh();
     const std::map<std::string, NativeProfile> &Profiles() const { return owned_; }
 
