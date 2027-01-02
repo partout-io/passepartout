@@ -4,7 +4,13 @@ project(PassepartoutCrossTests LANGUAGES NONE)
 enable_testing()
 
 if(WIN32)
+    enable_language(CXX)
+    include(../cmake/windows.cmake)
+    add_subdirectory("../src/windows/manager" manager)
     find_program(TEST_POWERSHELL NAMES powershell.exe REQUIRED)
+    add_test(NAME passepartout-manager
+        COMMAND "${TEST_POWERSHELL}" -NoProfile -NonInteractive -ExecutionPolicy Bypass
+            -File "${CMAKE_CURRENT_SOURCE_DIR}/windows/manager.ps1" "$<TARGET_FILE:passepartout-manager>")
     add_test(NAME passepartout-development-registration
         COMMAND "${TEST_POWERSHELL}" -NoProfile -NonInteractive -ExecutionPolicy Bypass
             -File "${CMAKE_CURRENT_SOURCE_DIR}/windows/development-registration.ps1")

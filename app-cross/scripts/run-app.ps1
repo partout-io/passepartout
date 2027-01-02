@@ -2,9 +2,8 @@
 param(
     [Parameter(Mandatory)][ValidateSet('arm64', 'x64')][string]$Architecture,
     [Parameter(Mandatory)][ValidateSet('Debug', 'Release')][string]$Configuration,
-    [switch]$Demo,
-    [switch]$WaitForDebugger,
-    [switch]$PrepareOnly
+    [switch]$Launch,
+    [switch]$WaitForDebugger
 )
 
 Set-StrictMode -Version Latest
@@ -162,15 +161,14 @@ try {
     $receipt = @{ ManifestHash = $manifestHash; InstallDirectory = $install } | ConvertTo-Json
     [IO.File]::WriteAllText($registrationReceipt, $receipt.Replace("`r`n", "`n") + "`n",
         [Text.UTF8Encoding]::new($false))
-    if ($PrepareOnly) { return }
+    if (-not $Launch) { return }
     InitializeActivation
-    $arguments = if ($Demo) { '--demo' } else { '' }
     $processId = [Passepartout.Development.Activation]::Launch(
-        "$($package.PackageFamilyName)!$applicationId", $arguments)
+        "$($package.PackageFamilyName)!$applicationId", "")
     if (-not [Passepartout.Development.Activation]::IsAppContainer($processId)) {
         throw "Frontend $processId is not running in AppContainer."
     }
-    [pscustomobject]@{ ProcessId = $processId; AppContainer = $true; Demo = [bool]$Demo }
+    [pscustomobject]@{ ProcessId = $processId; AppContainer = $true }
 } finally {
     Pop-Location
 }

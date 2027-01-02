@@ -41,6 +41,9 @@
     },
     {
       "name": "windows-base",
+      "cacheVariables": {
+        "PASSEPARTOUT_BUILD_WX": "OFF"
+      },
       "hidden": true,
       "inherits": "base",
       "condition": {

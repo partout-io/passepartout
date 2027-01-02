@@ -49,13 +49,6 @@ if(WIN32)
     # AppContainer CRT libraries do not supply the desktop /RTC helpers.
     set(CMAKE_MSVC_RUNTIME_CHECKS "")
 
-    # Installation prerequisites must run before Partout installs its DLLs.
-    if(NOT PASSEPARTOUT_BUILD_WX)
-        install(CODE [[
-            message(FATAL_ERROR "Windows installations require app and plugin. Configure with PASSEPARTOUT_BUILD_WX=ON.")
-        ]])
-    endif()
-
     set(PP_BUILD_WINRT ON)
     set(PP_BUILD_USE_OPENSSL OFF)
 else()

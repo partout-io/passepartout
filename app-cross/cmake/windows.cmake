@@ -22,8 +22,7 @@ endfunction()
 
 function(windows_configure_appcontainer target)
     windows_configure_winrt(${target})
-    target_compile_definitions(${target} PRIVATE
-        UNICODE _UNICODE WINRT_LEAN_AND_MEAN WINAPI_FAMILY=WINAPI_FAMILY_APP)
+    target_compile_definitions(${target} PRIVATE UNICODE _UNICODE WINRT_LEAN_AND_MEAN)
     target_compile_options(${target} PRIVATE /W4)
     target_link_options(${target} PRIVATE /APPCONTAINER)
 endfunction()

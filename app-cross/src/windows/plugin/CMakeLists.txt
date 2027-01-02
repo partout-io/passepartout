@@ -21,6 +21,8 @@ foreach(PLUGIN_TARGET IN ITEMS passepartout-vpnplugin passepartout-tunnel)
         ARCHIVE_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}"
     )
     windows_configure_appcontainer(${PLUGIN_TARGET})
+    # Restrict the VPN components to the app API family. The manager uses desktop Win32 APIs.
+    target_compile_definitions(${PLUGIN_TARGET} PRIVATE WINAPI_FAMILY=WINAPI_FAMILY_APP)
 endforeach()
 target_compile_options(passepartout-vpnplugin PRIVATE /utf-8)
 target_link_options(passepartout-vpnplugin PRIVATE /OPT:REF)

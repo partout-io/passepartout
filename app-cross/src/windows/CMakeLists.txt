@@ -28,20 +28,13 @@ foreach(name IN ITEMS NAME DISPLAY_NAME TUNNEL_NAME PACKAGE_DESCRIPTION PACKAGE_
     set(PASSEPARTOUT_${name}_CPP "${value}")
 endforeach()
 
-# Native targets can be built without the frontend.
 set(PASSEPARTOUT_PLUGIN_FILE "$<TARGET_FILE_NAME:passepartout-vpnplugin>")
 set(PASSEPARTOUT_TUNNEL_FILE "$<TARGET_FILE_NAME:passepartout-tunnel>")
 add_subdirectory(plugin)
-
-if(NOT PASSEPARTOUT_BUILD_WX)
-    return()
-endif()
+add_subdirectory(manager)
 
 # Full application package: desktop activation, MSIX manifest, and assets.
-set(PASSEPARTOUT_FRONTEND_FILE "$<TARGET_FILE_NAME:passepartout>")
-configure_file("frontend.manifest.in"
-    "${PROJECT_BINARY_DIR}/frontend.manifest" @ONLY)
-target_sources(passepartout PRIVATE "${PROJECT_BINARY_DIR}/frontend.manifest")
+set(PASSEPARTOUT_FRONTEND_FILE "$<TARGET_FILE_NAME:passepartout-manager>")
 
 configure_file("AppxManifest.xml.in"
     "${PROJECT_BINARY_DIR}/AppxManifest.xml.in" @ONLY)
