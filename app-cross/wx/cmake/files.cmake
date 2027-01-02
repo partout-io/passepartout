@@ -1,0 +1,170 @@
+# Explicit target membership. Keep generated models separate from the application core.
+set(APP_SOURCES
+    src/Main.cc
+    src/platform/FileActivation.cc
+    src/platform/FileActivationInbox.cc
+    src/strings/Strings.cc
+    src/ui/PassepartoutApp.cc
+    src/ui/alerts/InteractiveLoginView.cc
+    src/ui/app/MainView.cc
+    src/ui/app/ProfileListView.cc
+    src/ui/diagnostics/DiagnosticsView.cc
+    src/ui/diagnostics/IssueReportView.cc
+    src/ui/diagnostics/LogFilesView.cc
+    src/ui/diagnostics/RuntimeLogView.cc
+    src/ui/extensions/Models+UI.cc
+    src/ui/extensions/StateObserver.cc
+    src/ui/platform/ConfigurationPicker.cc
+    src/ui/platform/Presentation.cc
+    src/ui/profile/ModuleDetailView.cc
+    src/ui/profile/ProfileCoordinator.cc
+    src/ui/profile/ProfileModuleList.cc
+    src/ui/profile/ProfileView.cc
+    src/ui/profile/modules/DNSView.cc
+    src/ui/profile/modules/HTTPProxyView.cc
+    src/ui/profile/modules/IPView.cc
+    src/ui/profile/modules/OnDemandView.cc
+    src/ui/profile/modules/OpenVPNCredentialsView.cc
+    src/ui/profile/modules/OpenVPNView.cc
+    src/ui/profile/modules/WireGuardView.cc
+    src/ui/settings/ChangelogView.cc
+    src/ui/settings/CreditsView.cc
+    src/ui/settings/LicenseView.cc
+    src/ui/settings/LinksView.cc
+    src/ui/settings/PreferencesView.cc
+    src/ui/settings/SettingsCoordinator.cc
+    src/ui/settings/SettingsView.cc
+    src/ui/settings/VersionView.cc
+    src/ui/theme/Theme.cc
+    src/ui/theme/ThemeButtonRow.cc
+    src/ui/theme/ThemeContentLink.cc
+    src/ui/theme/ThemeDetailView.cc
+    src/ui/theme/ThemeList.cc
+    src/ui/theme/ThemeLongContent.cc
+    src/ui/theme/ThemeModal.cc
+    src/ui/theme/ThemeSplitView.cc
+    src/ui/theme/ThemeTextList.cc
+)
+if(WIN32)
+    list(APPEND APP_SOURCES
+        src/ui/platform/WindowsConfigurationPicker.cc
+        src/ui/platform/WindowsURLLauncher.cc
+    )
+endif()
+set(CORE_SOURCES
+    src/business/extensions/AppConstantsExtensions.cc
+    src/business/managers/ConfigManager.cc
+    src/business/managers/ProfileManager.cc
+    src/business/managers/VersionChecker.cc
+    src/business/strategy/ConfigurationFiles.cc
+    src/business/strategy/GitHubConfigStrategy.cc
+    src/business/strategy/GitHubReleaseStrategy.cc
+    src/business/strategy/HttpClient.cc
+    src/business/strategy/OfflineHttpClient.cc
+    src/business/strategy/PartoutWireGuardKeyGenerator.cc
+    src/business/strategy/PreferencesStore.cc
+    src/context/AppContext.cc
+    src/context/AppLog.cc
+    src/context/ContextExtensions.cc
+    src/observables/AppError.cc
+    src/observables/ConfigObservable.cc
+    src/observables/CreditsObservable.cc
+    src/observables/DiagnosticsObservable.cc
+    src/observables/MainThread.cc
+    src/observables/ProfileEditor.cc
+    src/observables/ProfileObservable.cc
+    src/observables/TunnelObservable.cc
+    src/observables/UserPreferencesObservable.cc
+    src/observables/VersionObservable.cc
+    src/observables/Worker.cc
+)
+if(WIN32)
+    list(APPEND CORE_SOURCES
+        src/business/platform/WindowsHttpClient.cc
+        src/context/platform/WindowsIssueHandoff.cc
+    )
+endif()
+list(APPEND CORE_SOURCES
+    src/business/extensions/Models+Business.cc
+    src/business/models/InteractiveLogin.cc
+    src/business/strategy/FilePreferencesRepository.cc
+    src/business/strategy/FileProfileRepository.cc
+    src/context/CrossConstants.cc
+    src/context/Storage.cc
+    src/context/ThreadContext.cc
+    src/context/WindowsPreferencesRepository.cc
+    src/strings/Catalog.cc
+    src/strings/ErrorKeys.cc
+)
+set(MODEL_SOURCES
+    src/models/AppBundle.cc
+    src/models/AppConfiguration.cc
+    src/models/AppConstants.cc
+    src/models/AppConstantsTunnelVerificationParameters.cc
+    src/models/AppConstants_containers.cc
+    src/models/AppConstants_emails.cc
+    src/models/AppConstants_emails_recipients.cc
+    src/models/AppConstants_formats.cc
+    src/models/AppConstants_github.cc
+    src/models/AppConstants_iap.cc
+    src/models/AppConstants_log.cc
+    src/models/AppConstants_log_filenames.cc
+    src/models/AppConstants_log_format.cc
+    src/models/AppConstants_tunnel.cc
+    src/models/AppConstants_tunnel_verification.cc
+    src/models/AppConstants_url.cc
+    src/models/AppConstants_webReceiver.cc
+    src/models/AppConstants_websites.cc
+    src/models/AppErrorCode.cc
+    src/models/AppFeature.cc
+    src/models/AppPreferenceKey.cc
+    src/models/AppPreferences.cc
+    src/models/AppProfileHeader.cc
+    src/models/AppProfileStatus.cc
+    src/models/AppTunnelInfo.cc
+    src/models/AppUserLevel.cc
+    src/models/ChangelogEntry.cc
+    src/models/ConfigBundleConfig.cc
+    src/models/ConfigEventRefresh.cc
+    src/models/ConfigFlag.cc
+    src/models/Credits.cc
+    src/models/Credits_licenses_inner.cc
+    src/models/Credits_notices_inner.cc
+    src/models/DistributionTarget.cc
+    src/models/Event.cc
+    src/models/ExperimentalPreferences.cc
+    src/models/IAPEventEligibleFeatures.cc
+    src/models/IAPEventLoadReceipt.cc
+    src/models/IAPEventNewReceipt.cc
+    src/models/IAPEventStatus.cc
+    src/models/Issue.cc
+    src/models/IssueAttachment.cc
+    src/models/MixedEventShouldReconnect.cc
+    src/models/OriginalPurchase.cc
+    src/models/Platform.cc
+    src/models/ProfileEventChangeRemoteImporting.cc
+    src/models/ProfileEventDelete.cc
+    src/models/ProfileEventLocalProfiles.cc
+    src/models/ProfileEventReady.cc
+    src/models/ProfileEventRefresh.cc
+    src/models/ProfileEventSave.cc
+    src/models/ProfileEventStartRemoteImport.cc
+    src/models/ProfileEventStopRemoteImport.cc
+    src/models/ProfileSharingFlag.cc
+    src/models/ProfileTransfer.cc
+    src/models/ProviderInfo.cc
+    src/models/SemanticVersion.cc
+    src/models/VersionEventNew.cc
+    src/models/VersionRelease.cc
+    src/models/WebFileUpload.cc
+    src/models/WebReceiverEventNewUpload.cc
+    src/models/WebReceiverEventStart.cc
+    src/models/WebReceiverEventStop.cc
+    src/models/WebReceiverEventUploadFailure.cc
+    src/models/WebsiteWithPasscode.cc
+)
+
+# Standalone tests configure from tests/ instead of the app-cross root.
+foreach(sources IN ITEMS APP_SOURCES CORE_SOURCES MODEL_SOURCES)
+    list(TRANSFORM ${sources} PREPEND "${CMAKE_CURRENT_LIST_DIR}/../")
+endforeach()

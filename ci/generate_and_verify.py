@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check CMake source lists, regenerate string catalogs and test both importers."""
+"""Regenerate and test Android translations, optionally including wxWidgets checks."""
 import argparse
 from pathlib import Path
 import subprocess
@@ -13,15 +13,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check-clean', action='store_true',
                         help='Fail if the Git working tree is not clean after generation (CI).')
+    parser.add_argument('--include-wx', action='store_true', help='Include the wxWidgets source and translation checks.')
     args = parser.parse_args()
 
-    for script in (
-        'app-cross/ci/check-cmake-files.py',
+    scripts = [
         'app-android/scripts/import-apple-strings.py',
-        'app-cross/scripts/import-apple-strings.py',
         'app-android/tests/string_generation.py',
-        'app-cross/tests/string_generation.py',
-    ):
+    ]
+    if args.include_wx:
+        scripts.extend([
+            'app-cross/ci/check-cmake-files.py',
+            'app-cross/wx/scripts/import-apple-strings.py',
+            'app-cross/wx/tests/string_generation.py',
+        ])
+    for script in scripts:
         print(f'Running {script}', flush=True)
         result = subprocess.run([sys.executable, '-B', script], cwd=ROOT)
         if result.returncode:

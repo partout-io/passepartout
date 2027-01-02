@@ -13,14 +13,16 @@ CPP_NAME = re.compile(r'[A-Z][a-zA-Z0-9]*(?:\+[A-Z][a-zA-Z0-9]*)?')
 
 
 def main():
-    tracked = subprocess.check_output(
-        ['git', 'ls-files', '-z', '--', 'src', 'tests'],
+    paths = subprocess.check_output(
+        ['git', 'ls-files', '-z', '--cached', '--others', '--exclude-standard',
+         '--', 'src', 'tests', 'wx/src', 'wx/tests'],
         cwd=ROOT, text=True,
     ).rstrip('\0').split('\0')
+    paths = [path for path in paths if (ROOT / path).is_file()]
     invalid_names = False
-    for path in tracked:
+    for path in paths:
         # Generated model names belong to the shared code generator.
-        if path.startswith('src/models/'):
+        if path.startswith('wx/src/models/'):
             continue
         name = Path(path).name
         suffix = CPP_SUFFIX.search(name)
@@ -28,14 +30,14 @@ def main():
             print(f'Use UpperCamelCase (optionally Type+Domain) for C++ filenames: {path}', file=sys.stderr)
             invalid_names = True
 
-    expected = Counter(path for path in tracked
-                       if path.startswith(('src/app/', 'src/shared/', 'src/models/')) and path.endswith('.cc'))
-    cmake = (ROOT / 'cmake/files.cmake').read_text(encoding='utf-8')
-    listed = Counter(re.findall(r'^\s*"?([\w./+\-]+\.cc)"?\s*$', cmake, re.MULTILINE))
+    expected = Counter(path for path in paths
+                       if path.startswith('wx/src/') and path.endswith('.cc'))
+    cmake = (ROOT / 'wx/cmake/files.cmake').read_text(encoding='utf-8')
+    listed = Counter("wx/" + path for path in re.findall(r'^\s*"?([\w./+\-]+\.cc)"?\s*$', cmake, re.MULTILINE))
     for path in sorted(expected - listed):
-        print(f'Missing from cmake/files.cmake: {path}', file=sys.stderr)
+        print(f'Missing from wx/cmake/files.cmake: {path}', file=sys.stderr)
     for path in sorted(listed - expected):
-        print(f'Unknown or duplicate entry in cmake/files.cmake: {path}', file=sys.stderr)
+        print(f'Unknown or duplicate entry in wx/cmake/files.cmake: {path}', file=sys.stderr)
     return int(invalid_names or expected != listed)
 
 

@@ -9,7 +9,7 @@
             "program": "${env:windir}/System32/WindowsPowerShell/v1.0/powershell.exe",
             "cwd": "${workspaceFolder}",
             "args": [
-                "-NoProfile", "-File", "${workspaceFolder}/scripts/run-app.ps1",
+                "-NoProfile", "-File", "${workspaceFolder}/scripts/run-app.ps1", "-Launch",
                 "-Architecture", "arm64", "-Configuration", "Debug"
             ],
             "console": "integratedTerminal"
@@ -22,7 +22,7 @@
             "program": "${env:windir}/System32/WindowsPowerShell/v1.0/powershell.exe",
             "cwd": "${workspaceFolder}",
             "args": [
-                "-NoProfile", "-File", "${workspaceFolder}/scripts/run-app.ps1",
+                "-NoProfile", "-File", "${workspaceFolder}/scripts/run-app.ps1", "-Launch",
                 "-Architecture", "arm64", "-Configuration", "Release"
             ],
             "console": "integratedTerminal"
@@ -35,7 +35,7 @@
             "program": "${env:windir}/System32/WindowsPowerShell/v1.0/powershell.exe",
             "cwd": "${workspaceFolder}",
             "args": [
-                "-NoProfile", "-File", "${workspaceFolder}/scripts/run-app.ps1",
+                "-NoProfile", "-File", "${workspaceFolder}/scripts/run-app.ps1", "-Launch",
                 "-Architecture", "x64", "-Configuration", "Debug"
             ],
             "console": "integratedTerminal"
@@ -48,7 +48,7 @@
             "program": "${env:windir}/System32/WindowsPowerShell/v1.0/powershell.exe",
             "cwd": "${workspaceFolder}",
             "args": [
-                "-NoProfile", "-File", "${workspaceFolder}/scripts/run-app.ps1",
+                "-NoProfile", "-File", "${workspaceFolder}/scripts/run-app.ps1", "-Launch",
                 "-Architecture", "x64", "-Configuration", "Release"
             ],
             "console": "integratedTerminal"
@@ -88,58 +88,6 @@
             "program": "${workspaceFolder}/out/install/macos-x64/passepartout.app/Contents/MacOS/passepartout",
             "args": [],
             "preLaunchTask": "Prepare macOS X64 Release"
-        },
-        {
-            "name": "Demo Windows ARM64 Debug",
-            "type": "cppvsdbg",
-            "request": "launch",
-            "noDebug": true,
-            "program": "${env:windir}/System32/WindowsPowerShell/v1.0/powershell.exe",
-            "cwd": "${workspaceFolder}",
-            "args": [
-                "-NoProfile", "-File", "${workspaceFolder}/scripts/run-app.ps1",
-                "-Architecture", "arm64", "-Configuration", "Debug", "-Demo"
-            ],
-            "console": "integratedTerminal"
-        },
-        {
-            "name": "Demo Windows ARM64 Release",
-            "type": "cppvsdbg",
-            "request": "launch",
-            "noDebug": true,
-            "program": "${env:windir}/System32/WindowsPowerShell/v1.0/powershell.exe",
-            "cwd": "${workspaceFolder}",
-            "args": [
-                "-NoProfile", "-File", "${workspaceFolder}/scripts/run-app.ps1",
-                "-Architecture", "arm64", "-Configuration", "Release", "-Demo"
-            ],
-            "console": "integratedTerminal"
-        },
-        {
-            "name": "Demo Windows X64 Debug",
-            "type": "cppvsdbg",
-            "request": "launch",
-            "noDebug": true,
-            "program": "${env:windir}/System32/WindowsPowerShell/v1.0/powershell.exe",
-            "cwd": "${workspaceFolder}",
-            "args": [
-                "-NoProfile", "-File", "${workspaceFolder}/scripts/run-app.ps1",
-                "-Architecture", "x64", "-Configuration", "Debug", "-Demo"
-            ],
-            "console": "integratedTerminal"
-        },
-        {
-            "name": "Demo Windows X64 Release",
-            "type": "cppvsdbg",
-            "request": "launch",
-            "noDebug": true,
-            "program": "${env:windir}/System32/WindowsPowerShell/v1.0/powershell.exe",
-            "cwd": "${workspaceFolder}",
-            "args": [
-                "-NoProfile", "-File", "${workspaceFolder}/scripts/run-app.ps1",
-                "-Architecture", "x64", "-Configuration", "Release", "-Demo"
-            ],
-            "console": "integratedTerminal"
         },
         {
             "name": "Demo macOS ARM64 Debug",

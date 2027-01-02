@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Verify Passepartout's models against its independently reviewed golden manifest."""
 from pathlib import Path
+import argparse
 import hashlib
 import json
 import os
@@ -21,12 +22,16 @@ def run(*args, **kwargs):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--include-wx', action='store_true', help='Include the wxWidgets C++ models.')
+    args = parser.parse_args()
     parent = ROOT
     roots = {
         'swift': parent / 'app-apple/Sources/CommonLibraryCore/Domain/Codegen',
         'kotlin': parent / 'app-android/app/src/main/kotlin/com/algoritmico/passepartout/models',
-        'cpp': parent / 'app-cross/src/models',
     }
+    if args.include_wx:
+        roots['cpp'] = parent / 'app-cross/wx/src/models'
     golden = json.loads((parent / 'ci/codegen-golden.json').read_text())
     schema = (parent / 'scripts/openapi.yaml').read_text()
     with tempfile.TemporaryDirectory(prefix='parent-codegen-') as temp:

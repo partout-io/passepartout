@@ -1,0 +1,21 @@
+# Generated contracts for the desktop application.
+include_guard(GLOBAL)
+
+# Configuration
+option(PASSEPARTOUT_BUILD_MODEL_UNITY "Batch generated model compilation" ON)
+
+# Generated application models
+add_library(passepartout-models STATIC ${MODEL_SOURCES})
+target_compile_features(passepartout-models PUBLIC cxx_std_17)
+target_include_directories(passepartout-models PUBLIC "${CMAKE_CURRENT_LIST_DIR}/../src/models")
+target_link_libraries(passepartout-models PUBLIC Partout::Partout)
+target_precompile_headers(passepartout-models PRIVATE <partout/shared/Json.h>)
+
+# Generated models repeatedly parse the same JSON and model headers. Compile
+# in batches, using the same default batch size as the Partout C++ runtime.
+set_target_properties(passepartout-models PROPERTIES
+    UNITY_BUILD ${PASSEPARTOUT_BUILD_MODEL_UNITY}
+    # These generated sources use headers, not C++20 modules.
+    CXX_SCAN_FOR_MODULES OFF
+)
+
