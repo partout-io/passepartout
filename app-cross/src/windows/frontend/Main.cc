@@ -5,14 +5,14 @@
 #include "PackageConstants.h"
 #include <windows.h>
 
-int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
-    // Refuse direct launches without the package's AppContainer token.
+int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
     DWORD sandboxed = 0;
     DWORD size = 0;
     if (!GetTokenInformation(GetCurrentProcessToken(), TokenIsAppContainer, &sandboxed, sizeof(sandboxed), &size)) {
-        return static_cast<int>(GetLastError());
+        OutputDebugStringW(L"Warning: Unable to determine AppContainer status.\n");
+    } else if (!sandboxed) {
+        OutputDebugStringW(L"Warning: Passepartout is running outside AppContainer.\n");
     }
-    if (!sandboxed) return ERROR_ACCESS_DENIED;
 
     using namespace Passepartout::PackageConstants;
     return MessageBoxW(nullptr, VersionText, AppName, MB_OK) ? 0 : 1;
