@@ -3,10 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #pragma once
-#include <partout/models/TaggedProfile.h>
+#include <string>
+#include <string_view>
 #include <winrt/base.h>
 
 namespace Passepartout::ProfileConfiguration {
-winrt::hstring Encode(const Partout::Models::TaggedProfile &profile);
-Partout::Models::TaggedProfile Decode(const winrt::hstring &configuration);
+winrt::hstring Encode(std::string_view text);
+std::string Decode(const winrt::hstring &configuration);
 }

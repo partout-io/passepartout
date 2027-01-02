@@ -5,8 +5,10 @@
 #include "PackageConstants.h"
 #include "../shared/ProfileConfiguration.h"
 #include "UnimplementedFeatures.h"
+#include <partout/models/TaggedProfile.h>
 #include <partout/shared/Json.h>
 #include <partout/shared/Log.h>
+#include <partout/shared/PartoutError.h>
 
 #include <chrono>
 #include <filesystem>
@@ -61,6 +63,23 @@ constexpr char LoadingProfileFormat[] = "Loading profile=%.*s";
 constexpr char IgnoredFeatureFormat[] = "Ignoring unimplemented feature: %s";
 constexpr char BackgroundTaskErrorFormat[] = "Background task failed: HRESULT=%ld";
 constexpr char UnknownBackgroundTaskError[] = "Background task failed with an unknown exception";
+
+Partout::Models::TaggedProfile DecodeProfile(const winrt::hstring &configuration) try {
+    const auto text = Passepartout::ProfileConfiguration::Decode(configuration);
+    auto profile = Partout::Models::TaggedProfile::FromJson(Partout::Json::Parse(text));
+    profile.Validate();
+    if (profile.id.size() != ProfileIdLength || profile.id.find('\0') != std::string::npos ||
+        profile.name.empty() || profile.name.find('\0') != std::string::npos) {
+        throw winrt::hresult_invalid_argument();
+    }
+    const auto guid = L"{" + winrt::to_hstring(profile.id) + L"}";
+    GUID parsed{};
+    winrt::check_hresult(CLSIDFromString(guid.c_str(), &parsed));
+    return profile;
+} catch (...) {
+    // Do not retain parser exceptions that may contain credentials.
+    throw Partout::PartoutError({Partout::Models::PartoutErrorCode::decoding});
+}
 
 class LogFlusher final {
 public:
@@ -178,7 +197,7 @@ private:
             return controller;
         };
         const auto decode_profile = [](const VpnChannel &channel) {
-            const auto profile = Passepartout::ProfileConfiguration::Decode(channel.Configuration().CustomField());
+            const auto profile = DecodeProfile(channel.Configuration().CustomField());
             Partout::Log::AppendInfo(
                 LoadingProfileFormat,
                 ProfileIdLength,
