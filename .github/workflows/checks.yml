@@ -132,12 +132,12 @@ jobs:
         with:
           submodules: true
       - uses: partout-io/setup-zig@main
-      - name: Configure portable tests and Windows adapter compile check
-        run: cmake -S app-cross/tests -B build/cross ${{ runner.os == 'Linux' && '-DCMAKE_BUILD_TYPE=Debug' || '' }}
+      - name: Configure portable tests
+        run: cmake -S app-cross/tests -B build/cross
       - name: Build
         run: cmake --build build/cross --config Debug --parallel 2
       - name: Test
-        run: ctest --test-dir build/cross -C Debug --output-on-failure
+        run: ctest --test-dir build/cross -C Debug --output-on-failure --no-tests=error
 
   partout:
     name: Partout tests
