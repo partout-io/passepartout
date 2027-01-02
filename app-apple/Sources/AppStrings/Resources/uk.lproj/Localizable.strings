@@ -43,6 +43,7 @@
 "errors.app.encoding" = "Не вдалося обробити дані.";
 "errors.app.import.binary" = "Імпортується двійковий файл.";
 "errors.app.import.generic" = "Не вдалося імпортувати профілі.";
+"errors.app.import.partial" = "Імпортовано %ld із %ld профілів.";
 "errors.app.incompatible_modules" = "Деякі активні модулі несумісні, спробуйте активувати лише один.";
 "errors.app.incomplete_module" = "Будь ласка, завершіть налаштування модуля %@.";
 "errors.app.ineligible" = "Потрібна покупка";
