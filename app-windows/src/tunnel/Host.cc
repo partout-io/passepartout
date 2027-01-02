@@ -40,7 +40,7 @@ struct PluginFactories : winrt::implements<PluginFactories, winrt::Windows::Foun
         // lookup fails. Unloading this dependency chain can leave Go runtime
         // threads executing code from the unloaded WireGuard DLL.
         static const HMODULE module = [] {
-            const auto loaded = LoadPackagedLibrary(Passepartout::PackageConstants::PluginFile, 0);
+            const auto loaded = LoadPackagedLibrary(APP_TUNNEL_FILE, 0);
             if (!loaded) winrt::throw_last_error();
             return loaded;
         }();

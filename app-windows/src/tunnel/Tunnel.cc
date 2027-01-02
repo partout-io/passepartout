@@ -39,10 +39,6 @@ constexpr auto CryptoBackend = Partout::Runtime::CryptoBackend::Native;
 constexpr int ProfileIdLength = 36;
 constexpr int ShortProfileIdLength = 8;
 
-constexpr char LogFormat[] = "%t - %c %m";
-constexpr int MaxLogBytes = 500000;
-constexpr int MaxLogAgeSeconds = 86400;
-constexpr auto DefaultLogLevel = Partout::Models::LogLevel::info;
 constexpr auto ExtensiveLogLevel = Partout::Models::LogLevel::debug;
 
 constexpr wchar_t PreferencesKey[] = L"AppPreferences";
@@ -51,7 +47,6 @@ constexpr char ExtensiveLoggingKey[] = "extensiveLogging";
 constexpr char LogsPrivateDataKey[] = "logsPrivateData";
 constexpr char DnsFallsBackKey[] = "dnsFallsBack";
 constexpr bool DefaultExtensiveLogging = false;
-constexpr bool DefaultLogsPrivateData = false;
 constexpr bool DefaultDnsFallsBack = true;
 constexpr char PrimaryFallbackDns[] = "1.1.1.1";
 constexpr char SecondaryFallbackDns[] = "1.0.0.1";
@@ -116,12 +111,12 @@ private:
     static Runtime CreateRuntime(const Passepartout::LogFlusher &logs) {
         const auto data = ApplicationData::Current();
         auto options = Partout::Log::DefaultOptions();
-        options.format = LogFormat;
-        options.maxLevel = {DefaultLogLevel};
-        options.maxSize = MaxLogBytes;
-        options.maxAge = MaxLogAgeSeconds;
+        options.format = APP_LOG_FORMAT;
+        options.maxLevel = {APP_LOG_LEVEL};
+        options.maxSize = APP_LOG_MAX_FILE_BYTES;
+        options.maxAge = APP_LOG_MAX_AGE_SECONDS;
         try {
-            Partout::Log::Configure(winrt::to_hstring(logs.Path()).c_str(), options, DefaultLogsPrivateData);
+            Partout::Log::Configure(winrt::to_hstring(logs.Path()).c_str(), options, APP_LOG_PRIVATE_DATA);
         } catch (...) {
             // An unavailable log file must not prevent VPN startup.
         }
@@ -138,7 +133,7 @@ private:
             }
             auto level = default_level;
             if (preferences.Value(ExtensiveLoggingKey, DefaultExtensiveLogging)) level = {ExtensiveLogLevel};
-            const bool private_data = preferences.Value(LogsPrivateDataKey, DefaultLogsPrivateData);
+            const bool private_data = preferences.Value(LogsPrivateDataKey, APP_LOG_PRIVATE_DATA);
             try {
                 Partout::Log::Update(level, private_data);
             } catch (...) {
@@ -164,7 +159,7 @@ private:
             );
         };
         return Runtime(
-            std::move(daemon_options), Passepartout::PackageConstants::AppName, load_controller_options,
+            std::move(daemon_options), APP_NAME, load_controller_options,
             decode_profile
         );
     }
@@ -205,7 +200,7 @@ extern "C" HRESULT __stdcall DllGetActivationFactory(HSTRING class_id, void **fa
 
     uint32_t length = 0;
     const wchar_t *raw = WindowsGetStringRawBuffer(class_id, &length);
-    if (std::wstring_view{raw, length} != Passepartout::PackageConstants::BackgroundTask) {
+    if (std::wstring_view{raw, length} != APP_TUNNEL_TASK) {
         return CLASS_E_CLASSNOTAVAILABLE;
     }
 
